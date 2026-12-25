@@ -1,0 +1,23 @@
+// Surface de l'eau (reflets, rides, éclats) et teinte du décor immergé avec les vagues de lumière au fond.
+import * as THREE from 'three';
+import { G, GLSL } from '../core/materials.js';
+const VAGUE = `vec3 vague(vec2 p, float t){ vec2 g = vec2(0.); for(int i=0;i<4;i++){ float f = 1.1 + float(i)*1.35, a = float(i)*2.1 + .6; vec2 d = vec2(cos(a), sin(a)); g += d*cos(dot(p,d)*f*1.7 + t*(1.1+float(i)*.35) + float(i)*4.)*.045; } g += (vec2(bruit(p*3.1+t*.5), bruit(p*3.1+7.-t*.45))-.5)*.12; return normalize(vec3(-g.x,1.,-g.y)); }`;
+export const uEau = { uNiv: { value: -99 }, uRect: { value: new THREE.Vector4(-999, -999, 999, 999) }, uTeinte: { value: new THREE.Color(0.30, 0.83, 0.86) }, uCau: { value: 0.55 } };
+// morceau de shader pour « baked » : sous l'eau, la couleur s'absorbe et la lumière danse
+export const IMMERGE = {
+  pars: `uniform float uNiv, uCau; uniform vec4 uRect; uniform vec3 uTeinte;
+    float caus(vec2 p, float t){ vec2 q = p*1.15; float c = 1.; for(int i=0;i<3;i++){ float k = t*(.55+.12*float(i)); q = p*1.15 + vec2(cos(k - q.x) + sin(k*.9 + q.y), sin(k - q.y) + cos(k*.8 + q.x)); c += 1./length(vec2(p.x*1.15/(sin(q.x+k)*180.+.001), p.y*1.15/(cos(q.y+k)*180.+.001)) + .006); } c = 1.17 - pow(c/3./34., 1.2); return pow(abs(c), 7.); }
+    float cella(vec2 p, float t){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g = vec2(x,y); vec2 o = vec2(hash(i+g), hash(i+g+5.7)); o = .5 + .42*sin(t + 6.283*o); float d = length(g + o - f); if(d < a){ b = a; a = d; } else b = min(b, d); } return b - a; }`,
+  main: `if(vW.y < uNiv && vW.x > uRect.x && vW.z > uRect.y && vW.x < uRect.z && vW.z < uRect.w){ float pr = uNiv - vW.y; float lg = pr + min(12., max(0., length(cameraPosition - vW) - max(0., cameraPosition.y - uNiv)*1.2)*.35); vec3 ab = pow(uTeinte, vec3(lg*.62)); vec2 q = vW.xz + vW.y*vec2(.6,.35); float e = 1. - smoothstep(.0,.16,cella(q*1.05, uTime*.9)); float e2 = 1. - smoothstep(.0,.2,cella(q*1.05+3.3, uTime*.7+2.)); li *= ab*(1. + uCau*(e*e2*2.6 + e*.45 - .22)*exp(-pr*.18)*smoothstep(0.,.25,pr)); }
+    else if(vW.y < uNiv + 2.6 && vW.x > uRect.x && vW.z > uRect.y && vW.x < uRect.z && vW.z < uRect.w){ vec2 q = vW.xz*.8 + vec2(vW.y*.9, vW.y*.7); float e = 1. - smoothstep(.0,.2,cella(q, uTime*.8)); li *= 1. + uCau*.42*e*(1.-smoothstep(0.,2.6,vW.y-uNiv)); }`,
+};
+export function eau({ w, d, clair = 0x9ff0f2, fond = 0x1f9fb0, ciel = 0xffffff, ciel2 = 0xbfe6ff, opac = 0.55, force = 1 }) {
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uTime: G.uTime, uFogA: G.uFogA, uFogB: G.uFogB, uFogD: G.uFogD, uFogMax: G.uFogMax, uGrade: G.uGrade, uPlonge: G.uPlonge, uClair: { value: new THREE.Color(clair) }, uFond: { value: new THREE.Color(fond) }, uCiel: { value: new THREE.Color(ciel) }, uCiel2: { value: new THREE.Color(ciel2) }, uOp: { value: opac }, uF: { value: force }, uR: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying vec3 vW; uniform vec3 uClair, uFond, uCiel, uCiel2; uniform float uOp, uF; uniform vec4 uR[6]; ${GLSL.common} ${VAGUE}
+      void main(){ vec3 v = cameraPosition - vW; float L = length(v); v /= L; float t = uTime; vec3 n = vague(vW.xz, t); n = normalize(mix(vec3(0.,1.,0.), n, uF/(1.+L*.05)));
+        for(int i=0;i<6;i++){ vec2 e = vW.xz - uR[i].xy; float r = length(e), a = t - uR[i].z; if(a < 3. && a > 0.){ float w = sin((r - a*1.9)*11.)*exp(-pow((r - a*1.9)*2.2, 2.))*exp(-a*1.3)*uR[i].w; n.xz += e/max(r,.05)*w*.5; } } n = normalize(n);
+        bool ds = v.y < 0.; if(ds) n = -n; float c = max(dot(n,v),0.); float f = .03 + .97*pow(1.-c, 5.); if(ds) f = smoothstep(.72,.55,c); vec3 r = reflect(-v,n); vec3 ci = mix(uCiel2, uCiel, smoothstep(-.1,.7,r.y)); float tr = smoothstep(.35,.0,abs(r.x + .25*sin(r.z*3.)))*.25; ci += tr*uCiel*.4; float s = pow(max(dot(r, normalize(vec3(.35,.8,.3))),0.), 130.)*.9;
+        vec3 b = mix(uFond, uClair, pow(1.-c, 1.6)*.55 + .2); vec3 col = mix(b, ds ? uFond*.8 : ci, f) + s; float al = ds ? mix(.18,.94,f) : mix(uOp*(1. - .35*c), .96, f); gl_FragColor = linearToOutputTexel(vec4(etalonne(brume(col, vW)), clamp(al + s, 0., 1.))); }` });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2), m); o.renderOrder = 6; let k = 0; o.ride = (p, f = 1) => m.uniforms.uR.value[k = (k + 1) % 6].set(p.x, p.z, G.uTime.value, f); return o;
+}

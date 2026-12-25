@@ -1,0 +1,64 @@
+// Sons : bruitages (un seul fichier découpé), sons placés dans l'espace, ambiances et musiques en fondu.
+const DIR = 'assets/sons/';
+export class Audio {
+  constructor(save) { this.save = save; this.ctx = null; this.sons = null; this.buf = null; this.cache = {}; this.wet = 0; this.loops = new Map(); this.last = {}; this.music = null; this.amb = null; this.wantMusic = null; this.wantAmb = null; }
+  // les navigateurs n'autorisent le son qu'après un clic
+  unlock() {
+    if (this.ctx) { this.ctx.resume?.().catch(() => {}); return; }
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
+    const c = this.ctx; this.master = c.createGain(); this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -10; this.comp.ratio.value = 5; this.comp.attack.value = 0.003;
+    this.filter = c.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 20000;
+    this.sfx = c.createGain(); this.mus = c.createGain(); this.voice = c.createGain(); this.dry = c.createGain(); this.rev = c.createConvolver(); this.wetG = c.createGain(); this.wetG.gain.value = 0;
+    this.sfx.connect(this.dry).connect(this.filter); this.sfx.connect(this.rev).connect(this.wetG).connect(this.filter); this.mus.connect(this.filter); this.voice.connect(this.master); this.filter.connect(this.master); this.master.connect(this.comp).connect(c.destination);
+    this.reverb(1.2, 0); this.volumes(); this.load();
+  }
+  volumes() { if (!this.ctx) return; const s = this.save.d; this.sfx.gain.value = s.volSon; this.mus.gain.value = s.volMus; this.voice.gain.value = 1.6; }
+  // réverbération : salle carrelée, couloir, forêt...
+  reverb(dur, wet, damp = 0.5) {
+    if (!this.ctx) { this.pendingRev = [dur, wet, damp]; return; }
+    const c = this.ctx, n = Math.floor(dur * c.sampleRate), b = c.createBuffer(2, n, c.sampleRate);
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const e = Math.exp(-5.5 * i / n); l += ((Math.random() * 2 - 1) - l) * (1 - damp * (0.35 + 0.6 * i / n)); d[i] = l * e; } }
+    this.rev.buffer = b; this.wetG.gain.setTargetAtTime(wet, c.currentTime, 0.3);
+  }
+  async load() {
+    try {
+      const [j, a] = await Promise.all([fetch(DIR + 'sons.json').then((r) => r.json()), fetch(DIR + 'bruitages.mp3').then((r) => r.arrayBuffer())]);
+      const b = await this.ctx.decodeAudioData(a), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.4) i++;
+      this.shift = Math.max(-0.1, Math.min(0.3, i / b.sampleRate - j.repere)); this.sons = j.sons; this.buf = b;
+    } catch (e) { console.warn('sons indisponibles', e); }
+    if (this.pendingRev) { this.reverb(...this.pendingRev); this.pendingRev = null; }
+    if (this.wantMusic) { const m = this.wantMusic; this.wantMusic = null; this.playMusic(m); } if (this.wantAmb) { const m = this.wantAmb; this.wantAmb = null; this.playAmb(m); }
+  }
+  // pos : THREE.Vector3 (son placé) ou null (dans la tête)
+  play(name, { pos = null, vol = 1, rate = 1, vary = 0.06, i = -1, ref = 1.4, max = 60, rolloff = 1.1, delay = 0 } = {}) {
+    if (!this.buf || !this.sons[name] || this.ctx.state !== 'running') return null;
+    const L = this.sons[name]; let k = i >= 0 ? i % L.length : Math.floor(Math.random() * L.length); if (i < 0 && L.length > 1 && k === this.last[name]) k = (k + 1) % L.length; this.last[name] = k;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), r = rate * (1 + (Math.random() * 2 - 1) * vary); s.buffer = this.buf; s.playbackRate.value = r; g.gain.value = vol; s.connect(g);
+    let p = null; if (pos) { p = this.panner(pos, ref, max, rolloff); g.connect(p).connect(this.sfx); } else g.connect(this.sfx);
+    const [a, l] = L[k]; s.start(c.currentTime + delay, a + this.shift - 0.001, l + 0.02); s.onended = () => { g.disconnect(); p?.disconnect(); };
+    return { s, g, p };
+  }
+  panner(pos, ref = 1.4, max = 60, rolloff = 1.1) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = rolloff; place(p, pos); return p; }
+  async clip(name) { return (this.cache[name] ??= fetch(DIR + name + '.mp3').then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then((a) => this.ctx.decodeAudioData(a)).catch((e) => { console.warn('son absent', name); delete this.cache[name]; return null; })); }
+  async playMusic(name, fade = 1.6) {
+    if (!this.ctx) { this.wantMusic = name; return; } if (this.musicName === name) return; this.musicName = name;
+    const c = this.ctx, old = this.music; this.music = null; if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, fade / 3); old.s.stop(c.currentTime + fade * 1.6); }
+    if (!name) return; const b = await this.clip('mus_' + name); if (!b || this.musicName !== name) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, fade / 3); s.connect(g).connect(this.mus); s.start(); this.music = { s, g };
+  }
+  async playAmb(name, vol = 1) {
+    if (!this.ctx) { this.wantAmb = name; return; } if (this.ambName === name) return; this.ambName = name;
+    const c = this.ctx, old = this.amb; this.amb = null; if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, 0.5); old.s.stop(c.currentTime + 2.5); }
+    if (!name) return; const b = await this.clip('amb_' + name); if (!b || this.ambName !== name) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(vol, c.currentTime, 0.7); s.connect(g).connect(this.sfx); s.start(); this.amb = { s, g };
+  }
+  under(on) { if (!this.ctx || this.isUnder === on) return; this.isUnder = on; this.filter.frequency.setTargetAtTime(on ? 520 : 20000, this.ctx.currentTime, 0.06); }
+  duck(k) { if (this.ctx) this.mus.gain.setTargetAtTime(this.save.d.volMus * k, this.ctx.currentTime, 0.25); }
+  listener(m) { // m : matrice monde de la tête
+    if (!this.ctx) return; const l = this.ctx.listener, e = m.elements, t = this.ctx.currentTime;
+    if (l.positionX) { const q = (p, v) => p.setTargetAtTime(v, t, 0.015); q(l.positionX, e[12]); q(l.positionY, e[13]); q(l.positionZ, e[14]); q(l.forwardX, -e[8]); q(l.forwardY, -e[9]); q(l.forwardZ, -e[10]); q(l.upX, e[4]); q(l.upY, e[5]); q(l.upZ, e[6]); }
+    else { l.setPosition(e[12], e[13], e[14]); l.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
+  }
+  stopAll() { this.playAmb(null); }
+}
+export function place(p, v) { if (!p) return; if (p.positionX) { p.positionX.value = v.x; p.positionY.value = v.y; p.positionZ.value = v.z; } else p.setPosition(v.x, v.y, v.z); }

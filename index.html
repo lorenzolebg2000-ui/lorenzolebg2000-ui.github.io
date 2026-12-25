@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Songe VR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b1a40">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icone-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","three-mesh-bvh":"./vendor/three-mesh-bvh.module.js"}}</script>
+</head>
+<body class="titre">
+<canvas id="c" aria-label="Songe VR"></canvas>
+
+<main id="accueil">
+  <h1>Songe<span>VR</span></h1>
+  <p class="sous">Un doudou, une chambre géante et des rêves dont il faut s'échapper.</p>
+  <div class="boutons">
+    <button id="vr" hidden disabled>Chargement…</button>
+    <button id="ecran" disabled>Chargement…</button>
+  </div>
+  <p id="infovr" class="petit"></p>
+</main>
+
+<div id="hud" hidden>
+  <div class="sable" title="Ton sable"><i></i><b id="sable">0</b><em id="plus"></em></div>
+  <div id="objectif" hidden></div>
+  <div id="viseur"></div>
+  <div id="aide"></div>
+</div>
+<div id="message" role="status"></div>
+
+<div id="tactile" hidden>
+  <div id="manche"><div id="bille"></div></div>
+  <button id="b-lance" aria-label="Lancer">Lancer</button><button id="b-main" aria-label="Main">Main</button><button id="b-saut" aria-label="Sauter">Saut</button>
+  <button id="b-pause" aria-label="Pause">II</button>
+</div>
+
+<div id="pause" hidden>
+  <div class="carte">
+    <h2>Petite pause</h2>
+    <button id="p-reprendre">Reprendre</button>
+    <button id="p-lit" class="doux">Retourner dans la chambre</button>
+    <label>Musique <input id="p-mus" type="range" min="0" max="1" step="0.05"></label>
+    <label>Bruitages <input id="p-son" type="range" min="0" max="1.5" step="0.05"></label>
+    <label>Vitesse du regard <input id="p-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <dl id="touches"></dl>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
