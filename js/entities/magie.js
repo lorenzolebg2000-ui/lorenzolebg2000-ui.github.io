@@ -64,13 +64,13 @@ export class Magie {
   ouvre() {
     const g = this.game, P = this.P, G = this.pan = new THREE.Group(), cam = g.camera; let d = 0.6, bas = -0.1; if (!g.vr) { const t = Math.tan(cam.fov * Math.PI / 360); d = Math.max(0.84, L / 2 / (t * cam.aspect) * 1.12); bas = -0.02; }
     // accroché au joueur : le panneau le suit, mais on peut tourner la tête librement
-    _f.set(0, 0, -1).applyQuaternion(P.headQuat).setY(0); if (_f.lengthSq() < 0.01) _f.set(0, 0, -1); _f.normalize(); G.position.copy(P.headLocal).addScaledVector(_f, d); G.position.y += bas; G.rotation.set(g.vr ? -0.18 : 0, Math.atan2(-_f.x, -_f.z), 0, 'YXZ'); P.rig.add(G);
-    this.fond = new Dessin({ w: L + 0.06, h: H + 0.06, px: 1024, fog: false }); this.fond.position.z = -0.045; this.fond.renderOrder = 30; G.add(this.fond); this.fixes = [];
+    _f.set(0, 0, -1).applyQuaternion(P.headQuat).setY(0); if (_f.lengthSq() < 0.01) _f.set(0, 0, -1); _f.normalize(); const inc = g.vr ? 0 : THREE.MathUtils.clamp(g.flat.pitch, -0.1, 0.75); /* à l'écran : dans l'axe du regard, mais jamais dans le sol */ G.position.copy(P.headLocal).addScaledVector(_f, d * Math.cos(inc)); G.position.y += bas + d * Math.sin(inc); G.rotation.set(g.vr ? -0.18 : inc, Math.atan2(-_f.x, -_f.z), 0, 'YXZ'); P.rig.add(G); this.vers = g.vr ? null : inc; g.hud.vide();
+    this.fond = new Dessin({ w: L + 0.06, h: H + 0.06, px: 1024, fog: false }); this.fond.position.z = -0.045; this.fond.renderOrder = 30; G.add(this.fond); const m = this.mur = new THREE.Object3D(); Object.assign(m, { mur: true, actif: true, demi: new THREE.Vector3(L / 2 + 0.03, H / 2 + 0.03, 0.002), portee: 5, appuie: () => false }); m.position.z = -0.045; G.add(m); g.interact.add(m); this.fixes = [];
     [['Objets', 0], ['Pouvoirs', 1], ['Joueurs', 2]].forEach(([t, i]) => { const b = this.bouton(t, -0.35 + i * 0.252, 0.235, 0.24, 0.085, () => { this.onglet = i; this.page(); }, COUL.lavande); this.fixes.push(b); }); this.fixes.push(this.bouton('Fermer', 0.4, 0.235, 0.17, 0.085, () => this.ferme(), COUL.rose)); this.B = []; this.page(); g.audio.play('ouvre', { vol: 0.6 });
   }
   bouton(texte, x, y, w, h, presse, couleur = COUL.or) { const b = new Bouton(this.game, { w, h, d: 0.035, texte, couleur, presse, delai: 0.35, size: 0.5 }); b.position.set(x, y, 0); b.dans = [true, true]; b.marge = 0.004; this.pan.add(b); return b; }
   retire(b) { this.game.interact.remove(b); b.removeFromParent(); b.etiq?.dispose(); b.mat?.dispose(); b.geometry?.dispose?.(); b.t?.dispose?.(); b.material?.dispose?.(); }
-  ferme() { if (!this.pan) return; for (const b of [...this.fixes, ...this.B]) this.retire(b); this.B = []; this.fixes = []; this.fond.dispose(); this.pan.removeFromParent(); this.pan = null; this.game.audio.play('ferme', { vol: 0.5 }); }
+  ferme() { if (!this.pan) return; for (const b of [...this.fixes, ...this.B]) this.retire(b); this.B = []; this.fixes = []; this.game.interact.remove(this.mur); this.fond.dispose(); this.pan.removeFromParent(); this.pan = null; this.game.audio.play('ferme', { vol: 0.5 }); }
   // les boutons de l'onglet choisi
   page() {
     for (const b of this.B) this.retire(b); this.B = []; const g = this.game, s = g.save, P = this.P; this.fixes.slice(0, 3).forEach((b, i) => b.texte(b.txt, i === this.onglet ? COUL.or : COUL.lavande)); const grille = (T) => T.forEach(([t, f, c, sur], i) => { const b = this.bouton(t, -0.366 + (i % 4) * 0.244, 0.112 - Math.floor(i / 4) * 0.122, 0.232, 0.108, () => { f(); this.peint(); }, c || COUL.bleu); b.etat = sur; this.B.push(b); });
@@ -101,7 +101,7 @@ export class Magie {
   }
 
   update(dt) {
-    const g = this.game, P = this.P; if (this.pan && (!this.droit || P.frozen && g.pris)) this.ferme();
+    const g = this.game, P = this.P; if (this.pan && (!this.droit || P.frozen && g.pris)) this.ferme(); if (this.vers != null) { const e = this.vers - g.flat.pitch; g.flat.pitch += e * (1 - Math.exp(-13 * dt)); if (Math.abs(e) < 0.01 || !this.pan) this.vers = null; }
     for (let i = this.choses.length - 1; i >= 0; i--) { const c = this.choses[i]; c.t += dt; if (c.d.annule) { this.choses.splice(i, 1); continue; } c.o?.update(dt); if (c.o?.bref && c.o.t > c.o.bref) { this.jette(c); this.choses.splice(i, 1); this.peint(); } }
     // sous une lune, ou avec le pouvoir de l'Owner, on pèse beaucoup moins lourd
     const l = this.lourd || this.choses.some((c) => c.o?.lune && c.o.p.distanceToSquared(P.head) < 81); P.gravity = l ? 2.3 : 9.8;
