@@ -13,6 +13,14 @@ Un joueur est le monstre, les autres essaient de survivre. On vote pour une des 
 
 Attention : ce mode est très violent et il y a beaucoup de sang. Il n'est pas fait pour les petits. On peut jouer sans sang : le jeu le demande la première fois.
 
+## Le sol est en lave
+
+Le salon se remplit de lave, et elle monte un peu plus haut à chaque vague. Il faut vite grimper sur les meubles : le dernier debout gagne. On y joue contre l'ordinateur ou avec ses amis. L'entrée est la porte avec la lave, à côté de la salle Exclusif.
+
+## Le Bac à sable
+
+On fait apparaître des bots, on se transforme en monstre et on essaie quinze machines. L'entrée est la porte jaune et noire. Ici aussi, il y a du sang, et on peut l'enlever.
+
 ## Crédits
 
 Les modèles, animations, sons et musiques sont libres. La liste est dans [CREDITS.txt](CREDITS.txt).

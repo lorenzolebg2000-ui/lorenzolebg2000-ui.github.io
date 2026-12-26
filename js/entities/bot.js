@@ -25,7 +25,7 @@ export class Bot extends Distant {
   }
   // --- décisions ---
   pense() {
-    const L = this.level, g = this.g; if (this.etourdi > 0) return this.pause(0.25); if (this.fige > 0) return this.pause(Math.min(0.5, this.fige)); if (this.level.estPris(this.id)) return this.chasse(); if (L.ph !== 1) return this.flane();
+    const L = this.level, g = this.g; if (this.etourdi > 0) return this.pause(0.25); if (this.fige > 0) return this.pause(Math.min(0.5, this.fige)); if (L.decide?.(this)) return; if (this.level.estPris(this.id)) return this.chasse(); if (L.ph !== 1) return this.flane();
     const T = L.menaces(this); if (!T.length) return this.flane(); const D = L.danger?.(T) || g.temps(T.map((h) => [g.proche(_a.copy(h).setY(h.y - YEUX)), 0]), false, 1, 14); if (D[this.n] > (L.marge ?? 2.6) + this.level.alea * 1.2) return this.flane();
     // le point le plus sûr que l'on peut atteindre avant eux
     const E = g.temps([[this.n, 0]], false, 0, 4.2); let b = -1, bs = -1e9; const force = L.force; for (let i = 0; i < g.n; i++) { if (E[i] > 4.2 || i === this.n || !g.L[i].length) continue; const m = Math.min(D[i], 12) - E[i] * 1.15; if (m < 0.05) continue; const s = Math.min(D[i], 9) - 0.42 * E[i] + (g.K[i] === 1 ? 0.3 : 0) + al() * (2.1 - force) * 1.5; if (s > bs) { bs = s; b = i; } } if (b < 0) { let q = null, qd = D[this.n]; for (const l of g.L[this.n]) if (D[l.k] > qd) { qd = D[l.k]; q = l; } return q ? this.suitLien(q) : this.pause(0.3); } this.regard = null; this.suitLien(g.lien(this.n, g.etape(b)));

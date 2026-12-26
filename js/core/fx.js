@@ -9,19 +9,19 @@ export class Fx {
     this.a0 = A('a0', 4); this.a1 = A('a1', 4); this.a2 = A('a2', 4); this.a3 = A('a3', 4); this.a0.array.fill(-99); g.instanceCount = N; this.g = g;
     this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: G.uTime, uFogA: G.uFogA, uFogB: G.uFogB, uFogD: G.uFogD, uFogMax: G.uFogMax, uGrade: G.uGrade, uPlonge: G.uPlonge },
       vertexShader: `attribute vec4 a0,a1,a2,a3; uniform float uTime; varying vec2 vU; varying vec4 vC; varying float vK; varying vec3 vW;
-        void main(){ float t = uTime - a0.w, L = a1.w, k = t/L; if(k<0.||k>1.){ gl_Position = vec4(2.,2.,2.,1.); return; } float dr = a3.w, e = dr > 0. ? (1.-exp(-dr*t))/dr : t; vec3 p = a0.xyz + a1.xyz*e; p.y -= a3.y*t*t*.5; float s = a2.w*(a3.x>1.5 ? smoothstep(0.,.15,k)*(1.+k*.7) : (1.-k*k)); float r = a3.z*t + a0.w*7.; vK = a3.x; vU = position.xy; vC = vec4(a2.rgb, a3.x>1.5 ? sin(min(k*1.2,1.)*3.1416)*.9 : 1.-k*k*k);
-          vec4 v = viewMatrix*vec4(p,1.); vec2 q = position.xy*s; if(a3.x < 1.5 || a3.x > 2.5) q = mat2(cos(r),-sin(r),sin(r),cos(r))*q; v.xy += q; vW = p; gl_Position = projectionMatrix*v; }`,
+        void main(){ float t = uTime - a0.w, L = a1.w, k = t/L; if(k<0.||k>1.){ gl_Position = vec4(2.,2.,2.,1.); return; } float dr = a3.w, e = dr > 0. ? (1.-exp(-dr*t))/dr : t; vec3 p = a0.xyz + a1.xyz*e; p.y -= a3.y*t*t*.5; bool pl = a3.x > 1.5 && a3.x < 3.5; float s = a2.w*(pl ? smoothstep(0.,.15,k)*(1.+k*.7) : (1.-k*k)); float r = a3.z*t + a0.w*7.; vK = a3.x; vU = position.xy; vC = vec4(a2.rgb, pl ? sin(min(k*1.2,1.)*3.1416)*.9 : 1.-k*k*k);
+          vec4 v = viewMatrix*vec4(p,1.); vec2 q = position.xy*s; if(a3.x > 3.5){ vec3 u = mat3(viewMatrix)*(a1.xyz*(dr > 0. ? exp(-dr*t) : 1.) - vec3(0.,a3.y*t,0.)); float l = length(u.xy); vec2 d = l > .01 ? u.xy/l : vec2(1.,0.); q = d*q.x*(.7 + min(l,9.)*.32) + vec2(-d.y,d.x)*q.y*.42; } else if(a3.x < 1.5 || a3.x > 2.5) q = mat2(cos(r),-sin(r),sin(r),cos(r))*q; v.xy += q; vW = p; gl_Position = projectionMatrix*v; }`,
       fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; varying vec3 vW; ${GLSL.common}
         void main(){ float a = 0.; vec2 p = vU; float r = length(p);
           if(vK < .5) a = smoothstep(1.,.2,r)*.55; else if(vK < 1.5){ float an = atan(p.y,p.x); a = smoothstep(.04,-.04, r - (.55+.38*cos(an*5.))*.95); }
           else if(vK < 2.5){ vec2 q = p*vec2(1.,1.1); float d = min(abs(q.y-.62), abs(q.y+.62)); float dg = abs(q.x - q.y*.95)*.72; float in_ = step(abs(q.x),.72); a = max(smoothstep(.2,.12,d)*in_, smoothstep(.2,.12,dg)*step(abs(q.y),.7)); }
-          else a = step(max(abs(p.x),abs(p.y)*1.6),.8);
-          if(a < .02) discard; gl_FragColor = linearToOutputTexel(vec4(brume(vC.rgb, vW), a*vC.a)); }` });
+          else if(vK < 3.5) a = step(max(abs(p.x),abs(p.y)*1.6),.8); else a = smoothstep(1.,.1,abs(p.y))*smoothstep(1.,.35,abs(p.x));
+          if(a < .02) discard; gl_FragColor = linearToOutputTexel(vec4(brume(vK > 3.5 ? mix(vC.rgb, vec3(1.5,1.35,1.05), a*a*a*.8) : vC.rgb, vW), a*vC.a)); }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; game.scene.add(this.mesh); this.c = new THREE.Color();
     this.ombres = []; this.ombreG = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2); this.ombreG.garde = true;
-    this.ombreM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { }, vertexShader: 'varying vec2 vU; void main(){ vU = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; void main(){ gl_FragColor = vec4(.04,.03,.09, .42*smoothstep(1.,.15,length(vU))); }' });
+    this.ombreM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { }, vertexShader: 'varying vec2 vU; void main(){ vU = position.xz; vec4 p = vec4(position,1.);\n#ifdef USE_INSTANCING\np = instanceMatrix*p;\n#endif\ngl_Position = projectionMatrix*modelViewMatrix*p; }', fragmentShader: 'varying vec2 vU; void main(){ gl_FragColor = vec4(.04,.03,.09, .42*smoothstep(1.,.15,length(vU))); }' });
   }
-  // sorte : 0 poussière, 1 étoile, 2 « Z », 3 confetti
+  // sorte : 0 poussière, 1 étoile, 2 « Z », 3 confetti, 4 étincelle (un trait qui file)
   spawn(p, v, { sorte = 0, vie = 0.7, taille = 0.05, couleur = 0xffffff, gravite = 0, rot = 0, frein = 0 } = {}) {
     const i = this.i = (this.i + 1) % N, c = this.c.set(couleur); this.a0.setXYZW(i, p.x, p.y, p.z, G.uTime.value); this.a1.setXYZW(i, v.x, v.y, v.z, vie); this.a2.setXYZW(i, c.r, c.g, c.b, taille); this.a3.setXYZW(i, sorte, gravite, rot, frein); for (const a of [this.a0, this.a1, this.a2, this.a3]) a.needsUpdate = true;
   }

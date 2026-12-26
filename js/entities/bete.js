@@ -5,14 +5,15 @@ import { G, GLSL, glow, dyn } from '../core/materials.js';
 import { glb, texture } from '../core/level.js';
 import { LAMPES, REFLETS, COULEURS } from './sang.js';
 import { PEAUX } from './peaux.js';
+import { pelageBucheron } from './bucheron.js';
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(4)).join(',')})`, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 export const ECHELLE = 1.5; // la bête fait deux fois la taille d'un doudou
 let TEX = null; const halos = {};
 // halo des yeux : cœur blanc, puis la couleur de l'œil
 function halo(c) { return (halos[c] ??= (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32), k = new THREE.Color(c), h = {}; k.getHSL(h); const t = (l, a) => { const [r, v, b] = new THREE.Color().setHSL(h.h, h.s, l).toArray().map((q) => Math.round(255 * Math.min(1, Math.max(0, q) ** 0.4545))); return `rgba(${r},${v},${b},${a})`; }; g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, t(0.68, 0.65)); g.addColorStop(0.5, t(0.54, 0.16)); g.addColorStop(1, t(0.5, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const m = new THREE.CanvasTexture(cv); m.colorSpace = THREE.SRGBColorSpace; return m; })()); }
 export async function chargeBete() {
-  if (!TEX) TEX = { poil: await texture('textures/poil.jpg', { srgb: false }), chair: await texture('textures/chair.jpg') };
-  if (!ready('monstre')) { const g = await glb('modeles/monstre.glb'); let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); m.geometry.garde = true; prepare(m.geometry, 'monstre'); }
+  if (!TEX) TEX = { poil: await texture('textures/poil.jpg', { srgb: false }), chair: await texture('textures/chair.jpg'), ecorce: await texture('textures/relief_bois.jpg', { srgb: false }) };
+  await Promise.all(['monstre', 'bucheron'].map(async (nom) => { if (ready(nom)) return; const g = await glb(`modeles/${nom}.glb`); let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); m.geometry.garde = true; if (!ready(nom)) prepare(m.geometry, nom); }));
   return TEX;
 }
 export function pelageBete(peau = PEAUX.bete) {
@@ -67,7 +68,7 @@ export function pelageBete(peau = PEAUX.bete) {
 
 export class Bete {
   constructor(game, { local = false, peau = 'bete' } = {}) {
-    const X = PEAUX[peau] || PEAUX.bete; this.peau = PEAUX[peau] ? peau : 'bete'; this.game = game; const av = this.av = new Avatar({ modele: 'monstre', material: pelageBete(X), local }); if (X.cornes) this.parure(X); av.scale = ECHELLE; av.lids = 0.12; this.local = local; this.ouvre = 0; this.rage = 0; this.t = Math.random() * 9; this.sangV = 0.35; this.dSouffle = 2;
+    const X = this.X = PEAUX[peau] || PEAUX.bete; this.peau = PEAUX[peau] ? peau : 'bete'; this.game = game; const av = this.av = new Avatar({ modele: X.modele || 'monstre', material: X.modele ? pelageBucheron(X, TEX) : pelageBete(X), local }); if (X.cornes) this.parure(X); av.scale = ECHELLE; av.lids = 0.12; this.local = local; this.ouvre = 0; this.rage = 0; this.t = Math.random() * 9; this.sangV = 0.35; this.dSouffle = 2;
     if (!local) { this.lueurs = [0, 1].map(() => { const h = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow({ map: halo(X.oeil), additive: true, opacity: 0.8 })); h.renderOrder = 6; av.root.add(h); return h; }); }
     av.material.uniforms.uCoton.value = game.level?.coton ? 1 : 0; game.scene.add(av.root); game.sonde(av);
   }
@@ -78,14 +79,16 @@ export class Bete {
     void X; for (const s of [-1, 1]) { av.anchor.tete.add(new THREE.Mesh(corne('tete' + s, [[0.085 * s, 0.13, 0.03], [0.17 * s, 0.25, 0.045], [0.265 * s, 0.33, -0.01], [0.27 * s, 0.43, -0.13], [0.2 * s, 0.47, -0.22]], 0.046), m)); av.anchor.dos.add(new THREE.Mesh(corne('ep' + s, [[0.2 * s, 0.03, 0.16], [0.3 * s, 0.14, 0.24], [0.33 * s, 0.27, 0.27]], 0.036), m)); }
     [[-0.02, 0.21, 0.2], [-0.16, 0.24, 0.22], [-0.31, 0.24, 0.17]].forEach(([y, z, l], i) => av.anchor.dos.add(new THREE.Mesh(corne('dos' + i, [[0, y, z - 0.05], [0, y + l * 0.45, z + l * 0.55], [0, y + l * 1.15, z + l * 0.8]], 0.04 - i * 0.005), m))); this.braises = 0;
   }
+  // la bûche du dessus manque pendant « s » secondes (Le Bûcheron)
+  sansBuche(s) { this.buche = this.game.time + s; }
   // gueule grande ouverte pendant « d » secondes
   gronde(d = 1.4, k = 1) { this.rage = d; this.rageK = k; }
   mord() { this.rage = 0.5; this.rageK = 1; this.coup = 0.5; }
   tache(k) { this.sangV = Math.min(1, this.sangV + k); }
   update(dt) { // les positions de la tête et des mains ont déjà été données à l'avatar
-    const av = this.av, u = av.material.uniforms; this.t += dt; this.rage = Math.max(0, this.rage - dt); this.coup = Math.max(0, (this.coup || 0) - dt); const cap = Math.min(1, this.vueProche || 0); let but = 0.1 + 0.05 * Math.sin(this.t * 2.1) + cap * 0.45; if (this.rage > 0) but = (0.84 + 0.05 * Math.sin(this.t * 34)) * (this.rageK || 1); if (this.coup > 0) but = 0.5 + 0.5 * Math.cos(this.t * 26); av.gueule += (but - av.gueule) * Math.min(1, dt * (this.rage > 0 ? 13 : 5)); u.uSang.value += (this.sangV - u.uSang.value) * Math.min(1, dt * 1.5);
+    const av = this.av, u = av.material.uniforms; this.t += dt; this.rage = Math.max(0, this.rage - dt); this.coup = Math.max(0, (this.coup || 0) - dt); const cap = Math.min(1, this.vueProche || 0); let but = 0.1 + 0.05 * Math.sin(this.t * 2.1) + cap * 0.45; if (this.rage > 0) but = (0.84 + 0.05 * Math.sin(this.t * 34)) * (this.rageK || 1); if (this.coup > 0) but = 0.5 + 0.5 * Math.cos(this.t * 26); av.gueule += (but - av.gueule) * Math.min(1, dt * (this.rage > 0 ? 13 : 5)); u.uSang.value += (this.sangV - u.uSang.value) * Math.min(1, dt * 1.5); if (u.uBuche) u.uBuche.value = this.game.time < (this.buche || 0) ? 0 : 1;
     av.update(dt); if (this.mCornes && av.root.visible && (this.braises -= dt) < 0) { this.braises = 0.09 + Math.random() * 0.12; _a.set((Math.random() - 0.5) * 0.5, -0.1 - Math.random() * 0.6, 0.1 + (Math.random() - 0.5) * 0.4).applyQuaternion(av.bodyQuat).multiplyScalar(av.scale).add(av.head); this.game.fx.spawn(_a, _b.set((Math.random() - 0.5) * 0.3, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.3), { sorte: 0, vie: 0.9 + Math.random() * 0.8, taille: 0.012 + Math.random() * 0.014, couleur: Math.random() < 0.5 ? 0xffa02a : 0xff5a10 }); }
-    if (this.lueurs) { const c = this.game.camera, m = av.bones[0].matrixWorld; c.getWorldPosition(_b); for (const i of [0, 1]) { const h = this.lueurs[i], o = u.uLid.value > 0.6 ? 0 : 1; _a.set(i ? 0.061 : -0.061, 0.014, -0.14).applyMatrix4(m); h.position.copy(_a); const d = _a.distanceTo(_b); _a.set(0, 0, -1).applyQuaternion(av.quat); const f = Math.max(0, _a.dot(_b.sub(h.position).normalize())); c.getWorldPosition(_b); h.lookAt(_b); h.scale.setScalar(Math.min(1.1, 0.13 + d * 0.03)); h.material.uniforms.uOp.value = o * u.uYeux.value * Math.min(1, f * 2.2) * Math.min(0.9, 0.22 + d * 0.06); h.visible = f > 0.02 && o > 0; } }
+    if (this.lueurs) { const c = this.game.camera, m = av.bones[0].matrixWorld; c.getWorldPosition(_b); for (const i of [0, 1]) { const h = this.lueurs[i], o = u.uLid.value > 0.6 ? 0 : 1; _a.copy(av.K.oeil); if (!i) _a.x = -_a.x; _a.applyMatrix4(m); h.position.copy(_a); const d = _a.distanceTo(_b); _a.set(0, 0, -1).applyQuaternion(av.quat); const f = Math.max(0, _a.dot(_b.sub(h.position).normalize())); c.getWorldPosition(_b); h.lookAt(_b); h.scale.setScalar(Math.min(1.1, 0.13 + d * 0.03)); h.material.uniforms.uOp.value = (this.X.modele ? 0.6 : 1) * o * u.uYeux.value * Math.min(1, f * 2.2) * Math.min(0.9, 0.22 + d * 0.06); h.visible = f > 0.02 && o > 0; } }
   }
   montre(on) { this.av.root.visible = on; }
   dispose() { this.game.oteSonde(this.av); if (this.lueurs) for (const h of this.lueurs) { h.geometry.dispose(); h.material.dispose(); } this.mCornes?.dispose(); this.av.dispose(); }

@@ -1,4 +1,4 @@
-// Les cinq machines du Bac à sable. Chacune a sa borne : un panneau, un gros bouton rouge, et des pièces qui bougent.
+// Les cinq premières machines du Bac à sable (les dix autres sont dans engins2.js). Chacune a sa borne : un panneau, un gros bouton rouge, et des pièces qui bougent.
 // Chaque ordinateur fait tourner les machines de son côté ; celui qui anime un bot décide s'il se fait attraper.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -8,13 +8,15 @@ import { piece, pave, barre } from './machines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = V(), _l = V(), _w = V(), PI = Math.PI, al = Math.random, h2 = () => al() * 2 - 1, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (x) => { x = borne(x, 0, 1); return x * x * (3 - 2 * x); };
 const JAUNE = 0xf4b41e, NOIR = 0x23262b, ACIER = 0xb8c0c9, SOMBRE = 0x474d55;
 
-class Engin {
+export class Engin {
   constructor(level, i, nom, titre, aide, texte, couleur) {
     this.level = level; this.game = level.game; this.i = i; this.nom = nom; this.m = level.at(nom); this.texte = texte; this.t = -1; this.moi = false; const o = this.o = new THREE.Group(); o.position.copy(this.m.p); o.quaternion.copy(this.m.q); level.root.add(o); o.updateMatrixWorld(true); this.inv = o.matrixWorld.clone().invert(); this.mat = dyn({ vertexColors: true, gloss: 0.4, rim: 0.12 }); o.probe = (c) => this.mat.uniforms.uProbe.value.set(c.r, c.g, c.b).multiplyScalar(0.74); /* même teinte que les pièces fixes */ level.suit(o); const e = level.at('b_' + nom).p; o.head = V(e.x, e.y + 0.4, e.z); /* éclairée comme sa borne : sous la machine, il fait trop sombre */
-    const p = level.at('p_' + nom); level.pose(new Dessin({ w: p.s.x, h: p.s.y, px: 720, draw: (c, W, H) => { c.fillStyle = '#fff4dc'; rond(c, 4, 4, W - 8, H - 8, 34); c.fill(); c.fillStyle = couleur; c.font = police(TITRE, 96); c.fillText(titre, W / 2, H * 0.36, W * 0.94); c.fillStyle = '#4a4038'; c.font = police(TEXTE, 46); const L = lignes(c, aide, W * 0.92); L.forEach((l, k) => c.fillText(l, W / 2, H * (L.length > 1 ? 0.66 : 0.74) + k * 50)); } }), 'p_' + nom, 0, 0, 0.012);
+    const p = level.at('p_' + nom); this.pan = level.pose(new Dessin({ w: p.s.x, h: p.s.y, px: 720, draw: (c, W, H) => { c.fillStyle = '#fff4dc'; rond(c, 4, 4, W - 8, H - 8, 34); c.fill(); c.fillStyle = couleur; c.font = police(TITRE, 96); c.fillText(titre, W / 2, H * 0.36, W * 0.94); c.fillStyle = '#4a4038'; c.font = police(TEXTE, 46); const L = lignes(c, aide, W * 0.92); L.forEach((l, k) => c.fillText(l, W / 2, H * (L.length > 1 ? 0.66 : 0.74) + k * 50)); } }), 'p_' + nom, 0, 0, 0.012);
     const b = this.b = new Bouton(this.game, { w: 0.64, h: 0.3, d: 0.1, texte, couleur: '#f2392c', encre: '#fff4dc', presse: () => this.appuie(), delai: 0.5, aide: titre, portee: 4.6, size: 0.42 }); level.pose(b, 'b_' + nom); b.rotateX(-(PI / 2 - 0.62)); b.translateZ(0.03);
   }
   get marche() { return this.t >= 0; }
+  // de loin, on ne dessine ni le bouton ni l'affiche ; de très loin, la machine non plus
+  distance(h) { const d = Math.hypot(this.m.p.x - h.x, this.m.p.z - h.z); this.o.visible = d < 36; this.b.visible = this.pan.visible = d < 21; }
   appuie() { if (this.marche) return; this.level.dis({ k: 'm', m: this.i }); this.lance(true); }
   // moi : c'est moi qui ai appuyé ; t : temps déjà passé (pour celui qui arrive en cours de route)
   lance(moi, t = 0) { if (this.marche) return; this.t = t; this.moi = moi; this.fait = 0; this.b.texte('…', '#8a8f98'); this.depart?.(); }
@@ -121,7 +123,7 @@ export class Canon extends Engin {
   update(dt) {
     const g = this.game, L = this.level; this.libre = Math.max(0, this.libre - dt); this.recul *= Math.exp(-5 * dt); this.fut.position.copy(this.dl).multiplyScalar(-0.42 * this.recul);
     for (const b of L.cobayes.L) if (b.sim && !b.mort && (b.etat === 'vol' && !b.obus || b.etat === 'tenu') && this.charge(b.centre, 0.72)) { for (const k of [0, 1]) if (g.tenus[k] === b.prise) g.tenus[k] = null; b.etat = 'canon'; this.son('plop', this.bouche_, { rate: 0.6 }); this.son('couic', this.bouche_, { vol: 0.7 }); }
-    if (!this.marche) return; const a = this.t, t = this.t += dt; if (t < 0.9) { if (al() < dt * 60) { this.meche.getWorldPosition(_a); g.fx.spawn(_a, _b.set(h2(), 1 + al() * 1.5, h2()), { sorte: 1, vie: 0.35, taille: 0.05, couleur: 0xffd23a, gravite: 4 }); } }
+    if (!this.marche) return; const a = this.t, t = this.t += dt; if (t < 0.9) { if (al() < dt * 60) { this.meche.getWorldPosition(_a); g.fx.spawn(_a, _b.set(h2(), 1 + al() * 1.5, h2()), { sorte: 4, vie: 0.35, taille: 0.03, couleur: 0xffd23a, gravite: 4 }); } }
     if (t >= 0.9 && a < 0.9) {
       this.recul = 1; this.libre = 1.2; const p = this.bouche_; this.son('boum', p, { vol: 0.9, rate: 1.35, ref: 7 }); this.son('porte_fer', p, { vol: 0.5, rate: 0.55, ref: 7 }); for (let k = 0; k < 26; k++) g.fx.spawn(p, _a.copy(this.dir).multiplyScalar(2 + al() * 5).add(_b.set(h2() * 1.3, h2() * 1.3, h2() * 1.3)), { sorte: 0, vie: 0.8 + al() * 0.9, taille: 0.18 + al() * 0.22, couleur: k % 3 ? 0xf2ece0 : 0xffb347, frein: 2.6 }); let n = 0; for (const b of L.cobayes.L) if (b.etat === 'canon') { n++; if (b.sim) { b.tombe(this.v); b.centre.copy(p); b.obus = true; b.tour.crossVectors(_a.set(0, 1, 0), this.dir).multiplyScalar(9); this.son('cri', p, { vol: L.coton ? 0 : 0.8 }); } }
       const d = p.distanceTo(g.player.head); if (d < 9) for (const i of [0, 1]) g.haptique(i, 1 - d / 11, 200); if (L.dansCanon) L.tireMoi(); else if (!n && L.cobayes.L.every((b) => b.sim || b.centre.distanceTo(p) > 1)) g.fx.confettis(p);

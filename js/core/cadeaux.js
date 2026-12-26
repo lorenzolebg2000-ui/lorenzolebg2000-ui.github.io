@@ -1,5 +1,7 @@
 // Codes cadeaux de la salle Exclusif. Ici on ne garde que leurs empreintes : les vrais codes sont chez les créateurs du jeu, qui les donnent après un achat.
-import { TENUE_OG } from './cosmetiques.js';
+import { TENUE_OG, TENUE_YT } from './cosmetiques.js';
+import { VENTES } from '../ventes.js';
+import { PEAUX } from '../entities/peaux.js';
 const S = globalThis.crypto?.subtle, SEL = 'songe-vr cadeaux 1', TOURS = 200000, L = 20;
 const EMPREINTES = {
   lave: '920193f1b522f9275263b27df71ab2419a37b05a170be1f462117d4c8005b20d5ad0e0990a7d8b9912e68a8a65605511a503a7c15840addda45c9bfce42c519a4fcc59d8f3586ad09749c8934d49dc9f720606b62b3a58b1be53bfb209cda0983512c924'
@@ -14,16 +16,29 @@ const EMPREINTES = {
   + 'ad80dedfe7213dbe59b18f2c4c9e1b262e22ed4edc3c4baf8b70864d01ccd40a81fe833625c5a7c50b7d89a6e16e74f7c020c34fe366aebddea4b4e9c57813792f4e8ce03642402b9b566632bd1f6dd7106ee60ce066b5c24c872eb8369a905d79d4c71b'
   + '915c9d5f7d291883cdf7aa91ef9426537e4b6610254b6347f9e018773fe642538c66bbd88857e938c9f1b1bbe4e51d3024142a2728c1d2620ce54001673cb06daa693e192bf379e86ffbf5727bfedb04368d2ff7bfde8d0b69e1eaacfbdabae749f988e7'
   + '1a33e9e8044d9dd01999ce369625bc06c4e3d4fa973b434e1b25f21e96334456fdda2009312503e5dfd3d63e9d78def29744c74773966304b9fa58f496c45e4276aae1ca430df4b168673cfc089db62ed1181ee06de024470ce98fff4571dd9ea34284e2',
+  bucheron: '3ea4c6c22118002ffc805aa5b265fd064175964d412992299e9451e4f71e58891f60141ff41fb508a9fc36a39419361d057f7934911f9c775ab58c17a084fd8ee6b2deda2988e399685d39559e9632567ea7abe9140e01f4a8ce57bb19ff44dd253c80bc'
+  + 'e5e4af13fa5637c7b7e209a38b4429356f496fa9b76120875f034d3900dfca347cd84e0d100e935f1c298208cf1ce2f61af099c8d969afbfe1e07f128e722b994050016a802322352ac3b10863755eb3df40a19b537351282f43d8b58a749ca81c300c97'
+  + '035aa29d5c1b4ebeee858b2433686081010a1c221f44018f7a94b4ce768ec69c72a36d1717aa3d24e62351cc7d048a109ba03c1b67123b91202929bc6aad79234778f76567218845eb06e2e95479f0265fa3fcc330c6e20ebea1e09e2407d934a43f4619'
+  + 'f4273d89f5f13582b1832fdbbb1522f72397c0962358700de2b2a898e5fd40e8cb9184e81b9683f956ff1e913512c7e62c71ede575e1c77b7717c1f6f5ef6d2e0da438aa70cc57e0f16dae89341a1e63f1b39e6192b77b7da678f738d1937092988f34df'
+  + '2b1b6052f7a675c5f7104020fe82d65b4c71f5656d56fb3513889c4796b4bec76b2054874b54ed65e393017c787e3e45b9a24fff6f90bee2cae4199ca4d15ac655448c363f03c7b6c92b28f9511aee4243e7a79f7498da0520e31481799d2893d4b2b1e3'
+  + '906276125fe08808f5397b1036c98596b2a3c63bb87b714d59332de5dbc8d49c17e04be56387be21a6b9dc0d328b2e6ad0bff322c38aef57c5bfb0f43ae51aac8c220f4a6db10d7639fe5b9535f32dc09b178c8a885d552dd6b1cb599fce0574cee38ca2',
+  yt: '250ab6e7fa45fc6c8566a366f1d7d328aa0dc05ab10d6c250ebd83d90af852b423243b4ba66405c73542a5f1f8f652457d0c366e2cb0c9e15560d97cb5ab18524c324f66ab7e655447b640bbb3806852e0ca4e28201d69b28cd35e0b6cb3eac77c42dc87'
+  + '55874d1cbdb353e71101b9d661ccfeafa9d897ad33e3d72e37c8bfa03beb3a3239cd692a3372f37c481e2890c532acee3f8346540c5a85ef57674e4135f1c560378ff180439fca55507b734227dfb908f968dba5124059b23afe09de546fcfbb6b5d49cf'
+  + '92c51ffa6ef1ceab7444cb5e3df22f8ad8eade756acb310d2822172a55e52cebdbb295ca31d5e70b7ff46e3e985e4b4e77717c104dc19b5f8340cdeaa156bd21ec652cf1d26be10d0163471712b167e0be163b7ecb71337032fd16003902d61f18dab9d9'
+  + 'bffd452fa0eb3fa75ecd891848fb1bb1e75bf4301803ba26e3074b873bdc99d6bf19e02032a9bfa52f923b54a84cc2669ebe066e413a837ce04f991b8b716f3c01b924da569a7faea7dae1471b9cac9b1b2969a80140009184ba1c556ea4cec7f60f9630'
+  + '9d2f2db1ca7763cd23a4786dea8618dcb082894e446552d53995a575569f6ef7badf9c817e5839c99f0e8c4db95b6c53958033759ccb75bb5da3583c7c3450d01e753e252c0cabd66ff3e844f5d0105ad819fe80eadd972f07797ffc5b2d015eb8c10c1e'
+  + 'f5e88ddea9ea08e9a9aa3cbc3ab30340595d8c170c47cf2e6b680790270c446e6801e9136c2274768ed9a56e6b8f3e571307b8c5304c304f53bf557a96bb8213a4548d730700967ebeffa3732607fe9071f704194292d64df1a5c1055f9f3d14ff767d8b',
 };
 export const net = (code) => String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-// quel article ce code débloque-t-il ? 'lave', 'og', ou null
+// quel article ce code débloque-t-il ? 'lave', 'og', 'yt', 'bucheron', ou null
 export async function cadeau(code) {
   code = net(code); if (!S || code.length !== 12) return null; const t = (x) => new TextEncoder().encode(x);
   const m = await S.importKey('raw', t(code), 'PBKDF2', false, ['deriveBits']), b = await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t(SEL), iterations: TOURS }, m, L * 4), h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
   for (const [id, e] of Object.entries(EMPREINTES)) for (let i = 0; i < e.length; i += L) if (e.startsWith(h, i)) return id;
   return null;
 }
+export const nomArticle = (id) => VENTES[id]?.nom || PEAUX[id]?.nom || id;
 // donne l'article au joueur ; faux s'il l'avait déjà
 export function donne(game, id) {
-  const s = game.save; if (!s.debloque(id)) return false; if (id === 'og') { for (const a of Object.values(TENUE_OG)) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += 500; s.onSable?.(s.d.sable, 500); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
+  const s = game.save; if (!s.debloque(id)) return false; const T = { og: [TENUE_OG, 500], yt: [TENUE_YT, 750] }[id]; if (T) { for (const a of Object.values(T[0])) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += T[1]; s.onSable?.(s.d.sable, T[1]); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
 }

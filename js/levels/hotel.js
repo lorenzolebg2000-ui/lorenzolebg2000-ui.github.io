@@ -19,7 +19,7 @@ export default class Hotel extends Level {
     this.rondes = Object.keys(this.mark).filter((k) => k.startsWith('ronde')).map((k) => this.mark[k].p.clone()); this.n = 0; this.final = false; this.chrono = 0; this.veilleur = await Veilleur.cree(this, U); this.grains = this.actif(await new Grains(this, 9).prepare()); tableaux(this, U, VUE.pars); this.mousse();
     this.sortie = this.actif(new Sortie(this, 'sortie', { w: 2, h: 2.7, haut: 1.35, a: 0xff9f3a, b: 0xfff3c0, couleur: 0xc9973c, glisse: true, passe: () => this.echappe('Tu as repris l’ascenseur juste à temps !', 200, 600) })); this.voyants();
     this.cles = CLES.map((c, i) => this.cle(c, i)); this.choisit(this.opt?.graine ?? (Math.random() * 1e6 | 0));
-    this.lancables = this.actif(new Lancables(this)); for (let i = 0; i < 11; i++) this.lancables.ajoute(this.at('coussin' + i).p).etat = 'vol'; const V = this.veilleur; this.lancables.cible({ position: V.p, rayon: 0.55, haut: 2.6, touche: () => (this.chef ? V.sonne() : (this.game.net.evt('sonne', {}), true)) });
+    this.lancables = this.actif(new Lancables(this)); for (let i = 0; i < 11; i++) this.lancables.ajoute(this.at('coussin' + i).p); const V = this.veilleur; this.lancables.cible({ position: V.p, rayon: 0.55, haut: 2.6, touche: () => (this.chef ? V.sonne() : (this.game.net.evt('sonne', {}), true)) });
     const s = this.at('sonnette'), z = this.sonnette = new THREE.Group(); z.position.copy(s.p); this.root.add(z); this.tSon = 0; this.game.interact.zone(z, new THREE.Vector3(0.17, 0.12, 0.17), () => { if (this.tSon > 0) return false; this.ding(true); }, { aide: 'Sonner', portee: 2.4 }); this.peur = new Peur(this.game, 0x24060c); this.tic = 0; this.tBruit = 9;
   }
   // --- lumières : lampes de l'hôtel, clair de lune, alarme ---

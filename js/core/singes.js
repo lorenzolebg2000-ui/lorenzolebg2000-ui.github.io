@@ -15,12 +15,12 @@ export function encode(head, quat, hands) { const a = [r(head.x), r(head.y), r(h
 export function poseSure(a) { if (!Array.isArray(a) || a.length !== 23) return false; for (let i = 0; i < 23; i++) if (typeof a[i] !== 'number' || !Number.isFinite(a[i]) || Math.abs(a[i]) > (i < 3 ? 400 : 3)) return false; return true; }
 
 export class Singe {
-  constructor(game, { nom = 'Doudou', look = {}, couleur = COUL.creme, etiquette = true, rang = 0, og = false, createur = false } = {}) {
+  constructor(game, { nom = 'Doudou', look = {}, couleur = COUL.creme, etiquette = true, rang = 0, og = false, yt = false, createur = false } = {}) {
     this.game = game; const av = this.av = new Avatar({}); game.scene.add(av.root); game.sonde(av); this.ombre = game.fx.ombre(0.3); this.nom = nom; this.look = look; habille(av, look); av.head.set(0, -50, 0);
-    if (etiquette) { this.etiq = new Etiquette(); game.scene.add(this.etiq); this.decrit({ nom, couleur, rang, og, createur }); } this.sonDt = 0;
+    if (etiquette) { this.etiq = new Etiquette(); game.scene.add(this.etiq); this.decrit({ nom, couleur, rang, og, yt, createur }); } this.sonDt = 0;
     this.reflet = game.level?.miroir || null; this.reflet?.reflete(av);
   }
-  // ce que montre l'étiquette : { nom, couleur, rang, og, createur }
+  // ce que montre l'étiquette : { nom, couleur, rang, og, yt, createur }
   decrit(i) { this.nom = i.nom; this.coul = i.couleur; this.etiq?.regle(i); }
   habille(look) { this.look = look; habille(this.doudou || this.av, look); }
   // change de corps (la bête du mode « Be The Monster ») ; costume(null) rend le doudou

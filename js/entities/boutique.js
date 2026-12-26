@@ -1,7 +1,7 @@
 // La boutique du Marchand de Sable : six présentoirs, quatre rayons, essayage et achat.
 import * as THREE from 'three';
 import { Bouton, Dessin, panneau, police, rond, COUL, FORT, TITRE, TEXTE } from '../core/ui3d.js';
-import { ARTICLES, RAYONS, PAR_ID, objet, habille, motifN } from '../core/cosmetiques.js';
+import { ARTICLES, RAYONS, PAR_ID, objet, habille, matiere, motifN } from '../core/cosmetiques.js';
 import { Avatar } from '../core/avatar.js';
 import { dyn } from '../core/materials.js';
 import { Perso } from './perso.js';
@@ -30,12 +30,12 @@ export class Boutique {
   }
   vide(p) { if (p.item) { p.item.removeFromParent(); p.item.mesh?.material.dispose(); p.item = null; } if (p.av) { p.av.dispose(); p.av = null; } p.lum = null; }
   affiche(r, page) {
-    const L = ARTICLES.filter((a) => a.r === RAYONS[r][0] && (!a.og || this.game.save.a('og'))), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(RAYONS[i][1], i === r ? COUL.or : COUL.lavande));
+    const L = ARTICLES.filter((a) => a.r === RAYONS[r][0] && (!a.pack || this.game.save.a(a.pack))), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(RAYONS[i][1], i === r ? COUL.or : COUL.lavande));
     this.titre.refait((c, w, h) => { c.fillStyle = COUL.nuit; rond(c, 2, 2, w - 4, h - 4, h * 0.3); c.fill(); c.fillStyle = COUL.creme; c.font = police(TITRE, 46); c.fillText(`${RAYONS[r][1]}  ${this.page + 1} / ${n}`, w / 2, h / 2 + 3); });
     this.places.forEach((p, i) => {
       this.vide(p); const a = p.art = L[this.page * 6 + i] || null; p.b.visible = !!a; p.zone.visible = !!a; if (!a) return; p.naissance = this.t + i * 0.05;
       if (a.r === 'motif') { const av = p.av = new Avatar({ fur: this.game.save.d.fur, motif: motifN(a.id) }); av.scale = 0.5; av.lids = 0.1 + Math.random() * 0.3; this.level.root.add(av.root); _q.setFromAxisAngle(UP, p.m.yaw + Math.PI); av.quat.copy(_q); av.bodyYaw = p.m.yaw + Math.PI; p.lum = (k) => av.probe(k); }
-      else { const o = p.item = objet(a.id, a.og ? { gloss: 0.75, rim: 0.4 } : { gloss: 0.12 }), b = new THREE.Box3().setFromBufferAttribute(o.mesh.geometry.attributes.position); b.applyMatrix4(new THREE.Matrix4().compose(o.mesh.position, o.mesh.quaternion, o.mesh.scale)); const t = b.getSize(new THREE.Vector3()), k = THREE.MathUtils.clamp(0.44 / Math.max(t.x, t.y, t.z), 0.6, 1.7), c = b.getCenter(new THREE.Vector3()); o.mesh.position.sub(c); o.ech = k; p.haut = t.y * k; p.piv.add(o); p.piv.rotation.y = a.r === 'dos' ? 0 : Math.PI + 0.4; p.lum = (q) => o.mesh.material.uniforms.uProbe.value.set(q.r * 1.15, q.g * 1.15, q.b * 1.15); }
+      else { const o = p.item = objet(a.id, matiere(a.id, 0.12)), b = new THREE.Box3().setFromBufferAttribute(o.mesh.geometry.attributes.position); b.applyMatrix4(new THREE.Matrix4().compose(o.mesh.position, o.mesh.quaternion, o.mesh.scale)); const t = b.getSize(new THREE.Vector3()), k = THREE.MathUtils.clamp(0.44 / Math.max(t.x, t.y, t.z), 0.6, 1.7), c = b.getCenter(new THREE.Vector3()); o.mesh.position.sub(c); o.ech = k; p.haut = t.y * k; p.piv.add(o); p.piv.rotation.y = a.r === 'dos' ? 0 : Math.PI + 0.4; p.lum = (q) => o.mesh.material.uniforms.uProbe.value.set(q.r * 1.15, q.g * 1.15, q.b * 1.15); }
     }); this.maj();
   }
   porte(a) { return this.game.save.d[a.r] === a.id; }
@@ -55,7 +55,7 @@ export class Boutique {
     _v.copy(h).sub(m.position); let y = Math.atan2(_v.x, _v.z) - this.base; y = Math.atan2(Math.sin(y), Math.cos(y)); y = dans ? THREE.MathUtils.clamp(y, -0.9, 0.9) : 0; m.rotation.y += (this.base + y - m.rotation.y) * Math.min(1, dt * 3);
     if (this.game.etat === 'jeu') { if (dans && dc < 6 && this.t - this.salue > 75) { this.salue = this.t; this.astuce = 14; m.joue('Cheer', { boucle: false, apres: () => m.joue('Idle') }); this.bulle.dit(this.game.save.d.achetes.length ? 'Te revoilà ! Fais comme chez toi.' : 'Bienvenue ! Ici, tout se paie en sable de rêve.'); } if (dans && !this.bulle.cur) { this.astuce -= dt; if (this.astuce < 0) { this.astuce = 22; this.bulle.dit(ASTUCES[this.nA++ % ASTUCES.length]); } } if (this.level.essai) { this.loin = dans || h.distanceTo(this.level.at('miroir').p) < 4 ? 0 : this.loin + dt; if (this.loin > 9) this.finEssai(); } }
     for (const p of this.places) {
-      const e = THREE.MathUtils.clamp((this.t - p.naissance) / 0.35, 0, 1), k = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2; if (p.item) { p.item.scale.setScalar(Math.max(0.001, p.item.ech * k)); p.piv.position.y = 0.05 + p.haut / 2 + 0.04 + Math.sin(this.t * 1.6 + p.i) * 0.012; if (p.art.r === 'dos') p.piv.rotation.y += dt * 0.7; else p.piv.rotation.y = Math.PI + Math.sin(this.t * 0.7 + p.i * 0.8) * 0.75; }
+      const e = THREE.MathUtils.clamp((this.t - p.naissance) / 0.35, 0, 1), k = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2; if (p.item) { p.item.scale.setScalar(Math.max(0.001, p.item.ech * k)); p.piv.position.y = p.haut * k / 2; if (p.art.r === 'dos') p.piv.rotation.y += dt * 0.7; else p.piv.rotation.y = Math.PI + Math.sin(this.t * 0.7 + p.i * 0.8) * 0.75; }
       if (p.av) { const a = p.av, s = a.scale; a.head.copy(p.m.p); a.head.y += 0.585 * s; _q.setFromAxisAngle(UP, p.m.yaw + Math.PI + Math.sin(this.t * 0.8 + p.i) * 0.35); a.quat.copy(_q).multiply(_e2.setFromEuler(_e.set(Math.sin(this.t * 1.3 + p.i * 2) * 0.05, 0, Math.sin(this.t * 0.9 + p.i) * 0.08))); for (const j of [0, 1]) { a.hands[j].p.set((j ? 1 : -1) * 0.27 * s, -0.5 * s, -0.12 * s).applyAxisAngle(UP, p.m.yaw + Math.PI).add(a.head); a.hands[j].q.setFromEuler(_e.set(-1.1, p.m.yaw + Math.PI, 0, 'YXZ')); } _e.order = 'XYZ'; a.update(dt); }
     }
   }

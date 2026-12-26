@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(
 export const MAX = 3, CARACTERES = [...BOTS,
   { nom: 'Cornichon', vit: 0.84, look: { fur: '#7fae4c', motif: 'uni', tete: 'cactus' } }, { nom: 'Zigoto', vit: 0.9, look: { fur: '#e8743b', motif: 'zebre', visage: 'nez_clown' } }, { nom: 'Patapouf', vit: 0.74, look: { fur: '#8fb6e0', motif: 'nuages', dos: 'oreiller' } }, { nom: 'Biscotte', vit: 0.82, look: { fur: '#d8a860', motif: 'uni', tete: 'hotdog' } },
   { nom: 'Moustik', vit: 0.94, look: { fur: '#5a4a8a', motif: 'etoiles', visage: 'lunettes_soleil' } }, { nom: 'Croûton', vit: 0.8, look: { fur: '#b5651d', motif: 'uni', tete: 'burger' } }, { nom: 'Flocon', vit: 0.86, look: { fur: '#f0eee8', motif: 'uni', visage: 'masque_sommeil' } }, { nom: 'Radis', vit: 0.88, look: { fur: '#d9486e', motif: 'uni', tete: 'champignon' } }];
-const RAYON = 0.2, COU = 0.26; // boule qui sert de corps pendant un vol ; du milieu du corps à la tête
+const TUYAUX = ['sortie_bot', 'sortie_bot2'], RAYON = 0.2, COU = 0.26; // boule qui sert de corps pendant un vol ; du milieu du corps à la tête
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
 export class Cobaye extends Bot {
@@ -19,9 +19,9 @@ export class Cobaye extends Bot {
   }
   // tout le corps bascule autour d'un point (pendu à une main, ou en plein vol plané)
   penche() { const r = this.rot, c = this.pivot; if (Math.abs(r.w) > 0.9999) return; _m.makeRotationFromQuaternion(r); _a.copy(c).applyMatrix4(_m); _m.setPosition(c.x - _a.x, c.y - _a.y, c.z - _a.z); for (const b of this.av.bones) b.matrixWorld.premultiply(_m); for (const a of Object.values(this.av.anchor)) { a.matrix.premultiply(_m); a.matrixWorldNeedsUpdate = true; } }
-  // il sort du tuyau vert
-  sort() { const m = this.level.at('sortie_bot'); this.centre.copy(m.p); this.tombe(_a.set((al() - 0.5) * 2.6, -1.2, 1.1 + al() * 1.9).applyQuaternion(m.q)); this.av.first = true; this.av.bodyYaw = m.yaw + Math.PI; this.montre(true); this.vu = 1; }
-  tombe(v) { this.etat = 'vol'; this.m = null; this.suite_.length = 0; this.vb.copy(v); this.tv = 0; this.calme = 0; this.obus = false; this.mou = false; this.tour.set(v.z, 0, -v.x).multiplyScalar(0.9); if (v.lengthSq() < 4) this.tour.set(al() - 0.5, 0, al() - 0.5).multiplyScalar(3); }
+  // il sort du tuyau vert (s : 0 dans le premier bac, 1 dans le deuxième)
+  sort(s = 0) { const m = this.level.at(TUYAUX[s] || TUYAUX[0]); this.siege = null; this.centre.copy(m.p); this.tombe(_a.set((al() - 0.5) * 2.6, -1.2, 1.1 + al() * 1.9).applyQuaternion(m.q)); this.av.first = true; this.av.bodyYaw = m.yaw + Math.PI; this.montre(true); this.vu = 1; }
+  tombe(v) { this.etat = 'vol'; this.siege = null; this.m = null; this.suite_.length = 0; this.vb.copy(v); this.tv = 0; this.calme = 0; this.obus = false; this.mou = false; this.tour.set(v.z, 0, -v.x).multiplyScalar(0.9); if (v.lengthSq() < 4) this.tour.set(al() - 0.5, 0, al() - 0.5).multiplyScalar(3); }
   reprend() { if (this.sim) return; this.sim = true; this.file.length = 0; this.rotBut = null; this.centre.copy(this.av.head); this.centre.y -= COU; this.montre(true); this.tombe(_a.set(0, 0, 0)); }
 
   update(dt) {
@@ -31,9 +31,10 @@ export class Cobaye extends Bot {
   }
   // bras qui s'agitent dans tous les sens
   gigote(dt, yaw, k = 1) { const av = this.av, t = this.game.time + this.ph_; av.quat.slerp(_q.setFromEuler(_e.set(0.1 * Math.sin(t * 7), yaw + 0.3 * k * Math.sin(t * 5.3), 0.12 * k * Math.sin(t * 8.1))), Math.min(1, dt * 12)); for (const i of [0, 1]) { const s = i ? 1 : -1, H = av.hands[i]; _a.set(s * (0.34 + 0.08 * k * Math.sin(t * 15 + i * 2)), -0.14 + 0.2 * k * Math.sin(t * 12.7 + i * 2.6), -0.2 + 0.12 * k * Math.sin(t * 17 + i)).applyQuaternion(_q.setFromEuler(_e.set(0, yaw, 0))).add(av.head); H.p.lerp(_a, 1 - Math.exp(-24 * dt)); if (H.p.distanceTo(av.head) > 0.8) H.p.copy(_a); H.q.slerp(_q.setFromEuler(_e.set(0.6, yaw, s * 0.4)), Math.min(1, dt * 10)); H.curl += (0.35 + 0.3 * Math.sin(t * 9 + i) - H.curl) * Math.min(1, dt * 12); } av.cri = 0.85 * k; av.lids = 0; }
-  // dans une main : il pend, se balance et se débat ; dans le canon : seule sa tête dépasse
+  // dans une main : il pend, se balance et se débat ; dans le canon : seule sa tête dépasse ; sur la fusée : attaché, dos contre elle
   pend(dt) {
-    const av = this.av; if (this.etat === 'canon') { const C = this.level.canon; this.centre.copy(C.bouche_).addScaledVector(C.dir, -0.12); this.rot.setFromUnitVectors(_b.set(0, 1, 0), C.dir); av.head.copy(this.centre); av.head.y += COU; this.pivot.copy(this.centre); this.gigote(dt, C.m.yaw + Math.PI, 0.5); av.cri = C.marche ? 0.95 : 0.35; return this.suite(dt); }
+    const av = this.av; if (this.etat === 'canon' && this.siege) { const E = this.siege; this.centre.copy(E.place(this.slot)); this.rot.identity(); av.head.copy(this.centre); av.head.y += COU; this.pivot.copy(this.centre); av.bodyYaw = E.cap_(this.slot); this.gigote(dt, av.bodyYaw, E.marche ? 1 : 0.5); av.cri = E.marche ? 0.95 : 0.3; return this.suite(dt); }
+    if (this.etat === 'canon') { const C = this.level.canon; this.centre.copy(C.bouche_).addScaledVector(C.dir, -0.12); this.rot.setFromUnitVectors(_b.set(0, 1, 0), C.dir); av.head.copy(this.centre); av.head.y += COU; this.pivot.copy(this.centre); this.gigote(dt, C.m.yaw + Math.PI, 0.5); av.cri = C.marche ? 0.95 : 0.35; return this.suite(dt); }
     const h = this.prise, P = this.game.player, p = h.position; if (this.suivi.distanceToSquared(p) > 2) this.suivi.copy(p); this.suivi.lerp(p, 1 - Math.exp(-8 * dt)); _b.copy(this.suivi).sub(p).clampLength(0, 0.4); this.rot.slerp(_q.setFromUnitVectors(BAS, _c.set(_b.x * 2.4, -1, _b.z * 2.4).normalize()), 1 - Math.exp(-14 * dt)); this.pivot.copy(p); av.head.copy(p); av.head.y += 0.07; this.centre.copy(av.head); this.centre.y -= COU; const yaw = Math.atan2(-(P.head.x - p.x), -(P.head.z - p.z)) + (this.main ? -0.7 : 0.7); this.gigote(dt, yaw, this.game.time - this.tPris < 2.5 ? 1 : 0.45); this.suite(dt);
   }
   // lancé : une boule qui rebondit, et le corps qui tournoie avec elle
@@ -45,9 +46,9 @@ export class Cobaye extends Bot {
     }
     const porte = L.surTapis?.(this), l = this.tour.length(); if (porte) this.calme = 0; if (l > 0.01) this.rot.premultiply(_q.setFromAxisAngle(_b.copy(this.tour).divideScalar(l), l * dt)).normalize(); this.pivot.copy(c); av.head.copy(c); av.head.y += COU; this.gigote(dt, av.bodyYaw, this.calme > 0.1 ? 0.35 : 1); this.suite(dt);
     this.calme = sol && v.length() < 0.7 && !porte ? this.calme + dt : 0; if (sol) this.tour.multiplyScalar(Math.exp(-5 * dt)); if (this.calme > 0.3 && !L.retient(this)) { this.etat = 'leve'; this.tl = 0; }
-    if (c.y < -4 || Math.abs(c.x) > 16 || Math.abs(c.z) > 16 || this.tv > 40) this.revient();
+    if (c.y < -4 || Math.abs(c.x) > 16 || c.z > 16 || c.z < -36 || this.tv > 40) this.revient();
   }
-  revient() { const m = this.level.at('naissance' + (al() * 8 | 0)); this.rot.identity(); this.etat = 'vie'; this.naît(m.p, m.yaw); }
+  revient() { const m = this.level.at(this.level.naissance(this.centre.z)); this.siege = null; this.rot.identity(); this.etat = 'vie'; this.naît(m.p, m.yaw); }
   seLeve(dt) { this.tl += dt; this.rot.slerp(_q.identity(), Math.min(1, dt * 11)); this.pivot.copy(this.centre); this.av.head.copy(this.centre); this.av.head.y += COU + 0.1 * Math.min(1, this.tl * 3); this.gigote(dt, this.av.bodyYaw, 0.2); this.suite(dt); if (this.tl > 0.4) this.debout(); }
   debout() { const W = this.game.world, c = this.centre, d = W.ray(c, BAS, 1.2, _h); this.rot.identity(); this.p.copy(c); this.p.y = d < 1.2 ? _h.point.y : c.y - RAYON; this.etat = 'vie'; this.m = null; this.suite_.length = 0; this.but_ = undefined; this.n = this.g.proche(this.p); this.etourdi = this.level.assomme(this); this.lanceur = this.etourdi > 2 && this.lanceur; const y = this.av.bodyYaw; this.dir.set(-Math.sin(y), 0, -Math.cos(y)); for (const i of [0, 1]) this.plante[i].copy(this.av.hands[i].p); }
   // il coule dans la lave en agitant les bras
@@ -64,13 +65,13 @@ export class Cobayes {
   parId(id) { return this.L.find((b) => b.id === id && !b.mort); }
   get miens() { return this.L.filter((b) => b.moi && b.etat !== 'fin'); }
   cree(id, c, moi, par) { const b = new Cobaye(this.level, id, c, moi, par); this.L.push(b); this.change = true; return b; }
-  appelle() {
+  appelle(s = 0) {
     const g = this.game; if (this.miens.length >= MAX) { g.audio.play('erreur'); g.hud.dit(`${MAX} bots maximum par joueur ! Écrabouille-les d’abord…`, { dur: 2.2 }); return; }
-    const libres = CARACTERES.map((_, i) => i).filter((i) => !this.L.some((b) => b.c === i)), c = libres.length ? libres[al() * libres.length | 0] : al() * CARACTERES.length | 0, b = this.cree(1 + Math.floor(al() * 2e9), c, true, -1); b.sort(); this.plop(b); this.level.dis({ k: '+', id: b.id, c });
+    const libres = CARACTERES.map((_, i) => i).filter((i) => !this.L.some((b) => b.c === i)), c = libres.length ? libres[al() * libres.length | 0] : al() * CARACTERES.length | 0, b = this.cree(1 + Math.floor(al() * 2e9), c, true, -1); b.sort(s); this.plop(s); this.level.dis({ k: '+', id: b.id, c, s });
   }
-  plop(b) { const p = this.level.at('sortie_bot').p, g = this.game; g.audio.play('plop', { pos: p, vol: 1, rate: 0.8, ref: 4 }); g.audio.play('couic', { pos: p, vol: 0.5, delay: 0.15 }); g.fx.gerbe(p, 12, { sorte: 1, vit: 1.4, haut: 0.8, taille: 0.08, couleur: [0x93dd8a, 0xffc44d, 0xfff4dc] }); void b; }
+  plop(s = 0) { const p = this.level.at(TUYAUX[s] || TUYAUX[0]).p, g = this.game; g.audio.play('plop', { pos: p, vol: 1, rate: 0.8, ref: 4 }); g.audio.play('couic', { pos: p, vol: 0.5, delay: 0.15 }); g.fx.gerbe(p, 12, { sorte: 1, vit: 1.4, haut: 0.8, taille: 0.08, couleur: [0x93dd8a, 0xffc44d, 0xfff4dc] }); }
   // un bot appelé par un autre joueur
-  arrive(id, c, j, qui, neuf) { if (!Number.isInteger(id) || !CARACTERES[c] || this.parId(id) || this.L.filter((b) => b.par === j.id && !b.moi).length > MAX) return; const b = this.cree(id, c, false, j.id); b.qui = qui; if (neuf) this.plop(b); }
+  arrive(id, c, j, qui, neuf, s = 0) { if (!Number.isInteger(id) || !CARACTERES[c] || this.parId(id) || this.L.filter((b) => b.par === j.id && !b.moi).length > MAX) return; const b = this.cree(id, c, false, j.id); b.qui = qui; if (neuf) this.plop(s ? 1 : 0); }
   ote(b, fumee = false) { const i = this.L.indexOf(b); if (i < 0) return; this.L.splice(i, 1); for (const k of [0, 1]) if (this.game.tenus[k] === b.prise) this.game.tenus[k] = null; if (fumee && b.av.root.visible) { this.game.fx.gerbe(_a.copy(b.centre), 10, { sorte: 0, vit: 1, haut: 1, taille: 0.13, couleur: 0xe9e2ff }); this.game.audio.play('plop', { pos: _a, rate: 1.3, vol: 0.6 }); } b.dispose(); this.change = true; }
   enleve() { const M = this.miens; if (!M.length) this.game.hud.dit('Tu n’as pas de bot ici.', { dur: 1.4 }); for (const b of M) { this.level.dis({ k: '-', id: b.id }); this.ote(b, true); } }
 
@@ -81,7 +82,7 @@ export class Cobayes {
   clic(i, o, d) { const g = this.game; if (g.tenus[i]) { g.lanceObjet(i); return true; } const b = this.proche(o, d, 3.4 * g.player.ech); if (b) { this.prend(b, i); return true; } return false; }
   // le monstre l'attrape d'un coup de griffe : c'est maintenant à moi de l'animer
   saisit(b) { if (b.sim) return; b.sim = true; b.qui = -1; b.file.length = 0; b.rotBut = null; b.tPris = this.game.time; this.level.dis({ k: 't', id: b.id }); }
-  pris(b, i) { b.sim = true; b.qui = -1; b.file.length = 0; b.rotBut = null; b.etat = 'tenu'; b.main = i; b.tPris = this.game.time; b.m = null; b.suivi.copy(b.prise.position); b.lanceur = true; b.obus = false; this.game.audio.play('couic', { pos: b.centre, vol: 0.8, rate: 0.95 + al() * 0.25 }); this.level.dis({ k: 't', id: b.id }); this.level.aPris?.(b); }
+  pris(b, i) { b.sim = true; b.qui = -1; b.file.length = 0; b.rotBut = null; b.etat = 'tenu'; b.siege = null; b.main = i; b.tPris = this.game.time; b.m = null; b.suivi.copy(b.prise.position); b.lanceur = true; b.obus = false; this.game.audio.play('couic', { pos: b.centre, vol: 0.8, rate: 0.95 + al() * 0.25 }); this.level.dis({ k: 't', id: b.id }); this.level.aPris?.(b); }
   lache(b, v, i) { const g = this.game; if (b.mort || b.etat !== 'tenu') return; void i; const m = this.vise(b, v, _c); b.tombe(_c.clampLength(0, 14)); b.mou = !!m?.doux; if (_c.length() > 2.5) { g.audio.play('lance', { pos: b.centre }); g.audio.play('couic', { pos: b.centre, vol: 0.6, rate: 1.3 }); } }
   // un lancer qui part à peu près vers une machine tombe dedans
   vise(b, v, o) {

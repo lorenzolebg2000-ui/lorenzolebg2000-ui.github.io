@@ -114,7 +114,7 @@ export function glow({ map = null, color = 0xffffff, transparent = true, opacity
 }
 
 // Le doudou-singe : pelage teinté, visage brodé, motifs achetables
-export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal'];
+export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal', 'sweat'];
 // greffe : morceaux de shader en plus (utilisé par le mode « Be The Monster »)
 export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = null } = {}) {
   const X = greffe || {};
@@ -151,6 +151,10 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         if(m==8){ float n = bruit(p.xy*19.+p.z*13.+uTime*.12), r = bruit(p.yz*27.-uTime*.2); float c = smoothstep(.09,.0,abs(n-.5)*r*1.6); emi = c*mix(vec3(.55,.05,1.),vec3(1.,.1,.35),r)*1.5; return vec3(.018,.01,.03); }
         if(m==9){ return vec3(1.,.68,.18); }
         if(m==10){ vec2 g = vec2(p.x + p.z*.8, p.y)*vec2(10.5, 8.); vec2 f = fract(vec2(g.x + g.y, g.x - g.y)) - .5; float l = .5 - max(abs(f.x), abs(f.y)), k = max(smoothstep(.05, .025, l), smoothstep(.15, .11, abs(f.x) + abs(f.y))); return mix(vec3(.018,.015,.024), vec3(1.,.58,.1), k); }
+        if(m==11){ if(vPart < .5 || vPart > 1.5 || p.z > .215) return base; float x = abs(p.x); vec3 D = vec3(.72,-.62,-.31), r = vec3(.7,.016,.026), w = vec3(.92,.88,.85), c = r; float t = dot(vec3(x, p.yz) - vec3(.158,-.205,.06), D), bras = step(.2, x); // un sweat à capuche rouge, et un pantalon noir
+          if(bras > .5){ c = mix(c, w, smoothstep(.452,.456,t)); c = mix(c, w, smoothstep(.0035,.0015,abs(abs(dot(vec3(x, p.yz) - vec3(.158,-.205,.06), normalize(vec3(.62,.72,0.)))) - .012))*step(t,.45)*step(0., p.y + .205 + .86*(x - .158))); }
+          else { float y = p.y; c = mix(c, r*.5, smoothstep(-.178,-.172,y)); if(y < -.488) c = y > -.516 ? w : vec3(.028,.027,.036); if(p.z < .03 && y > -.488){ float l = min(abs(x - .026), 1.)*1.; c = mix(c, w, smoothstep(.0052,.0036,l)*step(y,-.172)*step(-.262,y)); c = mix(c, w, smoothstep(.0085,.007,length(vec2(x-.026,y+.268)))); float q = elli(vec2(p.x,y+.34), vec2(.052)); c = mix(c, w, smoothstep(.0015,-.0015,q)); vec2 k = vec2(-p.x, y+.34); float tr = max(-k.x - .017, abs(k.y)*.866 + k.x*.5 - .0165); c = mix(c, r, smoothstep(.0012,-.0012,tr)); float po = abs(max(abs(y+.45) - .034, x - .098 + max(0., y+.45)*.9)); c = mix(c, r*.42, smoothstep(.0032,.0018,po)); } }
+          return c; }
         return base; }
       void main(){
         vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = vR, emi = vec3(0.), e2; float ax = abs(p.x), skin = 0., d = 1., ang = 0.; float gl = 0.;
@@ -167,7 +171,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
             float o = elli(vec2(ax-.2,p.y-.03), vec2(.036,.043)); if(p.z < .09 && o < .02) { d = min(d, o); if(o<.012) ang = atan(p.y-.03,ax-.2)*7.; } }
           else if(part==1){ d = p.z < .06 ? elli(vec2(p.x,p.y+.385), vec2(.112,.125)) : .1; ang = atan(p.y+.385,p.x)*18.; float s = p.z < -.13 ? elli(vec2(ax-.1,p.y+.515), vec2(.036,.036)) : .1; if(s < d){ d = s; ang = atan(p.y+.515,ax-.1)*6.; } }
           else { float sd = part==3 ? 1. : -1.; d = (p.x*sd + .006)*.9 + .0; if(p.z > .06) d = max(d, p.z-.06); ang = (p.z+p.y)*260.; }
-          skin = 1. - smoothstep(-.0015,.0015,d);
+          if(uMotif > 10.5 && part==1){ d = .1; } /* sous un sweat, on ne voit pas le ventre */ skin = 1. - smoothstep(-.0015,.0015,d);
           vec3 f = motif(p, uFur, e2); vec3 sk = nuit ? vec3(.1,.03,.16) : uSkin; alb = mix(f, sk, skin); emi = e2*(1.-skin);
           float pt = smoothstep(.0042,.0026,abs(d-.0075)); alb = mix(alb, mix(f*.45, sk, .15), pt*step(.35,fract(ang))*(part>1?.35:.8)); // points de couture
           alb *= .86 + .26*pile;
@@ -178,7 +182,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         float velours = 1.; ${X.main || ''}
         float ao = mix(.42,1.,vAo); float fr = pow(1.-max(dot(n,v),0.),2.2); vec3 li = lumiere(n)*ao;
         vec3 col = alb*li + fr*(.16+.3*alb)*uSky*uProbe*ao*(part>3?.2:1.)*velours + emi; if(gl>0.){ vec3 h = normalize(v+uSunDir); col += gl*pow(max(dot(n,h),0.),80.)*uProbe; } ${X.fin || ''}
-        if(uMotif > 8.5 && skin < .5 && part<4){ vec3 h = normalize(v+uSunDir); col += vec3(1.,.8,.35)*pow(max(dot(n,h),0.),14.)*.7*uProbe*(uMotif > 9.5 ? smoothstep(.12,.5,alb.r) : 1.); }
+        if(uMotif > 8.5 && uMotif < 10.5 && skin < .5 && part<4){ vec3 h = normalize(v+uSunDir); col += vec3(1.,.8,.35)*pow(max(dot(n,h),0.),14.)*.7*uProbe*(uMotif > 9.5 ? smoothstep(.12,.5,alb.r) : 1.); }
         col = mix(col, vec3(1.), uFlash); float alpha = 1.;
         ${GLSL.end} }`,
   });

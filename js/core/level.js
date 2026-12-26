@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { baked, G } from './materials.js';
-import { essais, garde } from './fichiers.js';
+import { adresse, essais, garde } from './fichiers.js';
 
 const TL = new THREE.TextureLoader(), GL = new GLTFLoader(), texCache = {}, glbCache = {};
-export function texture(nom, { repeat = true, srgb = true, mip = true } = {}) { return garde(texCache, nom, () => TL.loadAsync('assets/' + nom).then((t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = mip; if (!mip) t.minFilter = THREE.LinearFilter; return t; })); }
+export function texture(nom, { repeat = true, srgb = true, mip = true } = {}) { return garde(texCache, nom, () => TL.loadAsync(adresse('assets/' + nom)).then((t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = mip; if (!mip) t.minFilter = THREE.LinearFilter; return t; })); }
 // Certains hébergeurs ne servent pas les fichiers .glb : la page peut demander la même chose en glTF texte
 // (<html data-modeles="json">, fichiers préparés par tools/demo.mjs). On remonte alors le .glb en mémoire.
 const EN_TEXTE = document.documentElement.dataset.modeles === 'json';
@@ -17,13 +17,13 @@ async function gltfTexte(nom) {
   mot(0, 0x46546c67); mot(4, 2); mot(8, out.byteLength); mot(12, lj); mot(16, 0x4e4f534a); u.fill(32, 20, 20 + lj); u.set(tete, 20); mot(20 + lj, lb); mot(24 + lj, 0x004e4942); u.set(bin, 28 + lj);
   return GL.parseAsync(out, '');
 }
-export const glb = (nom) => garde(glbCache, nom, () => (EN_TEXTE ? gltfTexte(nom) : GL.loadAsync('assets/' + nom)));
-export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', velours_rouge: 'laine_rose.jpg', capiton: 'capiton.jpg', sable: 'sable.jpg', sable_mouille: 'sable.jpg', danger: 'danger.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg' };
+export const glb = (nom) => garde(glbCache, nom, () => (EN_TEXTE ? gltfTexte(nom) : GL.loadAsync(adresse('assets/' + nom))));
+export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', velours_rouge: 'laine_rose.jpg', capiton: 'capiton.jpg', sable: 'sable.jpg', sable_mouille: 'sable.jpg', danger: 'danger.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg', papier_salon: 'papier_salon.jpg', velours_or: 'laine_rose.jpg', velours_violet: 'laine_rose.jpg', sisal: 'laine_rose.jpg', capiton_rouge: 'capiton.jpg' };
 
 export class Level {
   constructor(game, id) { this.game = game; this.id = id; this.root = new THREE.Group(); this.mark = {}; this.mats = {}; this.jetables = []; this.actifs = []; this.suivis = []; this.reglages = { echelle: 3, teintes: {}, chunk: null }; }
   async decor({ echelle = 3, emis = {}, chunks = {}, teintes = {}, side = {} } = {}) {
-    const g = this.game, W = g.world, base = `niveaux/${this.id}`, [gl, lm] = await Promise.all([glb(base + '.glb'), essais(() => TL.loadAsync(`assets/${base}.webp`))]); delete glbCache[base + '.glb'];
+    const g = this.game, W = g.world, base = `niveaux/${this.id}`, [gl, lm] = await Promise.all([glb(base + '.glb'), essais(() => TL.loadAsync(adresse(`assets/${base}.webp`)))]); delete glbCache[base + '.glb'];
     lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.anisotropy = 2; this.lm = lm; this.jetables.push(lm); const list = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => list.push(o));
     await Promise.all(list.filter((o) => o.isMesh && o.name.startsWith('M_')).map(async (o) => {
       const k = o.name.slice(2).replace(/_\d+$/, ''), t = TEX[k], map = t ? await texture('textures/' + t) : null; o.geometry.attributes.uv1 ??= o.geometry.attributes.uv;

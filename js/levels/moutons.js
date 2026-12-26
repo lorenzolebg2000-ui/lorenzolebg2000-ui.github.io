@@ -32,7 +32,7 @@ export default class Moutons extends Level {
     this.cl = ciel({ nuages: 0.8 }); this.root.add(this.cl); this.astres(); this.heure = 0; this.nuit(0);
     this.troupeau = await Promise.all(Array.from({ length: 8 }, (_, i) => Mouton.cree(this, i))); this.noir = await MoutonNoir.cree(this); this.grains = this.actif(await new Grains(this, 6).prepare());
     this.sortie = this.actif(new Sortie(this, 'sortie', { w: 1.72, h: 2.5, a: 0xffa23a, b: 0xfff6cf, couleur: 0x7f6be0, texte: '8 moutons', passe: () => this.echappe('Tu t’es échappé de la colline !', 90, 260) }));
-    this.lancables = this.actif(new Lancables(this)); for (const [x, z] of [[1.6, 33], [-2, 32.4], [8, 13], [-13, 9], [-3, -11], [20, 9], [26, -20], [-24, -23], [12, -8]]) this.lancables.ajoute(new THREE.Vector3(x, S.haut(x, z) + 0.6, z)).etat = 'vol'; this.lancables.cible({ position: this.noir.p, rayon: 0.85, haut: 1.1, touche: () => (this.chef ? this.noir.sonne() : (this.game.net.evt('sonne', {}), true)) });
+    this.lancables = this.actif(new Lancables(this)); for (const [x, z] of [[1.6, 33], [-2, 32.4], [8, 13], [-13, 9], [-3, -11], [20, 9], [26, -20], [-24, -23], [12, -8]]) this.lancables.ajoute(new THREE.Vector3(x, S.haut(x, z) + 0.6, z)); this.lancables.cible({ position: this.noir.p, rayon: 0.85, haut: 1.1, touche: () => (this.chef ? this.noir.sonne() : (this.game.net.evt('sonne', {}), true)) });
     this.chiffre = new Dessin({ w: 3.4, h: 3.4, px: 384, depthTest: false, fog: false }); this.chiffre.visible = false; this.chiffre.renderOrder = 30; this.root.add(this.chiffre); this.peur = new Peur(this.game, 0x14052c); this.n = 0; this.chrono = 0; this.horloge();
   }
   // soleil, lune endormie et grand réveil

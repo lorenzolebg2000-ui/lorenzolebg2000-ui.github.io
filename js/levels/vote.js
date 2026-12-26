@@ -11,10 +11,11 @@ import { Graphe } from '../entities/graphe.js';
 import { Bot, BOTS } from '../entities/bot.js';
 import { ID_BETE } from '../entities/botmonstre.js';
 import { Avis } from '../entities/avis.js';
+import { adresse } from '../core/fichiers.js';
 const DUREE = 20, TOTAL = 6, ROLES = ['monstre', 'survivant', 'hasard'], NOMS = ['Le monstre', 'Un survivant', 'Au hasard'], AIDE = ['Déchiquette tout le monde', 'Cache-toi et survis', 'On verra bien…'], AIR = { brumeA: 0x0a0807, brumeB: 0x040303, dens: 0.02, max: 0.95, ciel: 0xb0a090, sol: 0x3a322c, soleil: 0xb8a48c, dir: [0.1, 0.95, 0.2], expo: 1.2, sat: 0.95 }, GR = [[1, 0.82, 0.55], [0.36, 0.5, 0.8], [0.8, 0.12, 0.04]];
 const HORREUR = '%px Creepster, Impact, sans-serif', _v = new THREE.Vector3(), _w = new THREE.Vector3(), al = Math.random, borne = (x, a, b) => Math.min(b, Math.max(a, x));
 let derniere = -1; // qui était la bête à la manche d'avant (chacun son tour)
-const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = adresse(src); });
 export default class Vote extends Level {
   get horreur() { return true; }
   async load() {

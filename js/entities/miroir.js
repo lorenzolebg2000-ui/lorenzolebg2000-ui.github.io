@@ -30,7 +30,7 @@ export class Miroir {
   // notre propre étiquette : on la lit à l'endroit, comme les amis la voient
   etiquette(tete) {
     const g = this.level.game, av = g.me, e = this.etiq ??= (() => { const x = new Etiquette({ ordre: -47.5, miroir: true }); this.g.add(x); return x; })(); e.visible = g.etat === 'jeu' && av.root.visible; if (!e.visible) return;
-    e.regle({ nom: g.save.d.nom, couleur: COUL.creme, rang: g.save.rang, og: g.save.a('og'), createur: g.createur.actif }); e.voix(g.net.micOk ? 1 : 0, 0); e.position.copy(av.head); e.position.y += (av.porte?.tete ? 0.62 : 0.42) * av.scale; _v.copy(tete).applyMatrix4(this.R); e.quaternion.setFromRotationMatrix(_m.lookAt(_v, e.position, UP)); const s = Math.min(2.6, Math.max(0.62, _v.distanceTo(e.position) * 0.2)); e.scale.set(-s, s, s);
+    e.regle({ nom: g.save.d.nom, couleur: COUL.creme, rang: g.save.rang, og: g.save.a('og'), yt: g.save.a('yt'), createur: g.createur.actif }); e.voix(g.net.micOk ? 1 : 0, 0); e.position.copy(av.head); e.position.y += (av.porte?.tete ? 0.62 : 0.42) * av.scale; _v.copy(tete).applyMatrix4(this.R); e.quaternion.setFromRotationMatrix(_m.lookAt(_v, e.position, UP)); const s = Math.min(2.6, Math.max(0.62, _v.distanceTo(e.position) * 0.2)); e.scale.set(-s, s, s);
   }
   dispose() { for (const av of [...this.reflets.keys()]) this.oublie(av); this.etiq?.dispose(); }
 }

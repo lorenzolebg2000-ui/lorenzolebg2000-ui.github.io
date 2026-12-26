@@ -2,10 +2,11 @@
 // Celui qui l'a fait apparaître conduit le robot ; pour une bombe, chaque ordinateur refait la même chute et s'occupe des bots qu'il anime.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { dyn, G as F, GLSL } from '../core/materials.js';
+import { dyn } from '../core/materials.js';
 import { newHit, SURFACES } from '../core/world.js';
 import { arc, duree } from './graphe.js';
 import { piece, pave, barre } from './machines.js';
+import { Explosions } from './explosion.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = V(), _d = V(), _h = newHit(), BAS = V(0, -1, 0), PI = Math.PI, al = Math.random, h2 = () => al() * 2 - 1, r2 = (x) => Math.round(x * 100) / 100, cap = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z)), ecart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const boule = (r, x, y, z, c, n = 12) => piece(new THREE.SphereGeometry(r, n, Math.max(6, n * 0.7 | 0)).translate(x, y, z), c, 0.05), tour = (pts, c, n = 26) => piece(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), c, 0.06);
 const G = {}, garde = (nom, f) => (G[nom] ??= (() => { const g = mergeGeometries(f()); g.garde = true; return g; })());
@@ -59,38 +60,29 @@ class Bombe {
     this.o.position.copy(c); if (this.etat === 'pose') this.o.position.y += Math.sin(this.age * 3) * 0.03;
   }
   boum() {
-    const g = this.game, L = this.level, P = g.player, p = V().copy(this.centre); this.G.oteB(this); this.G.feu(p); g.audio.play('boum', { pos: p, vol: 1, ref: 9, max: 90 }); const f = p.distanceTo(P.head); if (f < 9) for (const i of [0, 1]) g.haptique(i, 1 - f / 10, 260); L.morceaux.pousse(p, _a.set(h2(), 3.5, h2()), 1.6);
-    const vue = (q, d) => d < 0.9 || g.world.lineClear(_a.copy(p).setY(p.y + 0.12), q); for (const b of [...L.cobayes.L]) { if (!b.sim || b.mort || b.etat === 'fin' || b.etat === 'canon') continue; const q = _c.copy(b.centre), d = q.distanceTo(p); if (d > 4.4 || !vue(q, d)) continue; _d.copy(q).sub(p).setY(0).normalize(); if (d < 2) L.tue(b, 'bombe', { v: [_d.x, 0.7, _d.z] }); else if (b.etat !== 'tenu') { b.lanceur = false; b.tombe(_d.multiplyScalar(6.5 - d).setY(3.4)); } }
-    if (L.vivant()) { const q = _c.copy(P.head).setY(P.head.y - P.corps.yeux * 0.5), d = q.distanceTo(p); if (d < 4 && vue(q, d)) { if (d < 1.7 * P.ech) L.jeMeurs('bombe'); else { _d.copy(q).sub(p).setY(0).normalize().multiplyScalar(5.5 - d); _d.y = 2.6; P.v.add(_d); } } } L.lieux.push({ p, t: g.time });
+    const g = this.game, L = this.level, P = g.player, p = V().copy(this.centre); this.G.oteB(this); this.G.feu(p); g.audio.play('boum', { pos: p, vol: 1, ref: 9, max: 90 }); const f = p.distanceTo(P.head); if (f < 9) for (const i of [0, 1]) g.haptique(i, 1 - f / 10, 260); L.morceaux.pousse(p, _a.set(h2(), 3.5, h2()), 1.6); this.G.souffle(p);
   }
   dispose() { this.mort = true; const g = this.game; for (const k of [0, 1]) if (g.tenus[k] === this.prise) g.tenus[k] = null; g.oteSonde(this); this.o.removeFromParent(); this.mat.dispose(); }
 }
 
-// la boule de feu : une sphère qui gonfle et se déchire en fumée
-const flamme = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: F.uTime, uFogA: F.uFogA, uFogB: F.uFogB, uFogD: F.uFogD, uFogMax: F.uFogMax, uGrade: F.uGrade, uPlonge: F.uPlonge, uK: { value: 0 }, uG: { value: 0 } },
-  vertexShader: `uniform float uK, uG; varying vec3 vP, vN, vW; void main(){ vec3 n = normalize(position), q = n*2.6 + uG; float b = sin(q.x*2.1 + q.y*1.3)*sin(q.y*1.9 - q.z*1.7)*sin(q.z*2.3 + q.x); vec4 w = modelMatrix*vec4(position*(1. + b*.42) + vec3(0., uK*uK*.5, 0.), 1.); vP = n; vN = normalize(mat3(modelMatrix)*n); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float uK, uG; varying vec3 vP, vN, vW; ${GLSL.common}
-    void main(){ vec2 a = vec2(vP.x + vP.z*.72, vP.y - vP.z*.46)*2.3 + uG; float n = bruit(a*1.7 + uK*1.3)*.55 + bruit(a*4.3 - uK*2.1)*.3 + bruit(a*9.)*.15, f = abs(dot(vN, normalize(cameraPosition - vW))), c = n*.75 + f*.45 - uK*1.25;
-      vec3 k = mix(vec3(.05,.04,.04), vec3(.95,.16,.02), smoothstep(-.3,.02,c)); k = mix(k, vec3(1.9,.8,.1), smoothstep(-.02,.32,c)); k = mix(k, vec3(2.6,2.3,1.6), smoothstep(.3,.7,c)); float o = smoothstep(.02,.34, n*.7 + f*.5 - max(0., uK - .25)*1.35)*smoothstep(0.,.35,f); if(o < .01) discard;
-      gl_FragColor = linearToOutputTexel(vec4(etalonne(brume(k, vW)), o)); }` });
-
 export class Gadgets {
   constructor(level) {
-    this.level = level; this.game = level.game; this.R = new Map(); this.B = []; this.traces = []; this.it = 0; this.game.audio.explosion(); const g = this.geo = new THREE.IcosahedronGeometry(1, 5); this.F = [0, 1, 2].map(() => { const m = new THREE.Mesh(g, flamme()); m.visible = false; m.renderOrder = 18; m.t = 9; level.root.add(m); return m; });
+    this.level = level; this.game = level.game; this.R = new Map(); this.B = []; this.boules = new Explosions(level);
   }
-  // une explosion : boule de feu, étincelles, poussière, fumée, et le sol tout noir
-  feu(p) {
-    const g = this.game, X = g.fx, W = g.world, f = this.F.reduce((a, b) => (b.t > a.t ? b : a)); f.t = 0; f.visible = true; f.fume = 0.3; f.position.copy(p).y += 0.35; f.material.uniforms.uG.value = al() * 40; f.rotation.y = al() * 6; g.audio.explosion();
-    for (let i = 0; i < 18; i++) X.spawn(p, _a.set(h2() * 7, 2 + al() * 7, h2() * 7), { sorte: 1, vie: 0.6 + al() * 0.6, taille: 0.09, couleur: al() < 0.5 ? 0xffe27a : 0xff9a2a, gravite: 11 }); for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI; X.spawn(_b.set(Math.cos(a) * 0.5, 0.05, Math.sin(a) * 0.5).add(p), _a.set(Math.cos(a) * 7, 0.7, Math.sin(a) * 7), { sorte: 0, vie: 0.9 + al() * 0.5, taille: 0.3, couleur: 0xe0c79a, frein: 3.6 }); }
-    if (W.ray(_a.copy(p).setY(p.y + 0.2), BAS, 1.6, _h) < 1.6) for (const r of [1.5, 0.95, 0.6]) { let o = this.traces[this.it]; if (!o) { o = this.traces[this.it] = X.ombre(1); o.renderOrder = 0; } this.it = (this.it + 1) % 18; o.visible = true; o.position.copy(_h.point).addScaledVector(_h.normal, 0.008 + r * 0.002); o.quaternion.setFromUnitVectors(_b.set(0, 1, 0), _h.normal); o.scale.setScalar(r * (0.9 + al() * 0.2)); }
+  feu(p) { this.boules.feu(p); }
+  // le souffle : chacun s'occupe des bots qu'il anime, et de lui-même (epargne : celui qui a lancé la bûche ne craint rien)
+  souffle(p, cause = 'bombe', epargne = false) {
+    const g = this.game, L = this.level, P = g.player;
+    const vue = (q, d) => d < 0.9 || g.world.lineClear(_a.copy(p).setY(p.y + 0.12), q); for (const b of [...L.cobayes.L]) { if (!b.sim || b.mort || b.etat === 'fin' || b.etat === 'canon') continue; const q = _c.copy(b.centre), d = q.distanceTo(p); if (d > 4.4 || !vue(q, d)) continue; _d.copy(q).sub(p).setY(0).normalize(); if (d < 2) L.tue(b, cause, { v: [_d.x, 0.7, _d.z] }); else if (b.etat !== 'tenu') { b.lanceur = false; b.tombe(_d.multiplyScalar(6.5 - d).setY(3.4)); } }
+    if (!epargne && L.vivant()) { const q = _c.copy(P.head).setY(P.head.y - P.corps.yeux * 0.5), d = q.distanceTo(p); if (d < 4 && vue(q, d)) { if (d < 1.7 * P.ech) L.jeMeurs(cause); else { _d.copy(q).sub(p).setY(0).normalize().multiplyScalar(5.5 - d); _d.y = 2.6; P.v.add(_d); } } } L.lieux.push({ p, t: g.time });
   }
-  nettoie() { for (const o of this.traces) o.visible = false; for (const b of [...this.B]) if (b.etat !== 'tenu') this.oteB(b); }
+  nettoie() { this.boules.nettoie(); for (const b of [...this.B]) if (b.etat !== 'tenu') this.oteB(b); }
   get robot() { return this.R.get(-1); }
   // une machine de chaque sorte par joueur
-  appelleRobot() { const g = this.game, r = this.robot; if (r) return this.oteR(-1); const m = this.level.at('sortie_bot'), p = V(0, 0, 0.9).applyQuaternion(m.q).add(m.p), d = g.world.ray(p, BAS, 4, _h); if (d < 4) p.y = _h.point.y; this.R.set(-1, new Robot(this, -1, p)); this.neuf(p); g.hud.dit('Robot-scie lâché ! Il chasse les bots tout seul.', { dur: 2.4 }); this.change = true; }
+  appelleRobot(s = 0) { const g = this.game, r = this.robot; if (r) return this.oteR(-1); const m = this.level.at(s ? 'sortie_bot2' : 'sortie_bot'), p = V(0, 0, 0.9).applyQuaternion(m.q).add(m.p), d = g.world.ray(p, BAS, 4, _h); if (d < 4) p.y = _h.point.y; this.R.set(-1, new Robot(this, -1, p)); this.neuf(p); g.hud.dit('Robot-scie lâché ! Il chasse les bots tout seul.', { dur: 2.4 }); this.change = true; }
   neuf(p) { const g = this.game; g.fx.gerbe(_a.copy(p).setY(p.y + 0.2), 14, { sorte: 1, vit: 1.6, haut: 1.2, taille: 0.08, couleur: [0x3fd0c4, 0xffc44d, 0xfff4dc] }); g.audio.play('levier', { pos: p, vol: 0.8 }); g.audio.play('ding', { pos: p, vol: 0.4, rate: 1.5 }); }
   oteR(id, fumee = true) { const r = this.R.get(id); if (!r) return; this.R.delete(id); r.dispose(fumee); this.change = true; }
-  appelleBombe(main) { const g = this.game; if (this.B.some((b) => b.moi && b.etat !== 'vol') || this.B.filter((b) => b.moi).length > 2) { g.hud.dit('Lance d’abord ta bombe !', { dur: 1.4 }); return; } const b = new Bombe(this, true); this.B.push(b); if (g.vr) { const m = this.level.at('console'); b.centre.set(0, -0.12, 0.62).applyQuaternion(m.q).add(m.p); g.hud.dit('Attrape la bombe avec la poignée, puis lance-la !', { dur: 2.6 }); void main; } else { b.centre.copy(g.player.head); b.prise.position.copy(b.centre); g.prend(b.prise, 1); g.hud.dit(g.tactile ? 'Touche l’écran pour lancer la bombe' : 'Clique pour lancer la bombe', { dur: 2 }); } g.audio.play('plop', { pos: b.centre, vol: 0.8 }); }
+  appelleBombe(main, s = 0) { const g = this.game; if (this.B.some((b) => b.moi && b.etat !== 'vol') || this.B.filter((b) => b.moi).length > 2) { g.hud.dit('Lance d’abord ta bombe !', { dur: 1.4 }); return; } const b = new Bombe(this, true); this.B.push(b); if (g.vr) { const m = this.level.at(s ? 'console2' : 'console'); b.centre.set(0, -0.12, 0.62).applyQuaternion(m.q).add(m.p); g.hud.dit('Attrape la bombe avec la poignée, puis lance-la !', { dur: 2.6 }); void main; } else { b.centre.copy(g.player.head); b.prise.position.copy(b.centre); g.prend(b.prise, 1); g.hud.dit(g.tactile ? 'Touche l’écran pour lancer la bombe' : 'Clique pour lancer la bombe', { dur: 2 }); } g.audio.play('plop', { pos: b.centre, vol: 0.8 }); }
   oteB(b) { const i = this.B.indexOf(b); if (i >= 0) this.B.splice(i, 1); b.dispose(); }
   // les bombes que l'on peut attraper
   get libres() { return this.B.filter((b) => b.moi && b.etat === 'pose'); }
@@ -101,7 +93,7 @@ export class Gadgets {
   recoit(e, j) { if (!Array.isArray(e) || e.length !== 4 || !e.every((x) => typeof x === 'number' && Math.abs(x) < 40)) return; let r = this.R.get(j.id); if (!r) { r = new Robot(this, j.id, _a.set(e[0], e[1], e[2])); this.R.set(j.id, r); this.neuf(r.p); } r.vers.set(e[0], e[1], e[2]); r.byaw = e[3]; r.vu = this.game.time; }
   bombe(p, v) { if (this.B.length > 12) return; const b = new Bombe(this, false); this.B.push(b); b.part(p, v); }
   update(dt) { const t = this.game.time; for (const [id, r] of [...this.R]) { if (id === -1 ? r.t > DUREE : t - r.vu > 1.6 || !this.game.net.J.get(id)?.singe) { this.oteR(id); if (id === -1) this.game.hud.dit('Ton robot-scie n’a plus de batterie.', { dur: 2 }); continue; } r.update(dt); } for (const b of [...this.B]) b.update(dt);
-    for (const f of this.F) if (f.visible) { f.t += dt; const k = f.t / 1.05; f.visible = k < 1; if (f.t > f.fume) { f.fume += 0.05; for (let i = 0; i < 2; i++) this.game.fx.spawn(_b.set(h2(), 0.3 + al() * 1.2, h2()).add(f.position), _a.set(h2() * 0.4, 0.9 + al() * 1.1, h2() * 0.4), { sorte: 0, vie: 1.6 + al() * 1.4, taille: 0.5 + al() * 0.45, couleur: al() < 0.5 ? 0x4a4441 : 0x6d6560, frein: 0.7, gravite: -0.2 }); } f.material.uniforms.uK.value = k; f.scale.setScalar(0.35 + 1.75 * (1 - Math.exp(-7 * k))); }
+    this.boules.update(dt);
   }
-  dispose() { for (const id of [...this.R.keys()]) this.oteR(id, false); for (const b of [...this.B]) this.oteB(b); for (const o of this.traces) o.removeFromParent(); for (const f of this.F) f.material.dispose(); this.geo.dispose(); }
+  dispose() { for (const id of [...this.R.keys()]) this.oteR(id, false); for (const b of [...this.B]) this.oteB(b); this.boules.dispose(); }
 }

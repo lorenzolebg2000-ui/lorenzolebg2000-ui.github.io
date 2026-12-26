@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { glb } from './level.js';
 import { dyn, MOTIFS } from './materials.js';
-import { parure } from './parure.js';
+import { parure, VIES } from './parure.js';
 export const RAYONS = [['tete', 'Têtes'], ['visage', 'Visages'], ['dos', 'Dos'], ['motif', 'Pelages']];
 export const ARTICLES = [
   { id: 'bonnet_nuit', r: 'tete', nom: 'Bonnet de nuit', prix: 40 }, { id: 'oeuf', r: 'tete', nom: 'Œuf au plat', prix: 50 }, { id: 'cupcake', r: 'tete', nom: 'Cupcake', prix: 80 }, { id: 'champignon', r: 'tete', nom: 'Champignon', prix: 80 }, { id: 'burger', r: 'tete', nom: 'Burger', prix: 100 }, { id: 'cactus', r: 'tete', nom: 'Cactus', prix: 110 },
@@ -12,9 +12,13 @@ export const ARTICLES = [
   { id: 'oreiller', r: 'dos', nom: 'Oreiller', prix: 90 }, { id: 'sac', r: 'dos', nom: 'Sac à dos', prix: 160 }, { id: 'cape_rouge', r: 'dos', nom: 'Cape rouge', prix: 260 }, { id: 'cape_etoile', r: 'dos', nom: 'Cape de mage', prix: 300 }, { id: 'ailes_chauve', r: 'dos', nom: 'Ailes de nuit', prix: 450 }, { id: 'ailes', r: 'dos', nom: 'Ailes d’ange', prix: 600 }, { id: 'fusee', r: 'dos', nom: 'Fusées', prix: 750 },
   { id: 'zebre', r: 'motif', nom: 'Rayures', prix: 120 }, { id: 'patchwork', r: 'motif', nom: 'Patchwork', prix: 180 }, { id: 'leopard', r: 'motif', nom: 'Léopard', prix: 220 }, { id: 'nuages', r: 'motif', nom: 'Nuages', prix: 260 }, { id: 'etoiles', r: 'motif', nom: 'Étoiles', prix: 300 }, { id: 'arcenciel', r: 'motif', nom: 'Arc-en-ciel', prix: 500 }, { id: 'galaxie', r: 'motif', nom: 'Galaxie', prix: 800 }, { id: 'or', r: 'motif', nom: 'Tout en or', prix: 1500 },
   // le pack OG : la boutique ne les montre qu'à ceux qui l'ont
-  { id: 'casquette_og', r: 'tete', nom: 'Casquette OG', og: true }, { id: 'lunettes_og', r: 'visage', nom: 'Lunettes OG', og: true }, { id: 'chaine_og', r: 'dos', nom: 'Chaîne OG', og: true }, { id: 'royal', r: 'motif', nom: 'Noir et or', og: true },
+  { id: 'casquette_og', r: 'tete', nom: 'Casquette OG', pack: 'og' }, { id: 'lunettes_og', r: 'visage', nom: 'Lunettes OG', pack: 'og' }, { id: 'chaine_og', r: 'dos', nom: 'Chaîne OG', pack: 'og' }, { id: 'royal', r: 'motif', nom: 'Noir et or', pack: 'og' },
+  // le Pack Youtuber : pareil
+  { id: 'casque_yt', r: 'tete', nom: 'Casque de gamer', pack: 'yt' }, { id: 'lunettes_yt', r: 'visage', nom: 'Lunettes Play / Pause', pack: 'yt' }, { id: 'drone_yt', r: 'dos', nom: 'Drone-caméra', pack: 'yt' }, { id: 'sweat', r: 'motif', nom: 'Sweat rouge', pack: 'yt' },
 ];
-export const PAR_ID = Object.fromEntries(ARTICLES.map((a) => [a.id, a])), TENUE_OG = { motif: 'royal', tete: 'casquette_og', visage: 'lunettes_og', dos: 'chaine_og' };
+export const PAR_ID = Object.fromEntries(ARTICLES.map((a) => [a.id, a])), TENUE_OG = { motif: 'royal', tete: 'casquette_og', visage: 'lunettes_og', dos: 'chaine_og' }, TENUE_YT = { motif: 'sweat', tete: 'casque_yt', visage: 'lunettes_yt', dos: 'drone_yt' };
+// la matière d'un objet : dorures du pack OG, lampes et hélices du Pack Youtuber
+export const matiere = (id, gloss = 0.08) => (PAR_ID[id]?.pack === 'og' ? { gloss: 0.75, rim: 0.4 } : VIES[id] ? { gloss: 0.45, rim: 0.3, chunk: VIES[id] } : { gloss });
 let noeuds = null;
 export async function objets() { if (!noeuds) { const g = await glb('modeles/objets.glb'); noeuds = {}; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) { o.geometry.garde = true; noeuds[o.name] = o; } }); for (const [n, geo] of Object.entries(parure())) noeuds[n] = new THREE.Mesh(geo); } return noeuds; }
 // Copie d'un objet du catalogue (mêmes sommets, matière à part si besoin)
@@ -23,6 +27,6 @@ export function objet(nom, opt = null) { const s = noeuds?.[nom]; if (!s) { cons
 export const motifN = (id) => Math.max(0, MOTIFS.indexOf(id));
 // look : { fur, motif, tete, visage, dos }
 export function habille(av, look) {
-  if (!av) return; av.setLook({ fur: look.fur, motif: typeof look.motif === 'number' ? look.motif : motifN(look.motif) }); av.porte ??= {}; av.material.uniforms.uChapeau.value = look.tete && !['casque_audio', 'couronne'].includes(look.tete) ? 1 : 0;
-  objets().then(() => { for (const k of ['tete', 'visage', 'dos']) { const id = look[k] && PAR_ID[look[k]] ? look[k] : null; if (av.porte[k]?.name === id) continue; av.porte[k]?.removeFromParent(); av.porte[k] = null; if (!id) continue; const o = objet(id, PAR_ID[id].og ? { gloss: 0.75, rim: 0.4 } : { gloss: 0.08 }); o.mesh.material.uniforms.uProbe = av.material.uniforms.uProbe; av.porte[k] = o; av.anchor[k === 'dos' ? 'dos' : 'tete'].add(o); if (k === 'dos') o.position.set(0, 0.25, -0.06); } });
+  if (!av) return; av.setLook({ fur: look.fur, motif: typeof look.motif === 'number' ? look.motif : motifN(look.motif) }); av.porte ??= {}; av.material.uniforms.uChapeau.value = look.tete && !['casque_audio', 'casque_yt', 'couronne'].includes(look.tete) ? 1 : 0;
+  objets().then(() => { for (const k of ['tete', 'visage', 'dos']) { const id = look[k] && PAR_ID[look[k]] ? look[k] : null; if (av.porte[k]?.name === id) continue; av.porte[k]?.removeFromParent(); av.porte[k] = null; if (!id) continue; const o = objet(id, matiere(id)); o.mesh.material.uniforms.uProbe = av.material.uniforms.uProbe; av.porte[k] = o; av.anchor[k === 'dos' ? 'dos' : 'tete'].add(o); if (k === 'dos') o.position.set(0, 0.25, -0.06); } });
 }

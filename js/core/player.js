@@ -95,6 +95,7 @@ export class Player {
     const L = this.v.length() * dt, n = Math.min(12, Math.max(1, Math.ceil(L / 0.08)));
     this.grounded = false; this.fallSpeed = -this.v.y;
     for (let i = 0; i < n; i++) { _m.copy(this.v).multiplyScalar(dt / n); this._shift(_m); this._resolve(true); }
+    if (this.grounded && w <= 0 && SURFACES[this.groundSurf].id === 'glisse') this.v.multiplyScalar(Math.exp(-0.07 * this.v.length() * dt)); // dans un toboggan, l'air freine un peu : on va vite, mais on ne s'envole pas dans les virages
     if (this.grounded) { if (this.airTime > 0.25 && this.fallSpeed > 2) this.onLand?.(this.fallSpeed, this.groundSurf); this.airTime = 0; } else this.airTime += dt;
   }
 

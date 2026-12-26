@@ -1,5 +1,6 @@
 // Sons : bruitages (un seul fichier découpé), sons placés dans l'espace, ambiances et musiques en fondu.
 import { json, octets } from './fichiers.js';
+import { RECETTES, fabrique } from './bruits.js';
 const DIR = 'assets/sons/';
 export class Audio {
   constructor(save) { this.save = save; this.ctx = null; this.sons = {}; this.lots = {}; this.cache = {}; this.wet = 0; this.loops = new Map(); this.last = {}; this.music = null; this.amb = null; this.wantMusic = null; this.wantAmb = null; }
@@ -41,11 +42,14 @@ export class Audio {
     for (let i = 0; i < n; i++) { const t = i / R, w = Math.random() * 2 - 1; g += (w - g) * Math.min(1, (90 + 5200 * Math.exp(-t * 9)) * 6.28 / R); r += (w - r) * 0.011; f += (30 + 95 * Math.exp(-t * 11)) / R; if (t > 0.35 && Math.random() < 22 / R * Math.exp(-(t - 0.35) * 1.6)) k = 0.25 + Math.random() * 0.3; k *= 0.9975; const x = w * Math.exp(-t * 70) * 0.9 + g * 2.6 * Math.exp(-t * 4.2) + Math.sin(6.2832 * f) * 1.15 * Math.exp(-t * 4.6) + r * 5 * Math.exp(-t * 1.9) + w * k * 0.16; d[i] = Math.tanh(x * 1.5) * Math.min(1, (n - i) / (R * 0.4)); m = Math.max(m, Math.abs(d[i])); }
     for (let i = 0; i < n; i++) d[i] *= 0.95 / m; this.sons.boum = { L: [[0, 2.38]], b, dec: 0.001 };
   }
+  // les autres bruits fabriqués par calcul (bruits.js) ; on peut les préparer d'avance pour éviter un petit accroc
+  calcule(nom) { if (!this.ctx || !RECETTES[nom]) return null; return (this.sons[nom] ??= { L: [[0, RECETTES[nom][0] - 0.03]], b: fabrique(this.ctx, nom), dec: 0.001 }); }
+  prepare(...L) { if (this.ctx) for (const n of L) this.calcule(n); }
   // les sons du mode « Be The Monster » ne se chargent que si l'on y joue
   horreur() { this.peur = true; if (!this.ctx) return null; this.clip('mus_traque'); return this.lot('sons2', 'bruitages2'); }
   // pos : THREE.Vector3 (son placé) ou null (dans la tête)
   play(name, { pos = null, vol = 1, rate = 1, vary = 0.06, i = -1, ref = 1.4, max = 60, rolloff = 1.1, delay = 0 } = {}) {
-    const son = this.sons[name]; if (!son || this.ctx.state !== 'running') return null;
+    const son = this.sons[name] || this.calcule(name); if (!son || this.ctx.state !== 'running') return null;
     const { L, b, dec } = son; let k = i >= 0 ? i % L.length : Math.floor(Math.random() * L.length); if (i < 0 && L.length > 1 && k === this.last[name]) k = (k + 1) % L.length; this.last[name] = k;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), r = rate * (1 + (Math.random() * 2 - 1) * vary); s.buffer = b; s.playbackRate.value = r; g.gain.value = vol; s.connect(g);
     let p = null; if (pos) { p = this.panner(pos, ref, max, rolloff); g.connect(p).connect(this.sfx); } else g.connect(this.sfx);

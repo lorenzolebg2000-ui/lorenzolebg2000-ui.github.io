@@ -10,7 +10,7 @@ export class Graphe {
     this.P = j.noeuds.map((n) => V(n[0], n[1], n[2])); this.K = j.noeuds.map((n) => n[3] || 0); this.S = j.surf || []; const n = this.n = this.P.length; this.L = Array.from({ length: n }, () => []); this.R = Array.from({ length: n }, () => []);
     const lien = (i, k, t, sorte, plus) => { const l = { i, k, t, sorte, plus }; this.L[i].push(l); this.R[k].push(l); }; (liens || []).forEach((L, i) => L.forEach((k) => lien(i, k, duree(this.P[i], this.P[k]), this.K[i] === 2 || this.K[k] === 2 ? 'cours' : 'saut')));
     for (const m of montees || []) { const [a, b, c] = m; if (this.mort(a) || this.mort(b)) continue; if (Array.isArray(c)) { const pts = c.map((q) => V(...q)); let l = 0; for (let i = 1; i < pts.length; i++) l += pts[i].distanceTo(pts[i - 1]); lien(a, b, l / 6 + 0.5, 'glisse', { pts, l }); } else { const A = this.P[a], B = this.P[b], dy = B.y - A.y; if (dy > 0.6) lien(a, b, dy / 2.7 + 0.75, 'grimpe', { x: c, z: m[3], r: m[4], nx: m[5], nz: m[6] }); } }
-    this.D = [0, 1, 2].map(() => new Float64Array(n)); this.av = new Int32Array(n); this.tas = []; this.perches = []; for (let i = 0; i < n; i++) if (this.K[i] === 1 && this.R[i].length && this.L[i].length) this.perches.push(i);
+    this.bas = -99; /* on ne passe pas par les points plus bas que cette hauteur (la lave) */ this.D = [0, 1, 2].map(() => new Float64Array(n)); this.av = new Int32Array(n); this.tas = []; this.perches = []; for (let i = 0; i < n; i++) if (this.K[i] === 1 && this.R[i].length && this.L[i].length) this.perches.push(i);
   }
   mort(i) { return this.P[i].y < -50; }
   // point le plus proche (en se méfiant des différences de hauteur)
@@ -18,7 +18,7 @@ export class Graphe {
   // temps de trajet depuis (ou vers) quelques points ; sources : [[point, temps de départ]…]
   temps(sources, vers = false, k = 0, max = 30) {
     const D = this.D[k].fill(1e9), T = this.tas, A = this.av; T.length = 0; const met = (i, d) => { let c = T.length; T.push(null); while (c > 0) { const p = (c - 1) >> 1; if (T[p][1] <= d) break; T[c] = T[p]; c = p; } T[c] = [i, d]; }, prend = () => { const r = T[0], x = T.pop(), n = T.length; if (n) { let c = 0; for (;;) { let q = 2 * c + 1; if (q >= n) break; if (q + 1 < n && T[q + 1][1] < T[q][1]) q++; if (T[q][1] >= x[1]) break; T[c] = T[q]; c = q; } T[c] = x; } return r; };
-    for (const [i, d] of sources) if (d < D[i]) { D[i] = d; if (!vers) A[i] = -1; met(i, d); } while (T.length) { const [i, d] = prend(); if (d > D[i] || d > max) continue; for (const l of vers ? this.R[i] : this.L[i]) { const m = vers ? l.i : l.k, e = d + l.t; if (e < D[m]) { D[m] = e; if (!vers && k === 0) A[m] = i; met(m, e); } } } return D;
+    for (const [i, d] of sources) if (d < D[i]) { D[i] = d; if (!vers) A[i] = -1; met(i, d); } while (T.length) { const [i, d] = prend(); if (d > D[i] || d > max) continue; for (const l of vers ? this.R[i] : this.L[i]) { const m = vers ? l.i : l.k, e = d + l.t; if (e < D[m] && this.P[m].y >= this.bas) { D[m] = e; if (!vers && k === 0) A[m] = i; met(m, e); } } } return D;
   }
   // après temps(…, false, 0) : première étape du chemin vers « but »
   etape(but) { let c = but, p = this.av[c], g = 0; if (this.D[0][c] > 1e8) return -1; while (p >= 0 && this.av[p] >= 0 && g++ < 500) { c = p; p = this.av[c]; } return p < 0 ? -1 : c; }

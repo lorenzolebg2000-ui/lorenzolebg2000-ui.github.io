@@ -1,4 +1,4 @@
-// Le singe-doudou que l'on incarne (et celui des amis et des bots), et la bête du mode « Be The Monster » : même squelette, autres mesures.
+// Le singe-doudou que l'on incarne (et celui des amis et des bots), et les monstres du mode « Be The Monster » : même squelette, autres mesures.
 // Les os sont calculés à la main à partir de la tête et des deux mains (cinématique inverse).
 import * as THREE from 'three';
 import { peluche } from './materials.js';
@@ -6,17 +6,18 @@ import { peluche } from './materials.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = () => new THREE.Matrix4();
 export const B = { tete: 0, corps: 1, brasG: 2, brasD: 3, avantG: 4, avantD: 5, mainG: 6, mainD: 7, doigtsG: 8, doigtsD: 9, pouceG: 10, pouceD: 11, queue1: 12, queue2: 13, machoire: 14 };
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// mesures de chaque modèle, dans sa pose de repos (les mêmes que dans tools/singe.py et tools/monstre.py)
+// mesures de chaque modèle, dans sa pose de repos (les mêmes que dans tools/singe.py, tools/monstre.py et tools/bucheron.py)
 const MESURES = {
   singe: {
     SH: V(0.158, -0.205, 0.06), DIR: V(0.72, -0.62, -0.31).normalize(), L1: 0.27, L2: 0.27, cou: V(0, -0.1, 0.06), torse: V(0, -0.15, 0), poignet: 0.075, FING: V(0.002, 0, -0.034), POUCE: V(-0.004, 0.036, 0.02), Q1: V(0, -0.47, 0.17), Q2: V(0, -0.47, 0.35), penche: 0.055, os: 14,
     bras: (t, d) => 1 - ss(0.08, 0.11, d), nuque: (p) => ss(-0.2, -0.13, p.y) * 0.6, queue: (p) => ss(0.205, 0.25, p.z), queue2: (p) => ss(-0.47, -0.36, p.y), pouce: (p) => ss(0.056, 0.07, p.y) * ss(0.03, 0, p.z), doigts: (p) => ss(-0.028, -0.052, p.z),
   },
   monstre: {
-    SH: V(0.235, -0.2, 0.13), DIR: V(0.66, -0.68, -0.32).normalize(), L1: 0.36, L2: 0.36, cou: V(0, -0.07, 0.12), torse: V(0, -0.17, 0.03), poignet: 0.115, FING: V(0.003, 0, -0.05), POUCE: V(-0.006, 0.06, 0.018), Q1: V(0, -0.58, 0.3), Q2: V(0.01, -0.59, 0.45), penche: 0.04, os: 15, gueule: V(0, -0.05, 0.1),
+    SH: V(0.235, -0.2, 0.13), DIR: V(0.66, -0.68, -0.32).normalize(), L1: 0.36, L2: 0.36, cou: V(0, -0.07, 0.12), torse: V(0, -0.17, 0.03), poignet: 0.115, FING: V(0.003, 0, -0.05), POUCE: V(-0.006, 0.06, 0.018), Q1: V(0, -0.58, 0.3), Q2: V(0.01, -0.59, 0.45), penche: 0.04, os: 15, gueule: V(0, -0.05, 0.1), oeil: V(0.061, 0.014, -0.14),
     bras: (t, d) => 1 - ss(0.11 + 0.12 * ss(0.08, 0.2, t), 0.15 + 0.15 * ss(0.08, 0.2, t), d), nuque: (p) => ss(-0.16, -0.05, p.y) * (1 - ss(0.17, 0.26, p.z)) * 0.6, queue: (p) => ss(0.3, 0.37, p.z) * ss(-0.5, -0.55, p.y), queue2: (p) => ss(0.4, 0.5, p.z), pouce: (p) => ss(0.084, 0.106, p.y) * ss(0.05, 0.01, p.z), doigts: (p) => ss(-0.04, -0.07, p.z),
   },
 };
+MESURES.bucheron = { ...MESURES.monstre, SH: V(0.25, -0.2, 0.13), gueule: V(0, -0.055, 0.11), fend: 0.55, oeil: V(0.058, 0.012, -0.125) };
 for (const k of Object.values(MESURES)) k.CHEST = k.cou.clone().add(k.torse);
 
 const _x = V(), _y = V(), _z = V();
@@ -33,7 +34,8 @@ export function prepare(geo, nom = 'singe') {
   const put = (i, list) => { let k = 0, t = 0; for (const [, w] of list) t += w; for (const [b, w] of list) if (w > 0.001 && k < 4) { SI[i * 4 + k] = b; SW[i * 4 + k] = w / t; k++; } };
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(P, i); const part = Math.round(T.getX(i));
-    if (part === 7 || part === 9 || part === 13) put(i, [[K.gueule ? B.machoire : B.tete, 1]]);
+    if (part >= 16) put(i, [[B.corps, 1]]); // ce que l'on porte sur le dos ne se tord pas
+    else if (part === 7 || part === 9 || part === 13) put(i, [[K.gueule ? B.machoire : B.tete, 1]]);
     else if (part === 0 || (part > 3 && part !== 10 && part !== 11 && part !== 12)) put(i, [[B.tete, 1]]);
     else if (part === 1 || part === 12) {
       const s = p.x < 0 ? -1 : 1, D = side(DIR, s); r.copy(p).sub(side(SH, s)); const t = r.dot(D), d = Math.sqrt(Math.max(0, r.lengthSq() - t * t));
@@ -114,7 +116,10 @@ export class Avatar {
     const w1 = Math.sin(this.t * 2.3) * 0.18 + this.lean.x * 0.6, w2 = Math.sin(this.t * 2.3 - 0.9) * 0.28;
     _q2.setFromEuler(_eu.set(Math.min(0.5, this.vel.y * -0.06), w1, 0)); this.bones[B.queue1].matrixWorld.copy(body).multiply(_m.compose(_p.copy(Q1).sub(CHEST), _q2, ONE));
     _q2.setFromEuler(_eu.set(0, w2, w2 * 0.4)); this.bones[B.queue2].matrixWorld.copy(this.bones[B.queue1].matrixWorld).multiply(_m.compose(_p.copy(Q2).sub(Q1), _q2, ONE));
-    if (this.K.gueule) { _q2.setFromEuler(_eu.set(-this.gueule, 0, 0)); this.bones[B.machoire].matrixWorld.copy(this.bones[B.tete].matrixWorld).multiply(_m.compose(this.K.gueule, _q2, ONE)); }
+    if (this.K.gueule) {
+      const G = this.K.gueule, f = this.K.fend, tete = this.bones[B.tete].matrixWorld; _q2.setFromEuler(_eu.set(-this.gueule * (f ? 0.3 : 1), 0, 0)); this.bones[B.machoire].matrixWorld.copy(tete).multiply(_m.compose(G, _q2, ONE));
+      if (f) { _q2.setFromEuler(_eu.set(this.gueule * f, 0, 0)); tete.multiply(_m.compose(G, _q2, ONE)).multiply(_m.makeTranslation(-G.x, -G.y, -G.z)); } /* la souche se fend : c'est le haut du crâne qui se soulève */
+    }
     // paupières de dormeur
     this.blinkAt -= dt; let lid = this.lids; if (this.blinkAt < 0.14) lid = 1; if (this.blinkAt < 0) this.blinkAt = 1.5 + Math.random() * 4.5;
     const u = this.material.uniforms; u.uLid.value += (lid - u.uLid.value) * Math.min(1, dt * 26); u.uMouth.value += (this.mouth - u.uMouth.value) * Math.min(1, dt * 18); if (u.uCri) u.uCri.value += (this.cri - u.uCri.value) * Math.min(1, dt * 16);
