@@ -15,8 +15,8 @@ import { G } from './core/materials.js';
 import { habille } from './core/cosmetiques.js';
 import { Net } from './core/net.js';
 
-const $ = (id) => document.getElementById(id), _c = new THREE.Color(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UN = new THREE.Vector3(1, 1, 1), BAS = new THREE.Vector3(0, -1, 0), _h = newHit(), _p = new THREE.Vector3();
-const NIVEAUX = { chambre: () => import('./levels/chambre.js'), moutons: () => import('./levels/moutons.js'), bains: () => import('./levels/bains.js'), hotel: () => import('./levels/hotel.js'), foret: () => import('./levels/foret.js') };
+const $ = (id) => document.getElementById(id), _c = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _hl = newHit(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UN = new THREE.Vector3(1, 1, 1), BAS = new THREE.Vector3(0, -1, 0), _h = newHit(), _p = new THREE.Vector3();
+const NIVEAUX = { chambre: () => import('./levels/chambre.js'), moutons: () => import('./levels/moutons.js'), bains: () => import('./levels/bains.js'), hotel: () => import('./levels/hotel.js'), foret: () => import('./levels/foret.js'), vote: () => import('./levels/vote.js'), hopital: () => import('./levels/monstre.js'), camp: () => import('./levels/monstre.js'), usine: () => import('./levels/monstre.js') };
 
 class Jeu {
   constructor() {
@@ -32,7 +32,7 @@ class Jeu {
     const V = $('vr'), E = $('ecran'), casque = async () => { const vr = await XRInput.dispo(), pret = !!this.level; V.hidden = !vr; E.hidden = vr && !pret; if (pret) { V.disabled = E.disabled = false; V.textContent = 'Entrer en VR'; E.textContent = vr ? "Jouer sur l'écran" : 'Jouer'; } if (!this.rates) $('infovr').textContent = vr ? '' : 'Pour jouer en VR, ouvre cette page dans le navigateur de ton casque.'; };
     await casque(); navigator.xr?.addEventListener?.('devicechange', () => { if (this.etat === 'titre') casque(); });
     try { await polices(); const g = await glb('modeles/singe.glb'); let geo; g.scene.traverse((o) => { if (o.isMesh) geo = o.geometry; }); prepare(geo); } catch (e) { return this.panne(e); }
-    this.me = new Avatar({ local: true }); this.scene.add(this.me.root); this.look(); this.me.root.visible = false; this.sonde(this.me); this.monOmbre = this.fx.ombre(0.3); this.monOmbre.visible = false;
+    this.me = this.doudou = new Avatar({ local: true }); this.scene.add(this.me.root); this.look(); this.me.root.visible = false; this.sonde(this.me); this.monOmbre = this.fx.ombre(0.3); this.monOmbre.visible = false;
     this.renderer.setAnimationLoop((t, f) => { try { this.boucle(t, f); } catch (e) { this.souci(e); } }); await this.va('chambre', { titre: true }); if (this.level) await casque();
   }
   // une erreur en plein jeu ne doit pas figer le casque : on continue, et on l'écrit sur la page d'accueil pour pouvoir la réparer
@@ -46,21 +46,25 @@ class Jeu {
   }
   joue(vr) {
     this.audio.unlock(); document.body.classList.remove('titre'); this.vr = vr; this.hud.vr = vr; this.tactile = !vr && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches; $('hud').hidden = vr; $('tactile').hidden = !this.tactile; this.me.root.visible = true; this.monOmbre.visible = true;
-    if (!vr) { this.flat.start(this.tactile); if (!this.tactile) this.flat.verrou(); $('touches').innerHTML = (this.tactile ? [['Pouce gauche', 'avancer'], ['Glisser à droite', 'regarder'], ['Toucher', 'appuyer, attraper'], ['Lancer', 'jeter un coussin']] : [['Z Q S D', 'avancer (ou les flèches)'], ['Souris', 'regarder'], ['Clic', 'appuyer, attraper'], ['Espace', 'sauter'], ['Contre un mur', 'avancer pour grimper'], ['F ou clic droit', 'lancer']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); }
+    if (!vr) { this.flat.start(this.tactile); if (!this.tactile) this.flat.verrou(); $('touches').innerHTML = (this.tactile ? [['Pouce gauche', 'avancer'], ['Glisser à droite', 'regarder'], ['Toucher', 'appuyer, attraper'], ['Lancer', 'jeter, ou flairer si tu es le monstre']] : [['Z Q S D', 'avancer (ou les flèches)'], ['Souris', 'regarder'], ['Clic', 'appuyer, attraper'], ['Espace', 'sauter'], ['Contre un mur', 'avancer pour grimper'], ['F ou clic droit', 'lancer, ou flairer si tu es le monstre']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); }
     this.aPlacer = vr; /* en VR, on se place une fois la hauteur du casque connue */ this.camera.position.set(0, 0, 0); this.camera.quaternion.identity(); this.etat = 'jeu'; this.hud.maj(); this.debut(); this.level.entre?.(true);
   }
   finVR() { this.vr = false; this.hud.vr = false; this.hud.vide(); this.etat = 'titre'; document.body.classList.add('titre'); $('hud').hidden = true; this.player.frozen = true; this.me.root.visible = false; this.monOmbre.visible = false; setTimeout(() => this.taille(), 60); if (this.level?.id !== 'chambre') this.va('chambre', { titre: true }); else if (this.level) this.debut(); }
   pause(on) { if (this.vr || this.etat === 'titre') return; this.enPause = on; $('pause').hidden = !on; if (on) { this.flat.lie = false; if (document.pointerLockElement) document.exitPointerLock(); this.flat.k = {}; } else if (!this.tactile) this.flat.verrou(); }
-  look() { const s = { ...this.save.d, ...(this.level?.essai || {}) }; habille(this.me, s, this); this.level?.lookChange?.(); this.net?.envoieLook(); }
-  debut(nom = 'depart') { const m = this.level.mark[nom] || this.level.at('depart'), P = this.player, p = _p.copy(m.p); p.y += 0.35; const d = this.world.ray(p, BAS, 3, _h); p.y = d < 3 ? _h.point.y + 0.02 : m.p.y; /* bien posé sur le sol */ P.rig.quaternion.identity(); if (this.vr) P.teleport(p, m.yaw); else { P.headLocal.set(0, 0, 0); P.headQuat.identity(); P.rig.position.set(p.x, p.y + 0.62, p.z); this.flat.yaw = m.yaw; P.reset(); this.flat.face(m.yaw); } P.frozen = this.etat === 'titre'; this.me.first = true; this.me.bodyYaw = m.yaw; }
+  look() { const s = { ...this.save.d, ...(this.level?.essai || {}) }; habille(this.doudou, s, this); this.level?.lookChange?.(); this.net?.envoieLook(); }
+  // le joueur prend le corps de la bête (bete = null : il retrouve le sien)
+  costume(bete) { const v = this.me.root.visible; if (this.bete) { this.bete.dispose(); this.bete = null; this.me = this.doudou; } if (bete) { this.bete = bete; this.me.root.visible = false; this.me = bete.av; } this.me.root.visible = v; this.me.first = true; this.monOmbre.r = 0.3 * this.me.scale; }
+  debut(nom = 'depart') { const m = this.level.mark[nom] || this.level.at('depart'), P = this.player, p = _p.copy(m.p); p.y += 0.35; const d = this.world.ray(p, BAS, 3, _h); p.y = d < 3 ? _h.point.y + 0.02 : m.p.y; /* bien posé sur le sol */ if (this.net.actif && !/^(naissance|monstre)/.test(nom)) this.ecarte(p, m.yaw); P.rig.quaternion.identity(); if (this.vr) P.teleport(p, m.yaw); else { P.headLocal.set(0, 0, 0); P.headQuat.identity(); P.rig.position.set(p.x, p.y + P.corps.yeux + 0.03, p.z); this.flat.yaw = m.yaw; P.reset(); this.flat.face(m.yaw); } P.frozen = this.etat === 'titre'; this.me.first = true; this.me.bodyYaw = m.yaw; }
+  // à plusieurs, on n'arrive pas tous exactement au même endroit
+  ecarte(p, yaw) { const [x, z] = [[0, 0], [0.8, 0], [-0.8, 0], [0.45, 0.8], [-0.45, 0.8], [1.5, 0.2], [-1.5, 0.2], [0, 1.5]][this.net.id % 8] || [0, 0]; if (!x && !z) return; const W = this.world, s = Math.sin(yaw), c = Math.cos(yaw), o = _t.copy(p); o.y += 0.45; _w.set(c * x + s * z, 0, c * z - s * x); const l = _w.length(); if (W.ray(o, _w.divideScalar(l), l + 0.35, _h) < l + 0.35) return; o.addScaledVector(_w, l); const d = W.ray(o, BAS, 1.1, _h); if (d < 1.1) p.copy(_h.point).y += 0.02; }
   replace() { this.voile.vers(1, 0.15).then(() => { this.debut(this.level.reprise || 'depart'); this.voile.vers(0, 0.4); }); }
 
   // --- changer de rêve ---
   async va(id, opt = {}) {
     if (this.occupe) return; this.occupe = true; const P = this.player; P.frozen = true; this.lache(0); this.lache(1); if (this.etat === 'jeu') this.audio.play('portail', { vol: 0.8 });
     await this.voile.vers(1, opt.vite ? 0.12 : 0.4, opt.couleur ?? 0x0b0a1e); this.hud.vide(); this.hud.but(''); this.voile.bord(0, 0); this.audio.playAmb(null); this.audio.playMusic(null, 0.8); this.audio.under(false); this.sousEau = false; G.uPlonge.value.w = 0;
-    this.net.niveau(''); this.level?.dispose(); this.level = null; this.interact.clear(); this.world.clear(); this.butin = 0; P.setSpeed(false); P.noGravity = false; P.water = 0; this.attenteTexte(true);
-    try { const { default: L } = await NIVEAUX[id](), l = new L(this, id); l.opt = opt; await l.load(); if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await this.renderer.compileAsync(l.root, this.camera, this.scene); /* sans figer le casque */ this.scene.add(l.root); this.level = l; this.debut(opt.repere); l.start(opt); this.renderer.compile(this.scene, this.camera); this.xr.nouveauReve(); this.net.niveau(id); }
+    this.net.niveau(''); this.level?.dispose(); this.level = null; this.interact.clear(); this.world.clear(); this.butin = 0; P.setSpeed(false); P.taille(1); this.costume(null); this.flat.geste = null; this.fantome = false; P.noGravity = false; P.water = 0; this.attenteTexte(true);
+    try { const { default: L } = await NIVEAUX[id](), l = new L(this, id); l.opt = opt; await l.load(); if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await this.renderer.compileAsync(l.root, this.camera, this.scene); /* sans figer le casque */ this.scene.add(l.root); this.level = l; document.body.classList.toggle('horreur', !!l.horreur); this.debut(opt.repere); l.start(opt); this.renderer.compile(this.scene, this.camera); this.xr.nouveauReve(); this.net.niveau(id); }
     catch (e) { console.error('niveau', id, e); this.attenteTexte(false); this.occupe = false; if (id !== 'chambre') { this.hud.dit('Ce rêve ne veut pas s’ouvrir. Retour au lit !'); return this.va('chambre'); } return this.panne(e); }
     this.attenteTexte(false); this.occupe = false; P.frozen = this.etat === 'titre'; if (this.etat === 'jeu') this.level.entre?.(false); await this.voile.vers(0, 0.6);
   }
@@ -82,7 +86,12 @@ class Jeu {
   tient(i) { return this.tenus[i]; }
   prend(o, i) { const a = this.tenus.indexOf(o); if (a >= 0) this.tenus[a] = null; if (this.tenus[i]) this.lache(i); this.tenus[i] = o; o.pris?.(i); this.audio.play('prise', { pos: o.position }); this.haptique(i, 0.4, 40); }
   lache(i, v = null) { const o = this.tenus[i]; if (!o) return; this.tenus[i] = null; o.lache?.(v || (this.vr ? this.player.elan(i, _v) : this.player.hands[i].vel), i); }
-  lanceObjet(i) { if (!this.tenus[i]) return; _v.set(0, 0.22, -1).normalize().applyQuaternion(this.player.headWorldQuat).multiplyScalar(9.5).add(this.player.v); this.audio.play('lance'); this.lache(i, _v); }
+  // mode écran : l'objet part de la main vers le point visé, en tenant compte de la chute ; un petit coup de pouce aide à toucher les monstres
+  lanceObjet(i) {
+    const o = this.tenus[i], P = this.player; if (!o) return; const V = 9.5, f = _v.set(0, 0, -1).applyQuaternion(P.headWorldQuat), T = _t.copy(P.head); let D = Math.min(5, this.world.ray(P.head, f, 5, _hl)), c = null, b = 0.94;
+    for (const x of this.level?.lancables?.cibles || []) { _w.copy(x.position).y += (x.haut || 0) * 0.55; const l = _w.sub(P.head).length(), k = _w.dot(f) / l; if (l > 0.6 && l < 13 && k > b) { b = k; c = x; D = l; } }
+    T.addScaledVector(f, D); if (c) T.lerp(_w.copy(c.position).setY(c.position.y + (c.haut || 0) * 0.55), 0.5); T.sub(o.position); D = T.length(); T.multiplyScalar(V / Math.max(0.3, D)); T.y += 4.9 * D / V; T.x += P.v.x * 0.35; T.z += P.v.z * 0.35; this.audio.play('lance'); this.lache(i, T);
+  }
   main(i, o, d) { this.level?.clic?.(i, o, d); }
   bouton(i, k) { if (this.etat === 'jeu') this.level?.bouton?.(i, k); }
   haptique(i, f, ms) { if (this.vr && i !== null && i >= 0) this.xr.vibre(i, f, ms); }
@@ -91,13 +100,13 @@ class Jeu {
   // éclaire les personnages avec la lumière du sol, à tour de rôle
   sonde(o) { o.lum = new THREE.Color(1, 1, 1); this.sondes.push(o); return o; }
   oteSonde(o) { const i = this.sondes.indexOf(o); if (i >= 0) this.sondes.splice(i, 1); }
-  eclaire(dt) { const S = this.sondes, n = Math.min(3, S.length); for (let k = 0; k < n; k++) { const o = S[this.sondeI = (this.sondeI + 1) % S.length], p = o.head || o.position; if (!p) continue; this.world.lightAt(p, _c); const m = Math.max(_c.r, _c.g, _c.b), s = Math.min(1.5, Math.max(0.24, m)) / Math.max(0.001, m); (o.but ??= new THREE.Color(1, 1, 1)).copy(_c).multiplyScalar(s).lerp(_c.setScalar(Math.min(1.5, Math.max(0.24, m))), 0.35); } for (const o of S) if (o.but) { o.lum.lerp(o.but, Math.min(1, dt * 5)); o.probe(o.lum); } }
+  eclaire(dt) { const S = this.sondes, n = Math.min(3, S.length); for (let k = 0; k < n; k++) { const o = S[this.sondeI = (this.sondeI + 1) % S.length], p = o.head || o.position; if (!p) continue; this.world.lightAt(p, _c); const m = Math.max(_c.r, _c.g, _c.b), s = Math.min(1.5, Math.max(0.24, m)) / Math.max(0.001, m); (o.but ??= new THREE.Color(1, 1, 1)).copy(_c).multiplyScalar(s).lerp(_c.setScalar(Math.min(1.5, Math.max(0.24, m))), 0.35); } for (const o of S) if (o.but) { o.lum.lerp(o.but, Math.min(1, dt * 5)); o.probe(this.level?.lampe ? this.level.lampe(o, _c.copy(o.lum)) : o.lum); } }
 
   boucle(t, frame) {
     const dt = Math.min(0.05, Math.max(0.0005, (t - (this.dernier ?? t - 16)) / 1000)); this.dernier = t; this.time += dt; G.uTime.value = this.time; const P = this.player, L = this.level;
     if (this.etat === 'jeu' && L && !this.enPause) {
       if (this.vr) { if (frame && this.xr.update(frame, dt) && this.aPlacer) { this.aPlacer = false; this.debut(); } } else this.flat.update(dt);
-      L.avant?.(dt); P.update(dt); this.plonge(this.world.waterAt(P.head) > 0.01); const me = this.me; me.head.copy(P.head); me.quat.copy(P.headWorldQuat); for (const h of P.hands) { const H = me.hands[h.i]; H.p.copy(h.last); H.q.copy(h.quat); H.curl += ((this.tenus[h.i] ? 0.55 : h.grab ? 0.9 : h.touching ? 0.05 : 0.18 + h.grip * 0.7) - H.curl) * Math.min(1, dt * 18); } me.update(dt); this.fx.poseOmbre(this.monOmbre, P.head, 0.6);
+      L.avant?.(dt); P.update(dt); this.plonge(this.world.waterAt(P.head) > 0.01); const me = this.me; me.head.copy(P.head); me.quat.copy(P.headWorldQuat); for (const h of P.hands) { const H = me.hands[h.i]; H.p.copy(h.last); H.q.copy(h.quat); H.curl += ((this.tenus[h.i] ? 0.55 : h.grab ? 0.9 : h.touching ? 0.05 : 0.18 + h.grip * 0.7) - H.curl) * Math.min(1, dt * 18); } (this.bete || me).update(dt); this.fx.poseOmbre(this.monOmbre, P.head, 0.6 * P.ech); if (this.fantome) this.monOmbre.visible = false;
       for (const i of [0, 1]) { const o = this.tenus[i], h = P.hands[i]; if (o) { o.position.copy(_v.set(i ? -0.02 : 0.02, -0.02, -0.06).applyQuaternion(h.quat).add(h.last)); o.quaternion.copy(h.quat); if (this.vr && h.grip < 0.35) this.lache(i); } }
       this.interact.update(dt); L.update(dt); this.net.update(dt); this.hud.update(dt); this.voile.vig = this.vr && this.save.d.vignette ? THREE.MathUtils.clamp((P.v.length() - 5) / 6, 0, 0.75) : 0; if (!this.vr) this.viseur();
     } else if (L && this.etat === 'titre') L.vitrine?.(this.camera, this.time, dt);

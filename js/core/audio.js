@@ -1,7 +1,7 @@
 // Sons : bruitages (un seul fichier découpé), sons placés dans l'espace, ambiances et musiques en fondu.
 const DIR = 'assets/sons/';
 export class Audio {
-  constructor(save) { this.save = save; this.ctx = null; this.sons = null; this.buf = null; this.cache = {}; this.wet = 0; this.loops = new Map(); this.last = {}; this.music = null; this.amb = null; this.wantMusic = null; this.wantAmb = null; }
+  constructor(save) { this.save = save; this.ctx = null; this.sons = {}; this.lots = {}; this.cache = {}; this.wet = 0; this.loops = new Map(); this.last = {}; this.music = null; this.amb = null; this.wantMusic = null; this.wantAmb = null; }
   // les navigateurs n'autorisent le son qu'après un clic
   unlock() {
     if (this.ctx) { this.ctx.resume?.().catch(() => {}); return; }
@@ -10,7 +10,7 @@ export class Audio {
     this.filter = c.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 20000;
     this.sfx = c.createGain(); this.mus = c.createGain(); this.voice = c.createGain(); this.dry = c.createGain(); this.rev = c.createConvolver(); this.wetG = c.createGain(); this.wetG.gain.value = 0;
     this.sfx.connect(this.dry).connect(this.filter); this.sfx.connect(this.rev).connect(this.wetG).connect(this.filter); this.mus.connect(this.filter); this.voice.connect(this.master); this.filter.connect(this.master); this.master.connect(this.comp).connect(c.destination);
-    this.reverb(1.2, 0); this.volumes(); this.load();
+    this.reverb(1.2, 0); this.volumes(); this.load(); if (this.peur) this.horreur();
   }
   volumes() { if (!this.ctx) return; const s = this.save.d; this.sfx.gain.value = s.volSon; this.mus.gain.value = s.volMus; this.voice.gain.value = 1.6; }
   // réverbération : salle carrelée, couloir, forêt...
@@ -21,21 +21,28 @@ export class Audio {
     this.rev.buffer = b; this.wetG.gain.setTargetAtTime(wet, c.currentTime, 0.3);
   }
   async load() {
-    try {
-      const [j, a] = await Promise.all([fetch(DIR + 'sons.json').then((r) => r.json()), fetch(DIR + 'bruitages.mp3').then((r) => r.arrayBuffer())]);
-      const b = await this.ctx.decodeAudioData(a), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.4) i++;
-      this.shift = Math.max(-0.1, Math.min(0.3, i / b.sampleRate - j.repere)); this.sons = j.sons; this.buf = b;
-    } catch (e) { console.warn('sons indisponibles', e); }
+    await this.lot('sons', 'bruitages');
     if (this.pendingRev) { this.reverb(...this.pendingRev); this.pendingRev = null; }
     if (this.wantMusic) { const m = this.wantMusic; this.wantMusic = null; this.playMusic(m); } if (this.wantAmb) { const m = this.wantAmb; this.wantAmb = null; this.playAmb(m); }
   }
+  // un lot de bruitages : un seul fichier, et la liste des moments
+  lot(liste, fichier) {
+    return this.lots[liste] ??= (async () => {
+      try {
+        const [j, a] = await Promise.all([fetch(DIR + liste + '.json').then((r) => r.json()), fetch(DIR + fichier + '.mp3').then((r) => r.arrayBuffer())]), b = await this.ctx.decodeAudioData(a), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.4) i++;
+        const dec = Math.max(-0.1, Math.min(0.3, i / b.sampleRate - j.repere)); for (const [n, L] of Object.entries(j.sons)) this.sons[n] = { L, b, dec };
+      } catch (e) { console.warn('sons indisponibles', e); delete this.lots[liste]; }
+    })();
+  }
+  // les sons du mode « Be The Monster » ne se chargent que si l'on y joue
+  horreur() { this.peur = true; if (!this.ctx) return null; this.clip('mus_traque'); return this.lot('sons2', 'bruitages2'); }
   // pos : THREE.Vector3 (son placé) ou null (dans la tête)
   play(name, { pos = null, vol = 1, rate = 1, vary = 0.06, i = -1, ref = 1.4, max = 60, rolloff = 1.1, delay = 0 } = {}) {
-    if (!this.buf || !this.sons[name] || this.ctx.state !== 'running') return null;
-    const L = this.sons[name]; let k = i >= 0 ? i % L.length : Math.floor(Math.random() * L.length); if (i < 0 && L.length > 1 && k === this.last[name]) k = (k + 1) % L.length; this.last[name] = k;
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), r = rate * (1 + (Math.random() * 2 - 1) * vary); s.buffer = this.buf; s.playbackRate.value = r; g.gain.value = vol; s.connect(g);
+    const son = this.sons[name]; if (!son || this.ctx.state !== 'running') return null;
+    const { L, b, dec } = son; let k = i >= 0 ? i % L.length : Math.floor(Math.random() * L.length); if (i < 0 && L.length > 1 && k === this.last[name]) k = (k + 1) % L.length; this.last[name] = k;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), r = rate * (1 + (Math.random() * 2 - 1) * vary); s.buffer = b; s.playbackRate.value = r; g.gain.value = vol; s.connect(g);
     let p = null; if (pos) { p = this.panner(pos, ref, max, rolloff); g.connect(p).connect(this.sfx); } else g.connect(this.sfx);
-    const [a, l] = L[k]; s.start(c.currentTime + delay, a + this.shift - 0.001, l + 0.02); s.onended = () => { g.disconnect(); p?.disconnect(); };
+    const [a, l] = L[k]; s.start(c.currentTime + delay, a + dec - 0.001, l + 0.02); s.onended = () => { g.disconnect(); p?.disconnect(); };
     return { s, g, p };
   }
   panner(pos, ref = 1.4, max = 60, rolloff = 1.1) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = rolloff; place(p, pos); return p; }

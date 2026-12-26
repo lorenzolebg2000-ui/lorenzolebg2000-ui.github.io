@@ -20,13 +20,15 @@ export class Singe {
     this.reflet = game.level?.miroir || null; this.reflet?.reflete(av);
   }
   nomme(nom, couleur = COUL.creme) { if (this.nom === nom && this.coul === couleur) return; this.nom = nom; this.coul = couleur; this.etiq?.refait((c, W, H) => { let s = 42; do { c.font = police(FORT, s); s -= 2; } while (c.measureText(nom).width > W * 0.86); const w = c.measureText(nom).width + 40; c.fillStyle = 'rgba(28,26,64,.62)'; rond(c, (W - w) / 2, 6, w, H - 12, 26); c.fill(); c.fillStyle = couleur; c.fillText(nom, W / 2, H / 2 + 2); }); }
-  habille(look) { this.look = look; habille(this.av, look); }
+  habille(look) { this.look = look; habille(this.doudou || this.av, look); }
+  // change de corps (la bête du mode « Be The Monster ») ; costume(null) rend le doudou
+  costume(bete) { const d = this.av; if (this.bete) { this.bete.dispose(); this.bete = null; this.av = this.doudou; } if (bete) { this.doudou = this.av; this.bete = bete; this.av = bete.av; } const a = this.av; if (a !== d) { a.head.copy(d.head); a.quat.copy(d.quat); for (const i of [0, 1]) { a.hands[i].p.copy(d.hands[i].p); a.hands[i].q.copy(d.hands[i].q); } a.root.visible = d.root.visible; d.root.visible = false; } a.first = true; this.ombre.r = 0.3 * a.scale; }
   // après avoir bougé la tête et les mains de l'avatar
   suite(dt) {
-    const av = this.av, P = this.game.player; av.update(dt); this.game.fx.poseOmbre(this.ombre, av.head, 0.6); const e = this.etiq; if (e) { e.position.copy(av.head); e.position.y += av.porte?.tete ? 0.62 : 0.42; const d = e.position.distanceTo(P.head); e.visible = av.root.visible && d < 13 && d > 0.7; if (e.visible) { e.lookAt(P.head); e.scale.setScalar(Math.min(1.7, Math.max(0.62, d * 0.2))); } }
+    this.surcharge?.(dt); const av = this.av, P = this.game.player; (this.bete || av).update(dt); this.game.fx.poseOmbre(this.ombre, av.head, 0.6 * av.scale); if (!av.root.visible) this.ombre.visible = false; const e = this.etiq; if (e) { e.position.copy(av.head); e.position.y += av.porte?.tete ? 0.62 : 0.42; const d = e.position.distanceTo(P.head); e.visible = av.root.visible && !this.sansNom && d < 13 && d > 0.7; if (e.visible) { e.lookAt(P.head); e.scale.setScalar(Math.min(1.7, Math.max(0.62, d * 0.2))); } }
   }
-  montre(on) { this.av.root.visible = on; if (this.etiq) this.etiq.visible = on; if (!on) this.ombre.visible = false; }
-  dispose() { this.parti = true; this.reflet?.oublie(this.av); this.game.oteSonde(this.av); this.av.dispose(); this.ombre.removeFromParent(); if (this.etiq) { this.etiq.removeFromParent(); this.etiq.dispose(); } }
+  montre(on) { on &&= !this.cache; this.av.root.visible = on; if (this.etiq) this.etiq.visible = on && !this.sansNom; if (!on) this.ombre.visible = false; }
+  dispose() { this.parti = true; this.reflet?.oublie(this.av); if (this.bete) { this.bete.dispose(); this.bete = null; this.av = this.doudou; } this.game.oteSonde(this.av); this.av.dispose(); this.ombre.removeFromParent(); if (this.etiq) { this.etiq.removeFromParent(); this.etiq.dispose(); } }
 }
 const RETARD = 130; // on regarde les autres avec un tout petit retard : leurs gestes restent fluides
 export class Distant extends Singe {

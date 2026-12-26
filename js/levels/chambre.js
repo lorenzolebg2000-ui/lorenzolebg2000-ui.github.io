@@ -10,13 +10,14 @@ import { Tele } from '../entities/tele.js';
 import { Portes } from '../entities/portes.js';
 import { Lancables } from '../entities/lancables.js';
 import { glow } from '../core/materials.js';
+import { policesHorreur } from '../entities/ecrits.js';
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 export default class Chambre extends Level {
   async load() {
-    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffb35c } }), objets()]); this.ambiance({ brumeA: 0x5a4a9c, brumeB: 0x232258, dens: 0.0045, max: 0.6, ciel: 0xaeb4ec, sol: 0x8d6a5c, soleil: 0xffdcae, dir: [0.5, 0.75, 0.35], expo: 1.12, sat: 1.06 });
+    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffb35c } }), objets(), policesHorreur()]); this.ambiance({ brumeA: 0x5a4a9c, brumeB: 0x232258, dens: 0.0045, max: 0.6, ciel: 0xaeb4ec, sol: 0x8d6a5c, soleil: 0xffdcae, dir: [0.5, 0.75, 0.35], expo: 1.12, sat: 1.06 });
     this.root.add(ciel({ haut: 0x12133c, milieu: 0x3d3a8c, bas: 0x9a6cc4, etoiles: 1, nuages: 0.55, tn: 0x8f86d8 })); this.lune(); this.miroir = new Miroir(this, this.at('miroir')); this.boutique = this.actif(new Boutique(this)); await this.boutique.prepare(); this.tele = this.actif(new Tele(this)); this.portes = this.actif(new Portes(this)); this.dessins(); this.cadeau(); this.bananes();
     this.lancables = this.actif(new Lancables(this)); for (const p of [[-8.7, 3.0, -4.0], [-5.3, 1.6, 3.2], [-4.2, 0.9, 2.2], [0.9, 0.3, 2.2], [-1.2, 0.3, -0.6], [2.4, 0.3, 0.2]]) this.lancables.ajoute(new THREE.Vector3(...p));
-    this.miroir.reflete(this.game.me);
+    this.miroir.reflete(this.game.me); if (this.mark.depart) this.mark.depart.yaw = -2.02;
   }
   lune() {
     const m = this.at('lune'), l = this.lun = objet('lune', { rim: 0.35, emissive: 0x3d3420 }); l.position.copy(m.p); l.scale.setScalar(5); l.lookAt(1, 6, 2); this.root.add(l); l.mesh.material.uniforms.uProbe.value.set(1.5, 1.45, 1.3); const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64); g.addColorStop(0, 'rgba(255,232,170,.75)'); g.addColorStop(0.4, 'rgba(255,214,150,.25)'); g.addColorStop(1, 'rgba(255,210,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const h = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), glow({ map: t, additive: true, opacity: 0.55, fog: false })); h.position.copy(m.p).multiplyScalar(1.04); h.lookAt(0, 3, 0); h.renderOrder = -5; this.root.add(h); this.zz = 2;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Distant, encode, propre, lookSur } from './singes.js';
 import { SURFACES } from './world.js';
 import { place } from './audio.js';
-const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret'], NOMS = { chambre: 'dans la chambre', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt' }, _v = new THREE.Vector3();
+const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'vote', 'hopital', 'camp', 'usine'], NOMS = { chambre: 'dans la chambre', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt', vote: 'dans le monte-charge', hopital: 'face au monstre', camp: 'face au monstre', usine: 'face au monstre' }, _v = new THREE.Vector3();
 const COULS = ['#ffc44d', '#7cc0ff', '#ff9fc4', '#93dd8a', '#c3bdf2', '#ff7b6b', '#8fe8e0', '#ffd2a8'];
 let module = null;
 const charge = () => (module ??= new Promise((ok, non) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = () => (window.Peer ? ok() : non()); s.onerror = () => { module = null; non(); }; document.head.append(s); }));
@@ -67,7 +67,7 @@ export class Net {
     }
     const j = this.J.get(i); if (!j) return; const L = this.game.level, ici = j.niveau === this.niv && L && L.id === this.niv;
     if (t === 'p') { if (ici && j.singe) j.singe.recu(d); } else if (t === 'niv') { j.niveau = NIVEAUX.includes(d) ? d : ''; this.voir(j); this.change(); } else if (t === 'look' && d) { j.nom = propre(d.nom); j.look = lookSur(d.look); j.singe?.habille(j.look); j.singe?.nomme(j.nom, COULS[j.id % 8]); L?.surLook?.(j); this.change(); }
-    else if (!ici || !d) return; else if (t === 'c') { const S = SURFACES[d[3] | 0]; if (S && d.every(Number.isFinite)) this.game.audio.play(S.son, { pos: _v.set(d[0], d[1], d[2]), vol: Math.min(1, Math.max(0, d[4])) * 0.8 }); } else if (t === 's') { if (i < this.id) L.recoit?.(d); } else if (t === 'e' && d.d) { if (d.k === 'prend' || d.k === 'lance') { if (L.lancables && (d.k === 'prend' || [...(d.d.p || []), ...(d.d.v || [])].filter(Number.isFinite).length === 6)) L.lancables.distant(d.k, d.d, j); } else L.evenement?.(d.k, d.d, j); }
+    else if (!ici || !d) return; else if (t === 'c') { const S = SURFACES[d[3] | 0]; if (S && d.every(Number.isFinite)) { this.game.audio.play(S.son, { pos: _v.set(d[0], d[1], d[2]), vol: Math.min(1, Math.max(0, d[4])) * 0.8 }); L.contact?.(j, _v); } } else if (t === 's') { if (i < this.id) L.recoit?.(d); } else if (t === 'e' && d.d) { if (d.k === 'prend' || d.k === 'lance') { if (L.lancables && (d.k === 'prend' || [...(d.d.p || []), ...(d.d.v || [])].filter(Number.isFinite).length === 6)) L.lancables.distant(d.k, d.d, j); } else L.evenement?.(d.k, d.d, j); }
   }
   annonce(t) { if (this.game.etat === 'jeu') this.game.hud.dit(t, { dur: 2.2 }); this.change(); }
 
@@ -75,7 +75,7 @@ export class Net {
   ajoute(f, muet = false) { const id = f?.id | 0; if (id === this.id && !this.hote && this.actif) return null; let j = this.J.get(id); if (!j) { j = { id }; this.J.set(id, j); } j.nom = propre(f.nom); j.look = lookSur(f.look); j.niveau = NIVEAUX.includes(f.niveau) ? f.niveau : ''; j.pid = typeof f.pid === 'string' ? f.pid.slice(0, 64) : ''; this.voir(j); if (!muet) this.annonce(`${j.nom} est arrivé !`); if (this.micOk) this.appelle(j); this.change(); return j; }
   enleve(j) { this.muet(j); this.appels.get(j.id)?.close(); this.appels.delete(j.id); j.singe?.dispose(); j.singe = null; this.J.delete(j.id); this.groupe(); }
   voir(j) { // on ne montre que ceux qui sont dans le même rêve
-    const ici = this.niv && j.niveau === this.niv; if (ici && !j.singe) { const s = j.singe = new Distant(this.game, { nom: j.nom, look: j.look, couleur: COULS[j.id % 8] }), av = s.av; const w = this.game.world; j.cible = { id: j.id, local: false, nom: j.nom, head: av.head, v: av.vel, hands: av.hands.map((h) => h.p), get dansEau() { return w.waterAt(av.head) > 0.1; }, r_: new THREE.Vector3(), get regard() { return this.r_.set(0, 0, -1).applyQuaternion(av.quat); }, avatar: av }; } else if (!ici && j.singe) { j.singe.dispose(); j.singe = null; j.cible = null; } this.groupe();
+    const ici = this.niv && j.niveau === this.niv; if (ici && !j.singe) { const s = j.singe = new Distant(this.game, { nom: j.nom, look: j.look, couleur: COULS[j.id % 8] }); const w = this.game.world; /* le corps peut changer (la bête) : on lit toujours celui du moment */ j.cible = { id: j.id, local: false, nom: j.nom, get head() { return s.av.head; }, get v() { return s.av.vel; }, get hands() { return s.av.hands.map((h) => h.p); }, get dansEau() { return w.waterAt(s.av.head) > 0.1; }, r_: new THREE.Vector3(), get regard() { return this.r_.set(0, 0, -1).applyQuaternion(s.av.quat); }, get avatar() { return s.av; }, singe: s }; } else if (!ici && j.singe) { j.singe.dispose(); j.singe = null; j.cible = null; } this.groupe();
   }
   groupe() { this.C = [this.moi]; for (const j of this.J.values()) if (j.singe) this.C.push(j.cible); }
   // appelé quand on quitte un rêve ('' pendant le chargement) et quand on arrive dans le suivant
@@ -100,6 +100,6 @@ export class Net {
   appel(c) { const j = [...this.J.values()].find((q) => q.pid && q.pid === c.peer); if (!j) { c.close(); return; } c.answer(); c.on('stream', (s) => this.voix(j, s)); c.on('close', () => this.muet(j)); c.on('error', () => {}); }
   voix(j, s) { this.muet(j); const A = this.game.audio, x = A.ctx; if (!x) return; const a = new window.Audio(); a.srcObject = s; a.muted = true; a.play().catch(() => {}); const src = x.createMediaStreamSource(s), an = x.createAnalyser(), g = x.createGain(), p = A.panner(_v.set(0, 0, 0), 1.2, 40, 1); an.fftSize = 256; g.gain.value = 0; src.connect(an); src.connect(g).connect(p).connect(A.voice); j.voix = { a, src, an, g, p, b: new Uint8Array(an.fftSize) }; }
   muet(j) { const v = j.voix; if (!v) return; try { v.src.disconnect(); v.g.disconnect(); v.p.disconnect(); v.a.srcObject = null; } catch { /* déjà coupé */ } j.voix = null; if (j.singe) j.singe.av.mouth = 0; }
-  ecoute(j) { const v = j.voix, av = j.singe.av; v.an.getByteTimeDomainData(v.b); let m = 0; for (const q of v.b) m += Math.abs(q - 128); av.mouth = Math.min(1, m / v.b.length / 9); v.g.gain.value = 1; place(v.p, av.head); }
+  ecoute(j) { const v = j.voix, av = j.singe.av; v.an.getByteTimeDomainData(v.b); let m = 0; for (const q of v.b) m += Math.abs(q - 128); av.mouth = Math.min(1, m / v.b.length / 9); v.g.gain.value = this.game.level?.muette?.(j) ? 0 : 1; place(v.p, av.head); }
 }
 const r1 = (x) => Math.round(x * 10) / 10, resume = (j) => ({ id: j.id, nom: j.nom, look: j.look, niveau: j.niveau, pid: j.pid });

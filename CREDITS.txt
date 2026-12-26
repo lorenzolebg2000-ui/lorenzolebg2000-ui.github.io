@@ -13,7 +13,7 @@ Marchand de Sable (d'après le personnage Mage), chapeaux, cape
 Meubles, coussins, livres, lampes, cadres, cactus
   KayKit - Furniture Bits, par Kay Lousberg - CC0
   https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0
-Lanternes, citrouille
+Lanternes, citrouille, bougies, cercueil, crânes, os, banc
   KayKit - Halloween Bits, par Kay Lousberg - CC0
   https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0
 Assiette et repas de l'hôtel
@@ -21,7 +21,7 @@ Assiette et repas de l'hôtel
   https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
 Banane, burger, gâteau, cupcake, œuf, hot-dog, ananas, pizza
   Food Kit, par Kenney (kenney.nl) - CC0, copies de market.pmnd.rs
-Rochers
+Rochers, buissons, fougères
   Stylized Nature MegaKit, par Quaternius (quaternius.com) - CC0
 Squelette et animations des moutons
   Farm Animals Pack, par Quaternius (quaternius.com) - CC0
@@ -29,8 +29,9 @@ Corps du Veilleur
   Universal Animation Library, par Quaternius - CC0
 Packs Quaternius : copies de https://github.com/tilakpatell/tilakverse-assets
 
-Le singe, les décors, le canard, les textures et les autres objets ont été
-fabriqués exprès pour ce jeu.
+Le singe, le monstre de « Be The Monster », ses trois cartes, les décors,
+le canard, les textures et les autres objets ont été fabriqués exprès pour
+ce jeu.
 
 
 ANIMATIONS
@@ -47,8 +48,12 @@ https://github.com/Robj1925/free-sfx-library
   Kenney (kenney.nl) : Impact Sounds, RPG Audio, Interface Sounds, Music Jingles
   Maximilian Feix : plinkfx
   Ben Burnes : Fans and Drones, Smol Mechanisms
-  lavender.pet : 100-CC0-SFX, 100-CC0-wood-metal-SFX, 80-CC0-creature-SFX,
+  lavender.pet : 100-CC0-SFX, 100-CC0-SFX-2, 100-CC0-wood-metal-SFX,
+                 80-CC0-creature-SFX, 80-CC0-creature-SFX-2, 80-CC0-RPG-SFX,
+                 75-CC0-breaking-falling-hit-SFX, 30-CC0-SFX-loops,
                  40-cc0-water-splash-slime-sfx
+  CaptSubtle : Micro Pack - Melon
+  Micro Pack - Kitchen Knives
 Les voix du singe, des moutons et du Marchand, les cloches et d'autres sons
 sont fabriqués par calcul.
 
@@ -59,11 +64,12 @@ Komiku (CC0) : Merfolk Music Box, Champ de tournesol, Mushrooms
 HoliznaCC0 (CC0) : Lucid Dreaming, Carnival Of Souls, CobWebs,
                    An Ancient Creature Beneath the Sea, Sleep Paralysis
 Copies prises dans https://github.com/SoundSafari/CC0-1.0-Music
+La musique de poursuite de « Be The Monster » a été faite exprès pour ce jeu.
 
 
 POLICES
 -------
-DynaPuff et Nunito - SIL Open Font License 1.1
+DynaPuff, Nunito, Creepster et Nosifer - SIL Open Font License 1.1
 (textes dans assets/polices/)
 
 

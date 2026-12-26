@@ -1,6 +1,7 @@
 // Les portes des rêves : un tourbillon de couleur que l'on traverse.
 import * as THREE from 'three';
 import { G, GLSL } from '../core/materials.js';
+import { Placard } from './placard.js';
 import { Dessin, police, lignes, COUL, TITRE, TEXTE, FORT } from '../core/ui3d.js';
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 export function tourbillon(a, b, w, h) {
@@ -12,10 +13,11 @@ export function tourbillon(a, b, w, h) {
 }
 export const REVES = [
   { id: 'moutons', nom: 'Compter les moutons', etoiles: 1, a: 0x4fae5a, b: 0xd6ff9a }, { id: 'bains', nom: 'Les Bains', etoiles: 2, a: 0x2489a8, b: 0x9ff6ff },
-  { id: 'hotel', nom: 'Hôtel Insomnie', etoiles: 3, a: 0xa83224, b: 0xffb37a }, { id: 'foret', nom: 'Le Bois Dormant', sous: 'Jouer à chat, seul ou avec des amis', a: 0x5a3bc0, b: 0xd9b8ff }];
+  { id: 'hotel', nom: 'Hôtel Insomnie', etoiles: 3, a: 0xa83224, b: 0xffb37a }, { id: 'foret', nom: 'Le Bois Dormant', sous: 'Jouer à chat, seul ou avec des amis', a: 0x5a3bc0, b: 0xd9b8ff },
+  { id: 'vote', nom: 'Be The Monster', sous: 'Un monstre, des survivants : à toi de choisir', a: 0x0c0002, b: 0xb40e07, placard: true }];
 export class Portes {
   constructor(level) {
-    this.level = level; this.game = level.game; this.L = REVES.map((r, i) => { const m = level.at('porte' + i), o = tourbillon(r.a, r.b, m.s.x, m.s.y); level.pose(o, 'porte' + i); const e = level.at('enseigne' + i), rec = this.game.save.d.record[r.id], d = new Dessin({ w: e.s.x, h: e.s.y, px: 720, draw: (c, W, H) => { let s = 82; do { c.font = police(TITRE, s); s -= 3; } while (c.measureText(r.nom).width > W * 0.92); c.fillStyle = COUL.creme; c.fillText(r.nom, W / 2, H * 0.36); c.font = police(TEXTE, 38); c.fillStyle = COUL.or; c.fillText(r.sous || `Peur : ${'★'.repeat(r.etoiles)}${'☆'.repeat(3 - r.etoiles)}${rec ? `    Record ${Math.floor(rec / 60)}:${String(Math.floor(rec % 60)).padStart(2, '0')}` : ''}`, W / 2, H * 0.77); } }); level.pose(d, 'enseigne' + i); return { r, m, o, inv: new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert() }; });
+    this.level = level; this.game = level.game; this.L = REVES.map((r, i) => { const pl = r.placard ? level.actif(new Placard(level, i)) : null, m = level.at('porte' + i), o = tourbillon(r.a, r.b, m.s.x, m.s.y); level.pose(o, 'porte' + i); const e = level.at('enseigne' + i), rec = this.game.save.d.record[r.id], d = pl ? pl.ecriteau(r.nom, r.sous) : new Dessin({ w: e.s.x, h: e.s.y, px: 720, draw: (c, W, H) => { let s = 82; do { c.font = police(TITRE, s); s -= 3; } while (c.measureText(r.nom).width > W * 0.92); c.fillStyle = COUL.creme; c.fillText(r.nom, W / 2, H * 0.36); c.font = police(TEXTE, 38); c.fillStyle = COUL.or; c.fillText(r.sous || `Peur : ${'★'.repeat(r.etoiles)}${'☆'.repeat(3 - r.etoiles)}${rec ? `    Record ${Math.floor(rec / 60)}:${String(Math.floor(rec % 60)).padStart(2, '0')}` : ''}`, W / 2, H * 0.77); } }); level.pose(d, 'enseigne' + i); return { r, m, o, inv: new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert() }; });
   }
   update() { const g = this.game; if (g.etat !== 'jeu' || g.occupe) return; for (const p of this.L) { _v.copy(g.player.head).applyMatrix4(p.inv); if (Math.abs(_v.x) < p.m.s.x * 0.5 && Math.abs(_v.y) < 1.45 && _v.z < 0.34 && _v.z > -1) { g.va(p.r.id, { couleur: p.r.b }); return; } } }
 }

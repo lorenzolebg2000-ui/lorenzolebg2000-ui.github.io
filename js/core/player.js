@@ -25,12 +25,14 @@ export class Player {
     this.headLocal = new THREE.Vector3(0, 1.5, 0); this.headQuat = new THREE.Quaternion(); this.head = V(); this.headWorldQuat = new THREE.Quaternion();
     this.hands = [newHand(0), newHand(1)];
     this.hist = []; this.lastRig = V(); this.lastHead = V(); this.contacts = [];
-    this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.frozen = true; this.time = 0; this.scale = 1;
+    this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.frozen = true; this.time = 0; this.corps = { ...CORPS }; this.mainR = MAIN_R; this.ech = 1; this.allure = null;
     // réglages de base (le mode chat peut les accélérer)
     this.maxJump = 6.5; this.jumpMul = 1.1; this.limit = 0.3; this.maxArm = 1.5; this.unstick = 1.0; this.gravity = 9.8;
     this.water = 0; this.bounceSkip = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0;
   }
 
+  // taille du corps : 1 pour un singe, plus pour le monstre (en VR, tout le monde lui paraît alors plus petit) ; allure : vitesses du mode écran
+  taille(e = 1, allure = null) { this.ech = e; for (const k in CORPS) this.corps[k] = CORPS[k] * e; this.mainR = MAIN_R * e; this.maxArm = 1.5 * e; this.unstick = e; this.rig.scale.setScalar(e); this.allure = allure; this.reset(); }
   setSpeed(fast) { this.maxJump = fast ? 8.5 : 6.5; this.jumpMul = fast ? 1.3 : 1.1; }
 
   // positions monde de la tête et des mains à partir des positions suivies
@@ -54,7 +56,7 @@ export class Player {
       this.rig.quaternion.setFromAxisAngle(UP, yaw - cur);
     }
     this.rig.position.set(0, 0, 0); this.sync();
-    this.rig.position.set(p.x - this.head.x, p.y + CORPS.yeux + 0.02 - this.head.y, p.z - this.head.z);
+    this.rig.position.set(p.x - this.head.x, p.y + this.corps.yeux + 0.02 - this.head.y, p.z - this.head.z);
     this.reset();
   }
   reset() {
@@ -82,7 +84,7 @@ export class Player {
   }
 
   _integrate(dt) {
-    _a.copy(this.head); _a.y -= CORPS.longueur * 0.5;
+    _a.copy(this.head); _a.y -= this.corps.longueur * 0.5;
     const w = this.world.waterAt(_a), was = this.water; this.water = w;
     if (w > 0) {
       const sub = Math.min(1, w / 0.35);
@@ -98,8 +100,8 @@ export class Player {
 
   // Sort le corps des murs, et fait réagir la vitesse
   _resolve(respond) {
-    _a.copy(this.head); _b.copy(this.head); _b.y -= CORPS.longueur; _c.copy(_a);
-    if (!this.world.capsule(_a, _b, CORPS.rayon, this.contacts)) return;
+    _a.copy(this.head); _b.copy(this.head); _b.y -= this.corps.longueur; _c.copy(_a);
+    if (!this.world.capsule(_a, _b, this.corps.rayon, this.contacts)) return;
     this._shift(_c.subVectors(_a, _c));
     for (const c of this.contacts) {
       const s = SURFACES[c.surf], vn = this.v.dot(c.n);
@@ -117,14 +119,14 @@ export class Player {
 
   // La main se colle à la première surface rencontrée, avec un peu de glisse
   _cast(start, move, single, out) {
-    if (!this.world.sweep(start, move, MAIN_R, _h1)) return false;
+    if (!this.world.sweep(start, move, this.mainR, _h1)) return false;
     const s = SURFACES[_h1.surf], slip = s.slip > 0.001 ? s.slip : single ? 0.001 : 0.03;
     out.normal.copy(_h1.normal); out.surf = _h1.surf; out.mover = _h1.mover; out.end.copy(_h1.end); out.slip = slip;
     _t.copy(start).add(move).sub(_h1.end); _t.addScaledVector(_h1.normal, -_t.dot(_h1.normal)).multiplyScalar(slip); // projection sur la surface
     if (_t.lengthSq() < 1e-12) return true;
-    if (this.world.sweep(_h1.end, _t, MAIN_R, _h2)) { out.end.copy(_h2.end); return true; }
+    if (this.world.sweep(_h1.end, _t, this.mainR, _h2)) { out.end.copy(_h2.end); return true; }
     const p = _b.copy(_h1.end).add(_t); _c.copy(start).add(move).sub(p);
-    if (this.world.sweep(p, _c, MAIN_R, _h2)) out.end.copy(_h2.end);
+    if (this.world.sweep(p, _c, this.mainR, _h2)) out.end.copy(_h2.end);
     return true;
   }
 
@@ -138,7 +140,7 @@ export class Player {
   _souple(h) {
     if (Math.abs(h.normal.y) > 0.6 || !SURFACES[h.surf].escalade) { h.mou = 0; return; }
     const k = h.first.dot(h.normal); if (!h.was) h.mou = 0;
-    h.mou = Math.max(h.mou, Math.min(k, h.bras.dot(h.normal) > -2.2 ? 0.14 : 0.05)); h.mou = Math.max(0, Math.min(h.mou, k)); h.first.addScaledVector(h.normal, -h.mou);
+    h.mou = Math.max(h.mou, Math.min(k, h.bras.dot(h.normal) > -2.2 ? 0.14 * this.ech : 0.05 * this.ech)); h.mou = Math.max(0, Math.min(h.mou, k)); h.first.addScaledVector(h.normal, -h.mou);
   }
 
   _locomote(dt) {
@@ -158,8 +160,8 @@ export class Player {
           h.first.copy(h.last).sub(h.target); h.col = true; this.v.set(0, 0, 0); continue;
         }
       } else if (h.grip > 0.6 && !h.gripHeld) {
-        const d = this.world.nearestGrab(h.target, 0.17, _h1);
-        if (d < 0.17) {
+        const pr = 0.17 * this.ech, d = this.world.nearestGrab(h.target, pr, _h1);
+        if (d < pr) {
           h.grab = { mover: _h1.mover, local: h.target.clone() }; if (_h1.mover) h.grab.local.applyMatrix4(_h1.mover.inv);
           h.last.copy(h.target); h.surf = _h1.surf; h.col = true; h.gripHeld = true; this._touch(h, 1.5); continue;
         }
@@ -186,11 +188,11 @@ export class Player {
     // la tête ne traverse pas les murs
     if (mv.lengthSq() > 1e-12) {
       _a.copy(this.head).add(mv).sub(this.lastHead);
-      if (this.world.sweep(this.lastHead, _a, CORPS.rayon * 0.98, _h2)) {
+      if (this.world.sweep(this.lastHead, _a, this.corps.rayon * 0.98, _h2)) {
         // on garde la partie du mouvement qui glisse le long de l'obstacle
         _b.copy(_h2.end).sub(this.head); _c.copy(this.head).add(mv).sub(_h2.end); _c.addScaledVector(_h2.normal, -_c.dot(_h2.normal));
         const n = V_n.copy(_h2.normal), e = V_e.copy(_h2.end); mv.copy(_b);
-        if (!this.world.sweep(e.addScaledVector(n, 0.002), _c, CORPS.rayon * 0.98, _h2)) mv.add(_c); else mv.copy(_h2.end).sub(this.head);
+        if (!this.world.sweep(e.addScaledVector(n, 0.002), _c, this.corps.rayon * 0.98, _h2)) mv.add(_c); else mv.copy(_h2.end).sub(this.head);
       }
       this._shift(mv);
     }
@@ -198,7 +200,7 @@ export class Player {
       if (!h.tracked) continue;
       if (h.grab) { h.prevTarget.copy(h.target); continue; }
       _a.copy(h.target).sub(h.last); if (h.colle && h.col) this._colle(h, _a);
-      if (this.bounceSkip > this.time) { if (this.world.sweep(h.last, _a, MAIN_R, _h3)) h.last.copy(_h3.end); else h.last.copy(h.target); }
+      if (this.bounceSkip > this.time) { if (this.world.sweep(h.last, _a, this.mainR, _h3)) h.last.copy(_h3.end); else h.last.copy(h.target); }
       else if (this._cast(h.last, _a, !both, _h3)) { h.last.copy(_h3.end); if (!h.col) { h.normal.copy(_h3.normal); h.surf = _h3.surf; if (!h.was) this._touch(h, h.vel.length()); } h.col = true; } else h.last.copy(h.target);
       h.prevTarget.copy(h.target);
     }
@@ -215,7 +217,7 @@ export class Player {
     for (const h of this.hands) {
       if (h.col && !h.grab) {
         const d = h.target.distanceTo(h.last);
-        if (d > 0.12 && this.world.lineClear(this.head, h.target) && (d > this.unstick || !this.world.lineClear(this.head, h.last))) { h.last.copy(h.target); h.col = false; }
+        if (d > 0.12 * this.ech && this.world.lineClear(this.head, h.target) && (d > this.unstick || !this.world.lineClear(this.head, h.last))) { h.last.copy(h.target); h.col = false; }
       }
       if (h.was && !h.col) h.airTime = 0; else if (!h.col) h.airTime += dt;
       h.touching = h.was = h.col; if (h.grab) h.was = true;
@@ -246,6 +248,6 @@ export class Player {
   // Mode écran : les mains sont animées par flat.js, elles suivent simplement leur cible
   _flatHands() { for (const h of this.hands) { h.vel.copy(h.target).sub(h.prevTarget); h.prevTarget.copy(h.target); h.last.copy(h.target); } this._history(1 / 60); }
 
-  get feetY() { return this.head.y - CORPS.yeux; }
+  get feetY() { return this.head.y - this.corps.yeux; }
 }
 const V_mv = V(), V_n = V(), V_e = V();

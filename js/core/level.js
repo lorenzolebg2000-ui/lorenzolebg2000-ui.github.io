@@ -17,7 +17,7 @@ async function gltfTexte(nom) {
   return GL.parseAsync(out, '');
 }
 export const glb = (nom) => (glbCache[nom] ??= EN_TEXTE ? gltfTexte(nom) : GL.loadAsync('assets/' + nom));
-export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg' };
+export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg' };
 
 export class Level {
   constructor(game, id) { this.game = game; this.id = id; this.root = new THREE.Group(); this.mark = {}; this.mats = {}; this.jetables = []; this.actifs = []; this.suivis = []; this.reglages = { echelle: 3, teintes: {}, chunk: null }; }

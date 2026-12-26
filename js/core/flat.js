@@ -25,24 +25,24 @@ export class Flat {
   appui(c) { if (c === 'saut') this.saut = 0.14; if (c === 'main') this.clic(); if (c === 'lance') this.lance(); }
   // clic : tend la main vers ce que l'on vise
   clic() {
-    const g = this.game, P = g.player; _f.set(0, 0, -1).applyQuaternion(P.headQuat); const o = g.interact.pick(P.head, _f), max = 1.15; let d = max; const hit = g.world.ray(P.head, _f, max, _h); if (hit < max) d = hit - 0.05; if (o) d = Math.min(g.interact.dist, max);
+    const g = this.game, P = g.player; _f.set(0, 0, -1).applyQuaternion(P.headQuat); const o = g.interact.pick(P.head, _f), max = 1.15 * P.ech; let d = max; const hit = g.world.ray(P.head, _f, max, _h); if (hit < max) d = hit - 0.05; if (o) d = Math.min(g.interact.dist, max);
     this.reachP.copy(_f).multiplyScalar(Math.max(0.35, d)); this.reach = 0.3; this.held = true; P.hands[1].grip = P.hands[1].trigger = 1; this.cible = o; if (o) o.appuie(1); else g.main?.(1, P.head, _f); g.audio.play('lance', { vol: 0.18, rate: 1.3 });
   }
   relache() { this.held = false; this.cible = null; const h = this.game.player.hands[1]; h.grip = h.trigger = 0; }
-  lance() { this.game.lanceObjet?.(1); this.reach = 0.25; this.reachP.set(0, 0, -0.9).applyQuaternion(this.game.player.headQuat); }
+  lance() { if (this.game.level?.pouvoir?.()) return; this.game.lanceObjet?.(1); this.reach = 0.25; this.reachP.set(0, 0, -0.9).applyQuaternion(this.game.player.headQuat); }
 
   update(dt) {
     const g = this.game, P = g.player, k = this.k; this.pose(); P.rig.quaternion.identity(); if (P.frozen) { if (this.vise) { _a.copy(this.vise).sub(P.head); const k = 1 - Math.exp(-13 * dt), d = Math.atan2(-_a.x, -_a.z) - this.yaw; this.regarde(Math.atan2(Math.sin(d), Math.cos(d)) * k, (Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) - this.pitch) * k); } this.mains(dt); return; } // un monstre nous a attrapé : on le regarde
     let x = (k.d ? 1 : 0) - (k.g ? 1 : 0) + this.joy.x, y = (k.av ? 1 : 0) - (k.ar ? 1 : 0) + this.joy.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x); const wish = this.wish.set(0, 0, 0).addScaledVector(_f, y).addScaledVector(_r, x), fast = P.jumpMul > 1.2, sp = fast ? 6 : 4.8, W = P.world;
+    _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x); const wish = this.wish.set(0, 0, 0).addScaledVector(_f, y).addScaledVector(_r, x), fast = P.jumpMul > 1.2, sp = P.allure?.vit ?? (fast ? 6 : 4.8), W = P.world, e = P.ech;
     this.saut = Math.max(0, this.saut - dt); this.coyote = P.grounded ? 0.12 : Math.max(0, this.coyote - dt);
     // paroi devant : on grimpe
     this.climb = Math.max(0, this.climb - dt * 6); let wall = false, tete = false;
     if (wish.lengthSq() > 0.05 && P.water <= 0) {
-      for (const dy of [-0.02, -0.38, -0.56]) { _a.copy(P.head); _a.y += dy; _b.copy(wish).normalize(); const d = W.ray(_a, _b, 0.42, _h); if (d < 0.42 && Math.abs(_h.normal.y) < 0.72) { const id = SURFACES[_h.surf]?.id; const bas = _w.copy(P.head).setY(P.head.y - 0.02), low = W.ray(bas, _b, 0.7, _h2) === Infinity; if (low || !['verre', 'mur', 'carrelage', 'glisse'].includes(id)) { wall = true; tete = dy > -0.1; this.wall.copy(_h.normal); } break; } }
-      if (!wall && W.grabBvh) { _a.copy(P.head).addScaledVector(_b.copy(wish).normalize(), 0.24); _a.y -= 0.2; if (W.nearestGrab(_a, 0.3, _h) < 0.3) { wall = true; this.wall.copy(_b).negate(); } } // une échelle
+      for (const dy of [-0.02, -0.38, -0.56]) { _a.copy(P.head); _a.y += dy * e; _b.copy(wish).normalize(); const d = W.ray(_a, _b, 0.42 * e, _h); if (d < 0.42 * e && Math.abs(_h.normal.y) < 0.72) { const id = SURFACES[_h.surf]?.id; const bas = _w.copy(P.head).setY(P.head.y - 0.02), low = W.ray(bas, _b, 0.7 * e, _h2) === Infinity; if (low || !['verre', 'mur', 'carrelage', 'glisse'].includes(id)) { wall = true; tete = dy > -0.1; this.wall.copy(_h.normal); } break; } }
+      if (!wall && W.grabBvh) { _a.copy(P.head).addScaledVector(_b.copy(wish).normalize(), 0.24 * e); _a.y -= 0.2 * e; if (W.nearestGrab(_a, 0.3 * e, _h) < 0.3 * e) { wall = true; this.wall.copy(_b).negate(); } } // une échelle
       if (wall) { this.climb = 1; const up = 2.5; P.v.y += (up - P.v.y) * Math.min(1, dt * 14); P.v.x += (-this.wall.x * 0.6 - P.v.x) * Math.min(1, dt * 8); P.v.z += (-this.wall.z * 0.6 - P.v.z) * Math.min(1, dt * 8); this.climbT += dt; 
-        if (W.ray(P.head, UP, 0.27, _h2) < 0.27) { if (!tete) { P.v.y = Math.min(P.v.y, 0.3); _b.copy(wish).normalize(); P.v.x = _b.x * 2.2; P.v.z = _b.z * 2.2; } else if (P.grounded || W.ray(P.head, DOWN, 0.75, _h2) < 0.75) { wall = false; P.v.y = Math.min(P.v.y, 0); } else this.recul = 0.3; } } // plafond bas : on se glisse sur le rebord
+        if (W.ray(P.head, UP, 0.27 * e, _h2) < 0.27 * e) { if (!tete) { P.v.y = Math.min(P.v.y, 0.3); _b.copy(wish).normalize(); P.v.x = _b.x * 2.2; P.v.z = _b.z * 2.2; } else if (P.grounded || W.ray(P.head, DOWN, 0.75 * e, _h2) < 0.75 * e) { wall = false; P.v.y = Math.min(P.v.y, 0); } else this.recul = 0.3; } } // plafond bas : on se glisse sur le rebord
       if (wall && !(this.recul > 0)) { if (P.head.distanceToSquared(this.pb ??= V(0, -99, 0)) > 0.015) { this.pb.copy(P.head); this.tb = 0; } else if ((this.tb += dt) > 0.55) { this.tb = 0; this.recul = 0.45; } } else this.tb = 0; // coincé : on se décolle
       if (this.recul > 0) { this.recul -= dt; P.v.x = this.wall.x * 2.4; P.v.z = this.wall.z * 2.4; P.v.y = Math.max(P.v.y, 1.2); this.climb = 1; wall = true; } // un surplomb : on s'écarte pour passer par-dessus
     }
@@ -52,35 +52,39 @@ export class Flat {
     }
     this.plong = Math.max(0, (this.plong || 0) - dt); if (this.saut > 0 && P.water > 0 && P.water < 0.5 && !this.plong) { this.saut = 0; this.plong = 0.6; P.v.y = 4.6; this.game.audio.play('goutte', { vol: 0.6 }); }
     if (P.water > 0) { if (k.saut) P.v.y += 9 * dt; P.v.y += Math.sin(this.pitch) * y * 5 * dt; if (k.vite) P.v.y -= 7 * dt; }
-    if (this.saut > 0 && (this.coyote > 0 || (wall || this.climb > 0.5)) && P.water <= 0.25) { this.saut = 0; this.coyote = 0; P.grounded = false; const j = fast ? 6.6 : 5.9; if (this.climb > 0.5 && !this.coyote) { P.v.addScaledVector(this.wall, 3.4); } P.v.y = Math.max(P.v.y, 0) * 0.3 + j; this.climb = 0; g.audio.play('lance', { vol: 0.3 }); }
+    if (this.saut > 0 && (this.coyote > 0 || (wall || this.climb > 0.5)) && P.water <= 0.25) { this.saut = 0; this.coyote = 0; P.grounded = false; const j = P.allure?.saut ?? (fast ? 6.6 : 5.9); if (this.climb > 0.5 && !this.coyote) { P.v.addScaledVector(this.wall, 3.4); } P.v.y = Math.max(P.v.y, 0) * 0.3 + j; this.climb = 0; g.audio.play('lance', { vol: 0.3 }); }
     this.mains(dt);
   }
 
   // --- animation des mains ---
   mains(dt) {
-    const P = this.game.player, W = P.world, sp = Math.hypot(P.v.x, P.v.z), eye = P.head; this.reach = Math.max(0, this.reach - (this.held ? 0 : dt)); _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x);
+    const P = this.game.player, W = P.world, e = P.ech, sp = Math.hypot(P.v.x, P.v.z) / e, eye = P.head; this.reach = Math.max(0, this.reach - (this.held ? 0 : dt)); _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x);
     for (const h of this.m) {
       const s = h.i ? 1 : -1; let stiff = 18; _q2.setFromEuler(_e.set(-0.25, this.yaw, 0));
-      if (h.i === 1 && this.reach > 0) { _a.copy(eye).add(this.reachP).addScaledVector(_r, 0.05); _q2.setFromEuler(_e.set(this.pitch, this.yaw, -0.2)); stiff = 26; h.swing = false; h.plant.set(1e3, 0, 0); }
-      else if (this.game.tient?.(h.i)) { _a.copy(eye).addScaledVector(_f, 0.5).addScaledVector(_r, 0.26 * s); _a.y -= 0.16; _q2.setFromEuler(_e.set(0.35, this.yaw + 0.25 * s, 0)); h.plant.set(1e3, 0, 0); }
+      if (this.geste?.(h, _a, _q2)) { stiff = 24; h.swing = false; h.plant.set(1e3, 0, 0); } // mains animées par une scène (mise à mort)
+      else if (h.i === 1 && this.reach > 0) { _a.copy(eye).add(this.reachP).addScaledVector(_r, 0.05 * e); _q2.setFromEuler(_e.set(this.pitch, this.yaw, -0.2)); stiff = 26; h.swing = false; h.plant.set(1e3, 0, 0); }
+      else if (this.game.tient?.(h.i)) { _a.copy(eye).addScaledVector(_f, 0.5 * e).addScaledVector(_r, 0.26 * s * e); _a.y -= 0.16 * e; _q2.setFromEuler(_e.set(0.35, this.yaw + 0.25 * s, 0)); h.plant.set(1e3, 0, 0); }
       else if (P.water > 0.1) { const t = this.game.time * (sp > 0.6 ? 5 : 2.2) + h.i * Math.PI; _a.copy(eye).addScaledVector(_f, 0.42 + Math.sin(t) * 0.26).addScaledVector(_r, s * (0.3 + Math.max(0, Math.cos(t)) * 0.16)); _a.y += -0.2 + Math.cos(t) * 0.12; h.plant.set(1e3, 0, 0); stiff = 9; }
       else if (this.climb > 0.4) { // main après main contre la paroi
-        const ph = (this.climbT * 2.3 + h.i * 0.5) % 1, up = ph < 0.35 ? ph / 0.35 : 1 - (ph - 0.35) / 0.65; _b.copy(this.wall).negate().setY(0).normalize(); _a.copy(eye).addScaledVector(_r, s * 0.24); _a.y += -0.22 + up * 0.55; const d = W.ray(_a, _b, 1, _h); if (d < 1) _a.copy(_h.point).addScaledVector(_h.normal, 0.05 + (ph < 0.35 ? 0.09 * Math.sin(ph / 0.35 * Math.PI) : 0)); else _a.addScaledVector(_b, 0.4);
+        const ph = (this.climbT * 2.3 + h.i * 0.5) % 1, up = ph < 0.35 ? ph / 0.35 : 1 - (ph - 0.35) / 0.65; _b.copy(this.wall).negate().setY(0).normalize(); _a.copy(eye).addScaledVector(_r, s * 0.24 * e); _a.y += (-0.22 + up * 0.55) * e; const d = W.ray(_a, _b, e, _h); if (d < e) _a.copy(_h.point).addScaledVector(_h.normal, (0.05 + (ph < 0.35 ? 0.09 * Math.sin(ph / 0.35 * Math.PI) : 0)) * e); else _a.addScaledVector(_b, 0.4 * e);
         if (ph >= 0.35 && !(h.lp >= 0.35)) this.pas(h, 1.4, _h.surf); h.lp = ph; _q2.setFromUnitVectors(UP, this.wall).multiply(_q.setFromAxisAngle(UP, Math.atan2(this.wall.x, this.wall.z))); _q2.setFromEuler(_e.set(1.2, Math.atan2(this.wall.x, this.wall.z), 0)); stiff = 22; h.plant.set(1e3, 0, 0);
+      } else if (P.allure?.griffes && P.grounded && !P.frozen && sp < 0.4) { // le monstre à l'arrêt : griffes levées, prêtes
+        const t = this.game.time; _a.copy(eye).addScaledVector(_f, 0.5 * e).addScaledVector(_r, 0.27 * s * e); _a.y += (-0.3 + Math.sin(t * 1.7 + h.i * 1.3) * 0.02) * e; _q2.setFromEuler(_e.set(0.32 + Math.sin(t * 1.2 + h.i) * 0.07, this.yaw + 0.28 * s, -0.4 * s)); h.plant.set(1e3, 0, 0); h.swing = false; stiff = 7;
       } else if (P.grounded || (P.airTime < 0.12 && !P.frozen) || P.frozen) { // course sur les poings
-        const reach = 0.36 + Math.min(0.32, sp * 0.055), T = sp > 0.5 ? THREE.MathUtils.clamp(0.62 / sp, 0.13, 0.3) : 0.3;
-        if (h.swing) { h.t += dt / T; if (h.t >= 1) { h.t = 1; h.swing = false; if (sp > 0.8) this.pas(h, 0.8 + sp * 0.35, h.surf); } }
-        _w.copy(h.plant).sub(eye); const ahead = _w.dot(_f), far = _w.lengthSq(), other = this.m[1 - h.i], lat = Math.abs(_w.dot(_r) * s - 0.24);
+        const bete = P.allure?.griffes ? 1 : 0; // ses griffes montent plus haut à chaque foulée
+        const reach = 0.36 + Math.min(0.32, sp * 0.055) + 0.1 * bete, T = sp > 0.5 ? THREE.MathUtils.clamp(0.62 / sp, 0.13, 0.3) : 0.3;
+        if (h.swing) { h.t += dt / T; if (h.t >= 1) { h.t = 1; h.swing = false; if (sp > 0.8) this.pas(h, 0.8 + sp * 0.35, h.surf, h.plant); } }
+        _w.copy(h.plant).sub(eye); const ahead = _w.dot(_f) / e, far = _w.lengthSq() / (e * e), other = this.m[1 - h.i], lat = Math.abs(_w.dot(_r) * s / e - 0.24);
         if (!h.swing && (far > 1.0 || ahead < (sp > 0.5 ? -0.12 : 0.05) || ahead > 0.85 || lat > 0.3) && (!other.swing || other.t > 0.5 || far > 1.6)) {
-          _a.copy(eye).addScaledVector(_f, reach).addScaledVector(_r, 0.24 * s); if (sp > 0.3) _a.addScaledVector(P.v, T * 0.9); _b.set(0, -1, 0); const d = W.ray(_a, _b, 1.4, _h); if (d < 1.4) { h.plant.copy(_h.point).addScaledVector(_h.normal, 0.05); h.n.copy(_h.normal); h.surf = _h.surf; } else { h.plant.copy(_a); h.plant.y = eye.y - 0.45; h.n.set(0, 1, 0); } h.from.copy(h.p); h.t = far > 9 ? 1 : 0; h.swing = h.t < 1;
+          _a.copy(eye).addScaledVector(_f, reach * e).addScaledVector(_r, 0.24 * s * e); if (sp > 0.3) _a.addScaledVector(P.v, T * 0.9); _b.set(0, -1, 0); const d = W.ray(_a, _b, 1.4 * e, _h); if (d < 1.4 * e) { h.plant.copy(_h.point).addScaledVector(_h.normal, 0.05 * e); h.n.copy(_h.normal); h.surf = _h.surf; } else { h.plant.copy(_a); h.plant.y = eye.y - 0.45 * e; h.n.set(0, 1, 0); } h.from.copy(h.p); h.t = far > 9 && !bete ? 1 : 0; h.swing = h.t < 1;
         }
-        const e = h.t < 1 ? h.t * h.t * (3 - 2 * h.t) : 1; _a.lerpVectors(h.swing ? h.from : h.plant, h.plant, e); if (h.swing) { _a.y += Math.sin(h.t * Math.PI) * (0.16 + Math.min(0.16, sp * 0.03)); }
+        const k = h.t < 1 ? h.t * h.t * (3 - 2 * h.t) : 1; _a.lerpVectors(h.swing ? h.from : h.plant, h.plant, k); if (h.swing) { _a.y += Math.sin(h.t * Math.PI) * (0.16 + 0.13 * bete + Math.min(0.16, sp * 0.03)) * e; }
         _q2.setFromUnitVectors(UP, h.n).multiply(_q.setFromEuler(_e.set(-0.85 + (h.swing ? 0.75 * Math.sin(h.t * Math.PI) : 0), this.yaw, 0))); stiff = 40;
-      } else { const t = this.game.time * 9 + h.i * 2; _a.copy(eye).addScaledVector(_f, 0.46).addScaledVector(_r, 0.31 * s); _a.y += (P.v.y > 0 ? -0.05 : 0.1) + Math.sin(t) * 0.03; _q2.setFromEuler(_e.set(0.5, this.yaw, -0.3 * s)); h.plant.set(1e3, 0, 0); stiff = 13; }
-      if (h.p.distanceToSquared(_a) > 6) h.p.copy(_a); h.p.addScaledVector(P.v, P.frozen ? 0 : dt * 0.85).lerp(_a, 1 - Math.exp(-stiff * dt)); h.q.slerp(_q2, 1 - Math.exp(-16 * dt)); const H = P.hands[h.i]; H.localPos.copy(h.p).sub(P.rig.position); H.localQuat.copy(h.q);
+      } else { const t = this.game.time * 9 + h.i * 2; _a.copy(eye).addScaledVector(_f, 0.46 * e).addScaledVector(_r, 0.31 * s * e); _a.y += ((P.v.y > 0 ? -0.05 : 0.1) + Math.sin(t) * 0.03) * e; _q2.setFromEuler(_e.set(0.5, this.yaw, -0.3 * s)); h.plant.set(1e3, 0, 0); stiff = 13; }
+      if (h.p.distanceToSquared(_a) > 6) h.p.copy(_a); h.p.addScaledVector(P.v, P.frozen ? 0 : dt * 0.85).lerp(_a, 1 - Math.exp(-stiff * dt)); h.q.slerp(_q2, 1 - Math.exp(-16 * dt)); const H = P.hands[h.i]; H.localPos.copy(h.p).sub(P.rig.position).divideScalar(e); H.localQuat.copy(h.q);
     }
   }
-  pas(h, force, surf) { const P = this.game.player; P.onHit?.(P.hands[h.i], surf ?? 0, force, h.p); }
+  pas(h, force, surf, p = h.p) { const P = this.game.player; P.onHit?.(P.hands[h.i], surf ?? 0, force, p); }
 
   // --- écran tactile : pouce gauche = se déplacer, reste = regarder / toucher ---
   doigts() {
