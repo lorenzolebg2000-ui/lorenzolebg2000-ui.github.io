@@ -16,6 +16,7 @@ button.doux { background: #c3bdf2; box-shadow: 0 5px 0 #827bc0; }
 h1 { font: 600 clamp(64px, 17vmin, 168px)/.86 DynaPuff, "Trebuchet MS", sans-serif; letter-spacing: -.02em; color: var(--creme); text-shadow: 0 .045em 0 #6b5fc4, 0 .09em .16em rgba(10, 8, 40, .55); }
 h1 span { font-size: .42em; color: var(--or); margin-left: .18em; vertical-align: .62em; text-shadow: 0 .06em 0 #a8611c; }
 .sous { font-size: clamp(16px, 2.6vmin, 22px); max-width: 30em; text-wrap: balance; } .petit { font-size: 14px; max-width: 34em; opacity: .86; min-height: 1.3em; }
+.nouveau { font-size: clamp(14px, 2.3vmin, 19px); max-width: 40em; line-height: 1.5; text-wrap: balance; } .nouveau b { font-weight: 900; background: #c8202a; color: #fff4dc; border-radius: 999px; padding: 2px 11px 3px; margin-right: 5px; }
 .boutons { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; } .boutons button { font-size: clamp(17px, 2.6vmin, 22px); }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 .sable { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 24px; background: rgba(30, 28, 70, .78); border-radius: 16px; padding: 7px 16px 7px 12px; }
