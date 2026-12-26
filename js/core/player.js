@@ -28,7 +28,7 @@ export class Player {
     this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.frozen = true; this.time = 0; this.corps = { ...CORPS }; this.mainR = MAIN_R; this.ech = 1; this.allure = null;
     // réglages de base (le mode chat peut les accélérer)
     this.maxJump = 6.5; this.jumpMul = 1.1; this.limit = 0.3; this.maxArm = 1.5; this.unstick = 1.0; this.gravity = 9.8;
-    this.water = 0; this.bounceSkip = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0;
+    this.water = 0; this.bounceSkip = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0; this.boost = 1; this.vole = 0; this.traverse = false; // pouvoirs des créateurs : vitesse, vol, passe-muraille
   }
 
   // taille du corps : 1 pour un singe, plus pour le monstre (en VR, tout le monde lui paraît alors plus petit) ; allure : vitesses du mode écran
@@ -75,7 +75,7 @@ export class Player {
   update(dt) {
     this.time += dt; this.sync();
     if (this.frozen) { for (const h of this.hands) { h.last.copy(h.target); h.touching = h.was = false; } this.lastRig.copy(this.rig.position); this.lastHead.copy(this.head); return; }
-    this.world.syncMovers();
+    this.world.syncMovers(); if (this.vole) return this._vole(dt);
     this._integrate(dt);
     if (!this.flat) this._locomote(dt); else this._flatHands(dt);
     this._resolve(false);
@@ -98,6 +98,13 @@ export class Player {
     if (this.grounded) { if (this.airTime > 0.25 && this.fallSpeed > 2) this.onLand?.(this.fallSpeed, this.groundSurf); this.airTime = 0; } else this.airTime += dt;
   }
 
+  // Un créateur qui vole : ni gravité, ni poussée des mains
+  _vole(dt) {
+    const n = Math.min(12, Math.max(1, Math.ceil(this.v.length() * dt / 0.08))); this.grounded = false; this.airTime = 0; this.water = 0; for (let i = 0; i < n; i++) { _m.copy(this.v).multiplyScalar(dt / n); this._shift(_m); if (!this.traverse) this._resolve(false); }
+    for (const h of this.hands) { h.vel.copy(h.target).sub(h.prevTarget).divideScalar(Math.max(dt, 1e-4)); this._elan(h); h.prevTarget.copy(h.target); h.last.copy(h.target); h.touching = h.was = h.col = false; h.grab = null; } this._history(dt); this.lastHead.copy(this.head); if (this.head.y < this.world.killY) this.onFall?.();
+  }
+  _elan(h) { const J = h.elan ??= Array.from({ length: 10 }, () => ({ v: new THREE.Vector3(), t: -9 })), e = J[h.ie = ((h.ie | 0) + 1) % J.length]; e.v.copy(h.vel); e.t = this.time; }
+
   // Sort le corps des murs, et fait réagir la vitesse
   _resolve(respond) {
     _a.copy(this.head); _b.copy(this.head); _b.y -= this.corps.longueur; _c.copy(_a);
@@ -107,7 +114,7 @@ export class Player {
       const s = SURFACES[c.surf], vn = this.v.dot(c.n);
       if (c.n.y > 0.5) { this.grounded = true; this.groundSurf = c.surf; this.groundMover = c.mover; }
       if (vn >= 0) continue;
-      const e = s.bounce && vn < -1.6 && !c.mover ? s.bounce : 0;
+      const e = s.bounce && vn < -1.6 && (!c.mover || c.mover.rebond) ? s.bounce : 0;
       this.v.addScaledVector(c.n, -vn * (1 + e));
       if (e > 0.5 && c.n.y > 0.5) this.onHit?.(null, c.surf, -vn, this.head);
       if (respond && !this.flat) { // frottement de Coulomb
@@ -148,7 +155,7 @@ export class Player {
     for (const h of this.hands) {
       h.col = false; h.first.set(0, 0, 0);
       h.vel.copy(h.target).sub(h.prevTarget).divideScalar(Math.max(dt, 1e-4)); // vitesse de la main dans le monde
-      { const J = h.elan ??= Array.from({ length: 10 }, () => ({ v: new THREE.Vector3(), t: -9 })), e = J[h.ie = ((h.ie | 0) + 1) % J.length]; e.v.copy(h.vel); e.t = this.time; }
+      this._elan(h);
       h.bras.copy(h.localPos).sub(h.prevLocal).divideScalar(Math.max(dt, 1e-4)).applyQuaternion(this.rig.quaternion); h.prevLocal.copy(h.localPos); h.colle = false;
       if (!h.tracked) { h.last.copy(h.target); continue; }
       if (this.bounceSkip > this.time) continue;
@@ -209,7 +216,7 @@ export class Player {
     if (L.col || R.col) {
       const slide = (L.col && L.slipping && !R.col) || (R.col && R.slipping && !L.col), sp = this.avg.length();
       if (!slide && sp > this.limit) {
-        let mul = this.jumpMul, max = this.maxJump; const s = SURFACES[(L.col ? L : R).surf]; if (s.bounce > 0.5) { mul *= 1.25; max *= 1.3; }
+        let mul = this.jumpMul * (1 + (this.boost - 1) * 0.45), max = this.maxJump * this.boost; const s = SURFACES[(L.col ? L : R).surf]; if (s.bounce > 0.5) { mul *= 1.25; max *= 1.3; }
         this.v.copy(this.avg).multiplyScalar(sp * mul > max ? max / sp : mul);
       }
     }

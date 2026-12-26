@@ -114,7 +114,7 @@ export function glow({ map = null, color = 0xffffff, transparent = true, opacity
 }
 
 // Le doudou-singe : pelage teinté, visage brodé, motifs achetables
-export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or'];
+export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal'];
 // greffe : morceaux de shader en plus (utilisé par le mode « Be The Monster »)
 export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = null } = {}) {
   const X = greffe || {};
@@ -150,6 +150,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         if(m==7){ float n = bruit(p.xy*15.+p.z*11.)*.65+bruit(p.zy*31.)*.35; return mix(vec3(.28,.6,.95), vec3(1.), smoothstep(.45,.58,n)); }
         if(m==8){ float n = bruit(p.xy*19.+p.z*13.+uTime*.12), r = bruit(p.yz*27.-uTime*.2); float c = smoothstep(.09,.0,abs(n-.5)*r*1.6); emi = c*mix(vec3(.55,.05,1.),vec3(1.,.1,.35),r)*1.5; return vec3(.018,.01,.03); }
         if(m==9){ return vec3(1.,.68,.18); }
+        if(m==10){ vec2 g = vec2(p.x + p.z*.8, p.y)*vec2(10.5, 8.); vec2 f = fract(vec2(g.x + g.y, g.x - g.y)) - .5; float l = .5 - max(abs(f.x), abs(f.y)), k = max(smoothstep(.05, .025, l), smoothstep(.15, .11, abs(f.x) + abs(f.y))); return mix(vec3(.018,.015,.024), vec3(1.,.58,.1), k); }
         return base; }
       void main(){
         vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = vR, emi = vec3(0.), e2; float ax = abs(p.x), skin = 0., d = 1., ang = 0.; float gl = 0.;
@@ -177,7 +178,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         float velours = 1.; ${X.main || ''}
         float ao = mix(.42,1.,vAo); float fr = pow(1.-max(dot(n,v),0.),2.2); vec3 li = lumiere(n)*ao;
         vec3 col = alb*li + fr*(.16+.3*alb)*uSky*uProbe*ao*(part>3?.2:1.)*velours + emi; if(gl>0.){ vec3 h = normalize(v+uSunDir); col += gl*pow(max(dot(n,h),0.),80.)*uProbe; } ${X.fin || ''}
-        if(uMotif > 8.5 && skin < .5 && part<4){ vec3 h = normalize(v+uSunDir); col += vec3(1.,.8,.35)*pow(max(dot(n,h),0.),14.)*.7*uProbe; }
+        if(uMotif > 8.5 && skin < .5 && part<4){ vec3 h = normalize(v+uSunDir); col += vec3(1.,.8,.35)*pow(max(dot(n,h),0.),14.)*.7*uProbe*(uMotif > 9.5 ? smoothstep(.12,.5,alb.r) : 1.); }
         col = mix(col, vec3(1.), uFlash); float alpha = 1.;
         ${GLSL.end} }`,
   });

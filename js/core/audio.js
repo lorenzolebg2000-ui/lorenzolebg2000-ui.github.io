@@ -12,7 +12,7 @@ export class Audio {
     this.sfx.connect(this.dry).connect(this.filter); this.sfx.connect(this.rev).connect(this.wetG).connect(this.filter); this.mus.connect(this.filter); this.voice.connect(this.master); this.filter.connect(this.master); this.master.connect(this.comp).connect(c.destination);
     this.reverb(1.2, 0); this.volumes(); this.load(); if (this.peur) this.horreur();
   }
-  volumes() { if (!this.ctx) return; const s = this.save.d; this.sfx.gain.value = s.volSon; this.mus.gain.value = s.volMus; this.voice.gain.value = 1.6; }
+  volumes() { if (!this.ctx) return; const s = this.save.d; this.sfx.gain.value = s.volSon; this.mus.gain.value = s.volMus; this.voice.gain.value = 1.6 * (s.volVoix ?? 1); }
   // réverbération : salle carrelée, couloir, forêt...
   reverb(dur, wet, damp = 0.5) {
     if (!this.ctx) { this.pendingRev = [dur, wet, damp]; return; }
@@ -33,6 +33,12 @@ export class Audio {
         const dec = Math.max(-0.1, Math.min(0.3, i / b.sampleRate - j.repere)); for (const [n, L] of Object.entries(j.sons)) this.sons[n] = { L, b, dec };
       } catch (e) { console.warn('sons indisponibles', e); delete this.lots[liste]; }
     })();
+  }
+  // une explosion, fabriquée par calcul : un claquement, un souffle qui s'étouffe, un coup grave, et des débris qui retombent
+  explosion() {
+    if (!this.ctx || this.sons.boum) return; const c = this.ctx, R = c.sampleRate, n = R * 2.4 | 0, b = c.createBuffer(1, n, R), d = b.getChannelData(0); let g = 0, r = 0, f = 0, k = 0, m = 0;
+    for (let i = 0; i < n; i++) { const t = i / R, w = Math.random() * 2 - 1; g += (w - g) * Math.min(1, (90 + 5200 * Math.exp(-t * 9)) * 6.28 / R); r += (w - r) * 0.011; f += (30 + 95 * Math.exp(-t * 11)) / R; if (t > 0.35 && Math.random() < 22 / R * Math.exp(-(t - 0.35) * 1.6)) k = 0.25 + Math.random() * 0.3; k *= 0.9975; const x = w * Math.exp(-t * 70) * 0.9 + g * 2.6 * Math.exp(-t * 4.2) + Math.sin(6.2832 * f) * 1.15 * Math.exp(-t * 4.6) + r * 5 * Math.exp(-t * 1.9) + w * k * 0.16; d[i] = Math.tanh(x * 1.5) * Math.min(1, (n - i) / (R * 0.4)); m = Math.max(m, Math.abs(d[i])); }
+    for (let i = 0; i < n; i++) d[i] *= 0.95 / m; this.sons.boum = { L: [[0, 2.38]], b, dec: 0.001 };
   }
   // les sons du mode « Be The Monster » ne se chargent que si l'on y joue
   horreur() { this.peur = true; if (!this.ctx) return null; this.clip('mus_traque'); return this.lot('sons2', 'bruitages2'); }

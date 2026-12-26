@@ -1,6 +1,7 @@
 // Informations : montre au poignet et messages flottants (casque), textes à l'écran sinon.
 import * as THREE from 'three';
 import { Dessin, police, rond, lignes, COUL, TITRE, TEXTE, FORT } from './ui3d.js';
+import { part } from './progres.js';
 const $ = (id) => document.getElementById(id), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _f = new THREE.Vector3();
 const insec = (t) => String(t).replace(/ ([!?:;»])/g, '\u00a0$1'); // le « ! » ne passe jamais seul à la ligne
 const HORREUR = '%px Creepster, Impact, sans-serif', DODO = ['Tu t’endors…', 'Chut, un rêve arrive…', 'Ferme les yeux…', 'Un mouton, deux moutons…'];
@@ -15,14 +16,15 @@ export class Hud {
     this.montre.retour = 0; game.save.onSable = (s, n) => { this.maj(); if (n > 0) this.gain(n); };
   }
   maj() {
-    const s = this.game.save.d.sable; if ($('sable')) $('sable').textContent = s; if ($('objectif')) { $('objectif').textContent = this.objectif; $('objectif').hidden = !this.objectif; }
+    const g = this.game, s = g.save.d.sable, n = g.save.rang, k = part(g.save.d.xp), M = g.net?.actif ? g.net.micOk ? ['micro ouvert', COUL.vert] : ['micro coupé', COUL.rouge] : null; if ($('sable')) $('sable').textContent = s; if ($('niv')) { $('niv').textContent = `Niv. ${n}`; $('nivb').style.setProperty('--p', k.toFixed(3)); } if ($('objectif')) { $('objectif').textContent = this.objectif; $('objectif').hidden = !this.objectif; }
     this.ecran.refait((c, w, h) => { c.fillStyle = COUL.nuit; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill(); if (this.montre.retour > 0) { c.fillStyle = COUL.rose; c.beginPath(); c.moveTo(w / 2, h / 2); c.arc(w / 2, h / 2, w / 2, -Math.PI / 2, -Math.PI / 2 + this.montre.retour * 6.283); c.fill(); }
-      c.fillStyle = COUL.or; c.font = police(FORT, 58); c.fillText(s, w / 2, h * 0.27); c.font = police(TEXTE, 22); c.fillText('sable', w / 2, h * 0.43); c.fillStyle = COUL.creme; let px = 27, L; do { c.font = police(TEXTE, px); L = lignes(c, this.objectif || 'Bonne nuit !', w * 0.76); px -= 1.5; } while (L.length > 3 && px > 13); L.slice(0, 4).forEach((l, i) => c.fillText(l, w / 2, h * 0.6 + i * px * 1.15)); });
+      c.lineWidth = 9; c.strokeStyle = 'rgba(255,244,220,.16)'; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 6, 0, 7); c.stroke(); c.strokeStyle = COUL.or; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 6, -Math.PI / 2, -Math.PI / 2 + k * 6.283); c.stroke(); // chemin vers le niveau suivant
+      c.fillStyle = COUL.lavande; c.font = police(FORT, 24); c.fillText(`Niv. ${n}`, w / 2, h * 0.15); c.fillStyle = COUL.or; c.font = police(FORT, s > 9999 ? 42 : 52); c.fillText(s, w / 2, h * 0.32); c.font = police(TEXTE, 20); c.fillText('sable', w / 2, h * 0.45); if (M) { c.fillStyle = M[1]; c.font = police(FORT, 20); c.fillText(M[0], w / 2, h * 0.87); } c.fillStyle = COUL.creme; const max = M ? 2 : 3; let px = 27, L; do { c.font = police(TEXTE, px); L = lignes(c, this.objectif || 'Bonne nuit !', w * 0.76); px -= 1.5; } while (L.length > max && px > 13); L.slice(0, max).forEach((l, i) => c.fillText(l, w / 2, h * 0.59 + i * px * 1.15)); });
   }
   but(t) { t = insec(t); if (t === this.objectif) return; this.objectif = t; this.maj(); }
   gain(n) { const e = $('plus'); if (!this.vr && e) { e.textContent = '+' + n; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); } }
   // petit texte qui s'efface tout seul
-  dit(t, { dur = 3.2, couleur = COUL.creme, titre = false } = {}) { this.file.push({ t: insec(t), dur, couleur, titre }); if (this.file.length > 3) this.file.shift(); if (!this.cur) this.suivant(); }
+  dit(t, { dur = 3.2, couleur = COUL.creme, titre = false } = {}) { if (!t) return; this.file.push({ t: insec(t), dur, couleur, titre }); if (this.file.length > 3) this.file.shift(); if (!this.cur) this.suivant(); }
   // pendant qu'un rêve se charge
   charge(on) { clearTimeout(this.tc); if (on) this.tc = setTimeout(() => { if (this.cur) return; this.dit(DODO[Math.random() * DODO.length | 0], { dur: 99 }); this.att = true; }, 500); else if (this.att) { this.att = false; this.vide(); } }
   vide() { this.file.length = 0; this.cur = null; this.msg.visible = false; const e = $('message'); if (e) e.classList.remove('vu'); }

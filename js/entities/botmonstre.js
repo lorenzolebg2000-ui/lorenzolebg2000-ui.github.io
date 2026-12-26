@@ -8,7 +8,7 @@ export const ID_BETE = 110;
 const VITE = 1.08;
 export class BotMonstre extends Bot {
   constructor(level) {
-    super(level, 0, { nom: 'Le Monstre', vit: VITE, look: {} }); this.id = ID_BETE; this.i = 9; this.g = level.grapheB; this.e = ECHELLE; this.yeux = 0.86; this.costume(new Bete(level.game)); this.sansNom = true;
+    super(level, 0, { nom: 'Le Monstre', vit: VITE, look: {} }); this.id = ID_BETE; this.i = 9; this.g = level.grapheB; this.e = ECHELLE; this.yeux = 0.86; this.costume(new Bete(level.game, { peau: ['bete', 'bete', 'yeti', 'toxique'][(level.graine || 0) % 4] })); this.sansNom = true;
     this.mem = new Map(); this.tv = 0; this.piste = null; this.renifle = 9 + al() * 5; this.calme = 0; this.bloque = 0; this.alerte = 0; this.souffle = 1; this.las = 0; this.proie = null; this.bondT = -9; this.rate = false;
   }
   // --- ce qu'elle perçoit ---

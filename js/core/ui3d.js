@@ -37,7 +37,7 @@ function boite(w, h, d, r) { // pavé aux bords ronds, face avant vers +z
 // Bouton que l'on enfonce. L'objet est orienté : face vers +z.
 export class Bouton extends THREE.Group {
   constructor(game, { w = 0.3, h = 0.12, d = 0.05, texte = '', couleur = COUL.or, encre = COUL.nuit, font = FORT, size = 0.52, presse = null, son = 'clic', delai = 0.3, aide = '', portee = 3.2 } = {}) {
-    super(); this.game = game; this.w = w; this.h = h; this.d = d; this.presse = presse; this.son = son; this.delai = delai; this.aide = aide; this.portee = portee; this.enfonce = 0; this.actif = true; this.dernier = -9; this.couleur = couleur; this.encre = encre;
+    super(); this.game = game; this.w = w; this.h = h; this.d = d; this.presse = presse; this.son = son; this.delai = delai; this.aide = aide; this.portee = portee; this.face = true; this.enfonce = 0; this.actif = true; this.dernier = -9; this.couleur = couleur; this.encre = encre;
     this.mat = dyn({ color: couleur, rim: 0.15 }); this.corps = new THREE.Mesh(boite(w, h, d, Math.min(w, h) * 0.3), this.mat); this.add(this.corps);
     this.etiq = panneau(texte, { w: w * 0.96, h: h * 0.9, px: Math.min(512, Math.round(180 * w / h)), bg: null, fg: encre, font, size }); this.etiq.position.z = 0.003; this.corps.add(this.etiq); this.txt = texte;
     this.demi = new THREE.Vector3(w / 2, h / 2, 0.055); game.interact.add(this);
@@ -50,7 +50,7 @@ const _w = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3
 
 // Tout ce qui réagit à la main. Un élément : Object3D avec demi (demi-tailles), appuie(main), portee, aide.
 export class Interact {
-  constructor(game) { this.game = game; this.items = []; }
+  constructor(game) { this.game = game; this.items = []; this.choix = [null, null]; this.ecart = [0, 0]; this.quand = [-9, -9]; }
   add(o) { this.items.push(o); return o; }
   // zone invisible autour d'un objet
   zone(object, demi, appuie, { aide = '', portee = 3.2, tenir = null, delai = 0.35 } = {}) { const g = this.game; let dernier = -9; const o = object; o.demi = demi; o.aide = aide; o.portee = portee; o.actif = true; o.tenir = tenir; o.appuie = (m) => { if (!o.actif || g.time - dernier < delai) return false; dernier = g.time; return appuie(m) !== false; }; return this.add(o); }
@@ -58,18 +58,21 @@ export class Interact {
   clear() { this.items.length = 0; this.vise = null; }
   vivant(o) { if (o.actif === false) return false; for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
   update(dt) {
-    const P = this.game.player;
+    const P = this.game.player, t = this.game.time, C = this.choix; C[0] = C[1] = null;
     for (const o of this.items) {
-      o.update?.(dt); o.dans ??= [false, false]; if (P.flat) continue; if (!this.vivant(o)) { o.dans[0] = o.dans[1] = false; continue; }
+      o.update?.(dt); o.dans ??= [false, false]; if (P.flat) continue; if (!this.vivant(o)) { o.dans[0] = o.dans[1] = false; o.avant = null; continue; }
       o.getWorldPosition(_w);
-      for (const h of P.hands) { let in_ = false; if (h.tracked && _w.distanceToSquared(h.last) < 9) { _p.copy(h.last).applyMatrix4(_m.copy(o.matrixWorld).invert()); const s = o.demi, r = o.marge ?? 0.05; in_ = Math.abs(_p.x) < s.x + r && Math.abs(_p.y) < s.y + r && Math.abs(_p.z) < s.z + 0.05; if (in_ && !o.dans[h.i]) o.appuie(h.i); if (in_ && o.tenir && h.grip > 0.5) o.tenir(h, dt); } o.dans[h.i] = in_; }
+      for (const h of P.hands) { let in_ = false, z = 9; if (h.tracked && _w.distanceToSquared(h.last) < 9) { _p.copy(h.last).applyMatrix4(_m.copy(o.matrixWorld).invert()); const s = o.demi, r = o.marge ?? 0.05; z = _p.z; in_ = Math.abs(_p.x) < s.x + r && Math.abs(_p.y) < s.y + r && Math.abs(_p.z) < s.z + 0.05; if (in_ && !o.dans[h.i]) { if (!o.face) o.appuie(h.i); else if ((o.avant?.[h.i] ?? 9) > s.z * 0.6 && t - this.quand[h.i] > 0.35) { const e = Math.max(Math.abs(_p.x) - s.x, Math.abs(_p.y) - s.y); if (!C[h.i] || e < this.ecart[h.i]) { C[h.i] = o; this.ecart[h.i] = e; } } } if (in_ && o.tenir && h.grip > 0.5) o.tenir(h, dt); } o.dans[h.i] = in_; if (o.face) (o.avant ??= [9, 9])[h.i] = z; }
     }
+    // un vrai bouton s'enfonce par devant, un seul à la fois : la main qui glisse sur le panneau n'appuie pas sur le voisin
+    for (let i = 0; i < 2; i++) if (C[i]) { this.quand[i] = t; C[i].appuie(i); }
   }
   // mode écran : élément visé par le regard
   pick(orig, dir) {
-    let best = null, bd = Infinity;
-    for (const o of this.items) { if (!this.vivant(o)) continue; o.getWorldPosition(_w); if (_w.distanceTo(orig) > o.portee + 1.5) continue; _m.copy(o.matrixWorld).invert(); _r.origin.copy(orig).applyMatrix4(_m); _d.copy(orig).add(dir).applyMatrix4(_m); _r.direction.copy(_d.sub(_r.origin)); const L = _r.direction.length(); _r.direction.divideScalar(L); if (o.touche) { _b.max.set(o.demi.x, 0.008, o.demi.z); _b.min.set(-o.demi.x, -0.045, -o.demi.z); } else { _b.min.copy(o.demi).multiplyScalar(-1.12); _b.max.copy(o.demi).multiplyScalar(1.12); _b.min.z -= 0.03; _b.max.z += 0.05; }
-      const h = _r.intersectBox(_b, _v); if (!h) continue; const d = h.distanceTo(_r.origin) / L; if (d < o.portee && d < bd) { bd = d; best = o; } }
+    let best = null, bd = Infinity; const L = (this.la ??= []); L.length = 0; for (const o of this.items) { if (!this.vivant(o)) continue; o.getWorldPosition(_w); if (_w.distanceTo(orig) <= o.portee + 1.5) L.push(o); }
+    // d'abord les boutons tels qu'on les voit ; si on n'en vise aucun, avec un peu de marge autour
+    for (let tour = 0; tour < 2 && !best; tour++) for (const o of L) { _m.copy(o.matrixWorld).invert(); _r.origin.copy(orig).applyMatrix4(_m); _d.copy(orig).add(dir).applyMatrix4(_m); _r.direction.copy(_d.sub(_r.origin)); const l = _r.direction.length(); _r.direction.divideScalar(l); if (o.touche) { _b.max.set(o.demi.x, 0.008, o.demi.z); _b.min.set(-o.demi.x, -0.045, -o.demi.z); } else if (o.face && !tour) { _b.min.set(-o.demi.x, -o.demi.y, -o.d); _b.max.set(o.demi.x, o.demi.y, 0.012); } else { _b.min.copy(o.demi).multiplyScalar(-1.12); _b.max.copy(o.demi).multiplyScalar(1.12); _b.min.z -= 0.03; _b.max.z += 0.05; }
+      const h = _r.intersectBox(_b, _v); if (!h) continue; const d = h.distanceTo(_r.origin) / l; if (d < o.portee && d < bd) { bd = d; best = o; } }
     if (best) { const w = this.game.world; if (w.ray(orig, dir, Math.max(0.01, bd - 0.12), this._h ??= { point: new THREE.Vector3(), normal: new THREE.Vector3() }) !== Infinity) best = null; }
     if (this.vise !== best) { if (this.vise) this.vise.survol = false; if (best) best.survol = true; this.vise = best; } this.dist = bd; return best;
   }

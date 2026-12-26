@@ -17,7 +17,7 @@ async function gltfTexte(nom) {
   return GL.parseAsync(out, '');
 }
 export const glb = (nom) => (glbCache[nom] ??= EN_TEXTE ? gltfTexte(nom) : GL.loadAsync('assets/' + nom));
-export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg' };
+export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', velours_rouge: 'laine_rose.jpg', capiton: 'capiton.jpg', sable: 'sable.jpg', sable_mouille: 'sable.jpg', danger: 'danger.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg' };
 
 export class Level {
   constructor(game, id) { this.game = game; this.id = id; this.root = new THREE.Group(); this.mark = {}; this.mats = {}; this.jetables = []; this.actifs = []; this.suivis = []; this.reglages = { echelle: 3, teintes: {}, chunk: null }; }
@@ -53,7 +53,7 @@ export class Level {
   joueurs() { return this.game.net.cibles(); }
   // le rêve est gagné : récompense, record, retour dans la chambre
   echappe(texte, gain, rapide = 240) {
-    if (this.fini) return; this.fini = true; const g = this.game, s = g.save.d, t = this.chrono || 0, avant = s.record[this.id], rec = !avant || t < avant, bonus = Math.max(0, Math.round((rapide - t) / 4)); if (rec) s.record[this.id] = Math.round(t * 10) / 10; s.gagne[this.id] = (s.gagne[this.id] || 0) + 1; g.save.gain(gain + bonus);
+    if (this.fini) return; this.fini = true; const g = this.game, s = g.save.d, t = this.chrono || 0, avant = s.record[this.id], rec = !avant || t < avant, bonus = Math.max(0, Math.round((rapide - t) / 4)); if (rec) s.record[this.id] = Math.round(t * 10) / 10; s.gagne[this.id] = (s.gagne[this.id] || 0) + 1; g.save.gain(gain + bonus); g.save.point(60);
     const m = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; g.va('chambre', { couleur: 0xfff3d0, gagne: `${texte}\nTemps : ${m}${rec && avant ? ' (nouveau record !)' : ''}\nTu gagnes ${gain + bonus + g.butin} grains de sable` });
   }
   update(dt) { for (const a of this.actifs) a.update(dt); }

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { habille, PAR_ID } from './cosmetiques.js';
 import { MOTIFS } from './materials.js';
-import { Dessin, police, rond, COUL, FORT } from './ui3d.js';
+import { COUL } from './ui3d.js';
+import { Etiquette } from './etiquette.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const r = (x, k = 100) => Math.round(x * k) / k;
 // tout ce qui vient d'un autre ordinateur est vérifié avant d'être utilisé
@@ -14,21 +15,22 @@ export function encode(head, quat, hands) { const a = [r(head.x), r(head.y), r(h
 export function poseSure(a) { if (!Array.isArray(a) || a.length !== 23) return false; for (let i = 0; i < 23; i++) if (typeof a[i] !== 'number' || !Number.isFinite(a[i]) || Math.abs(a[i]) > (i < 3 ? 400 : 3)) return false; return true; }
 
 export class Singe {
-  constructor(game, { nom = 'Doudou', look = {}, couleur = COUL.creme, etiquette = true } = {}) {
+  constructor(game, { nom = 'Doudou', look = {}, couleur = COUL.creme, etiquette = true, rang = 0, og = false, createur = false } = {}) {
     this.game = game; const av = this.av = new Avatar({}); game.scene.add(av.root); game.sonde(av); this.ombre = game.fx.ombre(0.3); this.nom = nom; this.look = look; habille(av, look); av.head.set(0, -50, 0);
-    if (etiquette) { this.etiq = new Dessin({ w: 0.92, h: 0.17, px: 368 }); game.scene.add(this.etiq); this.nomme(nom, couleur); } this.sonDt = 0;
+    if (etiquette) { this.etiq = new Etiquette(); game.scene.add(this.etiq); this.decrit({ nom, couleur, rang, og, createur }); } this.sonDt = 0;
     this.reflet = game.level?.miroir || null; this.reflet?.reflete(av);
   }
-  nomme(nom, couleur = COUL.creme) { if (this.nom === nom && this.coul === couleur) return; this.nom = nom; this.coul = couleur; this.etiq?.refait((c, W, H) => { let s = 42; do { c.font = police(FORT, s); s -= 2; } while (c.measureText(nom).width > W * 0.86); const w = c.measureText(nom).width + 40; c.fillStyle = 'rgba(28,26,64,.62)'; rond(c, (W - w) / 2, 6, w, H - 12, 26); c.fill(); c.fillStyle = couleur; c.fillText(nom, W / 2, H / 2 + 2); }); }
+  // ce que montre l'étiquette : { nom, couleur, rang, og, createur }
+  decrit(i) { this.nom = i.nom; this.coul = i.couleur; this.etiq?.regle(i); }
   habille(look) { this.look = look; habille(this.doudou || this.av, look); }
   // change de corps (la bête du mode « Be The Monster ») ; costume(null) rend le doudou
   costume(bete) { const d = this.av; if (this.bete) { this.bete.dispose(); this.bete = null; this.av = this.doudou; } if (bete) { this.doudou = this.av; this.bete = bete; this.av = bete.av; } const a = this.av; if (a !== d) { a.head.copy(d.head); a.quat.copy(d.quat); for (const i of [0, 1]) { a.hands[i].p.copy(d.hands[i].p); a.hands[i].q.copy(d.hands[i].q); } a.root.visible = d.root.visible; d.root.visible = false; } a.first = true; this.ombre.r = 0.3 * a.scale; }
   // après avoir bougé la tête et les mains de l'avatar
   suite(dt) {
-    this.surcharge?.(dt); const av = this.av, P = this.game.player; (this.bete || av).update(dt); this.game.fx.poseOmbre(this.ombre, av.head, 0.6 * av.scale); if (!av.root.visible) this.ombre.visible = false; const e = this.etiq; if (e) { e.position.copy(av.head); e.position.y += av.porte?.tete ? 0.62 : 0.42; const d = e.position.distanceTo(P.head); e.visible = av.root.visible && !this.sansNom && d < 13 && d > 0.7; if (e.visible) { e.lookAt(P.head); e.scale.setScalar(Math.min(1.7, Math.max(0.62, d * 0.2))); } }
+    this.surcharge?.(dt); const av = this.av, P = this.game.player; (this.bete || av).update(dt); this.game.fx.poseOmbre(this.ombre, av.head, 0.6 * av.scale); if (!av.root.visible) this.ombre.visible = false; const e = this.etiq; if (e) { e.position.copy(av.head); e.position.y += (av.porte?.tete ? 0.62 : this.bete ? 0.6 : 0.42) * av.scale; const d = e.position.distanceTo(P.head); e.visible = av.root.visible && !this.sansNom && d < 24 && d > 0.7; if (e.visible) { e.lookAt(P.head); e.scale.setScalar(Math.min(2.6, Math.max(0.62, d * 0.2))); e.voix(this.mic ? this.sourd ? 2 : 1 : 0, av.mouth); } }
   }
   montre(on) { on &&= !this.cache; this.av.root.visible = on; if (this.etiq) this.etiq.visible = on && !this.sansNom; if (!on) this.ombre.visible = false; }
-  dispose() { this.parti = true; this.reflet?.oublie(this.av); if (this.bete) { this.bete.dispose(); this.bete = null; this.av = this.doudou; } this.game.oteSonde(this.av); this.av.dispose(); this.ombre.removeFromParent(); if (this.etiq) { this.etiq.removeFromParent(); this.etiq.dispose(); } }
+  dispose() { this.parti = true; this.reflet?.oublie(this.av); if (this.bete) { this.bete.dispose(); this.bete = null; this.av = this.doudou; } this.game.oteSonde(this.av); this.av.dispose(); this.ombre.removeFromParent(); if (this.etiq) { this.etiq.dispose(); } }
 }
 const RETARD = 130; // on regarde les autres avec un tout petit retard : leurs gestes restent fluides
 export class Distant extends Singe {

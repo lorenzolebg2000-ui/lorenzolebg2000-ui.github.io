@@ -8,14 +8,15 @@ import { Boutique } from '../entities/boutique.js';
 import { Miroir } from '../entities/miroir.js';
 import { Tele } from '../entities/tele.js';
 import { Portes } from '../entities/portes.js';
+import { Exclusif } from '../entities/exclusif.js';
 import { Lancables } from '../entities/lancables.js';
 import { glow } from '../core/materials.js';
 import { policesHorreur } from '../entities/ecrits.js';
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 export default class Chambre extends Level {
   async load() {
-    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffb35c } }), objets(), policesHorreur()]); this.ambiance({ brumeA: 0x5a4a9c, brumeB: 0x232258, dens: 0.0045, max: 0.6, ciel: 0xaeb4ec, sol: 0x8d6a5c, soleil: 0xffdcae, dir: [0.5, 0.75, 0.35], expo: 1.12, sat: 1.06 });
-    this.root.add(ciel({ haut: 0x12133c, milieu: 0x3d3a8c, bas: 0x9a6cc4, etoiles: 1, nuages: 0.55, tn: 0x8f86d8 })); this.lune(); this.miroir = new Miroir(this, this.at('miroir')); this.boutique = this.actif(new Boutique(this)); await this.boutique.prepare(); this.tele = this.actif(new Tele(this)); this.portes = this.actif(new Portes(this)); this.dessins(); this.cadeau(); this.bananes();
+    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffb35c }, teintes: { velours_rouge: 0xce5259 } }), objets(), policesHorreur()]); this.ambiance({ brumeA: 0x5a4a9c, brumeB: 0x232258, dens: 0.0045, max: 0.6, ciel: 0xaeb4ec, sol: 0x8d6a5c, soleil: 0xffdcae, dir: [0.5, 0.75, 0.35], expo: 1.12, sat: 1.06 });
+    this.root.add(ciel({ haut: 0x12133c, milieu: 0x3d3a8c, bas: 0x9a6cc4, etoiles: 1, nuages: 0.55, tn: 0x8f86d8 })); this.lune(); this.miroir = new Miroir(this, this.at('miroir')); this.boutique = this.actif(new Boutique(this)); await this.boutique.prepare(); this.tele = this.actif(new Tele(this)); this.portes = this.actif(new Portes(this)); this.exclu = this.actif(new Exclusif(this)); this.dessins(); this.cadeau(); this.bananes();
     this.lancables = this.actif(new Lancables(this)); for (const p of [[-8.7, 3.0, -4.0], [-5.3, 1.6, 3.2], [-4.2, 0.9, 2.2], [0.9, 0.3, 2.2], [-1.2, 0.3, -0.6], [2.4, 0.3, 0.2]]) this.lancables.ajoute(new THREE.Vector3(...p));
     this.miroir.reflete(this.game.me); if (this.mark.depart) this.mark.depart.yaw = -2.02;
   }
@@ -43,8 +44,10 @@ export default class Chambre extends Level {
   entre(premier) {
     const g = this.game, o = this.opt || {}; g.audio.playMusic(Math.random() < 0.6 ? 'chambre' : 'chambre2'); g.audio.playAmb('chambre', 0.8); if (o.reveil) { g.audio.play('reveil'); o.reveil.split('\n').forEach((t, i) => g.hud.dit(t, { dur: 3.4 })); } if (o.gagne) { g.audio.play('gagne'); o.gagne.split('\n').forEach((t) => g.hud.dit(t, { dur: 3.6 })); setTimeout(() => { if (g.level === this) g.fx.confettis(_v.copy(g.player.head).addScaledVector(_d.set(0, 0, -1).applyQuaternion(g.player.headWorldQuat), 1.3)); }, 900); } this.opt = {}; if (!g.save.d.tuto) this.tuto = { n: -1, d: 0, t: 0, y: 0 }; else if (premier) { g.hud.dit(`Bonne nuit, ${g.save.d.nom} !`); this.nouveau(); }
   }
-  // tant qu'on n'a pas essayé le mode du monstre, on dit où il est
-  nouveau() { const g = this.game; if (!g.save.d.avertiMonstre) g.hud.dit('Nouveau : Be The Monster ! C’est la porte rouge, au fond de la chambre.', { dur: 4.5 }); }
+  // tant qu'on n'a pas essayé les nouveautés, on dit où elles sont
+  nouveau() { const g = this.game, d = g.save.d; if (!d.avertiMonstre) g.hud.dit('Nouveau : Be The Monster ! C’est la porte rouge, au fond de la chambre.', { dur: 4.2 }); if (!d.vuSable) g.hud.dit('Nouveau : le Bac à sable (porte jaune et noire) et la salle Exclusif, à côté du fauteuil !', { dur: 4.6 }); }
+  // un article spécial vient d'être débloqué : la boutique et la salle Exclusif le montrent tout de suite
+  debloque() { this.boutique.affiche(this.boutique.rayon, this.boutique.page); if (this.exclu.bete) this.exclu.maj(); }
   // premiers pas : trois gestes à essayer
   apprend(dt) {
     const T = this.tuto, g = this.game, P = g.player, vr = g.vr, tac = g.tactile, S = [[vr ? 'Pousse le sol avec tes mains, comme un gorille, pour avancer' : tac ? 'Glisse ton pouce à gauche pour avancer, à droite pour regarder' : 'Avance avec Z Q S D et regarde avec la souris'], [vr ? 'Pousse fort avec les deux mains pour sauter' : tac ? 'Appuie sur Saut' : 'Saute avec la barre d’espace'], [vr ? 'Grimpe : pose une main sur un meuble, tire vers le bas, puis l’autre main' : 'Avance contre un meuble pour grimper'], ['Va voir la boutique, sous le bureau, puis choisis une porte de rêve']];
@@ -58,6 +61,6 @@ export default class Chambre extends Level {
   vie(dt) { const g = this.game, l = this.lun; l.position.y = this.at('lune').p.y + Math.sin(g.time * 0.5) * 0.5; this.zz -= dt; if (this.zz < 0) { this.zz = 3.2; g.fx.spawn(_v.copy(l.position).add(_d.set(1.5, 0.5, 5)), _d.set(0.5, 1, 0.2), { sorte: 2, vie: 3, taille: 1.1, couleur: 0xfff0c8 }); } if (Math.random() < dt * 1.5) g.fx.spawn(_v.set((Math.random() - 0.5) * 16, 0.8 + Math.random() * 4, (Math.random() - 0.5) * 13), _d.set((Math.random() - 0.5) * 0.1, 0.05, (Math.random() - 0.5) * 0.1), { sorte: 0, vie: 6, taille: 0.012, couleur: 0xffe6b8 }); }
   // caméra de l'écran titre
   vitrine(cam, t, dt) { super.update(dt); this.vie(dt); const a = Math.sin(t * 0.07) * 0.5; cam.position.set(6.2 + Math.sin(t * 0.05) * 0.8, 2.1 + Math.sin(t * 0.11) * 0.25, 5.6).sub(this.game.rig.position); _v.set(-5.5 + a * 3, 3.0, -7); cam.lookAt(_v); this.miroir.update(dt, _v.copy(cam.position).add(this.game.rig.position), cam.quaternion); }
-  lookChange() { this.boutique?.maj(); }
+  lookChange() { this.boutique?.maj(); if (this.exclu?.bete) this.exclu.maj(); }
   dispose() { this.miroir.dispose(); this.game.me.root.removeFromParent(); super.dispose(); this.game.scene.add(this.game.me.root); }
 }

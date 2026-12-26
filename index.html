@@ -16,16 +16,19 @@
 <main id="accueil">
   <h1>Songe<span>VR</span></h1>
   <p class="sous">Un doudou, une chambre géante et des rêves dont il faut s'échapper.</p>
-  <p class="nouveau"><b>Nouveau</b> Be The Monster : la porte rouge, au fond de la chambre</p>
+  <p class="nouveau"><b>Nouveau</b> Le Bac à sable, la salle Exclusif, les niveaux et le chat vocal</p>
   <div class="boutons">
     <button id="vr" hidden disabled>Chargement…</button>
     <button id="ecran" disabled>Chargement…</button>
+    <button id="micro" class="doux" type="button">Activer mon micro</button>
   </div>
   <p id="infovr" class="petit"></p>
 </main>
 
 <div id="hud" hidden>
   <div class="sable" title="Ton sable"><i></i><b id="sable">0</b><em id="plus"></em></div>
+  <div class="niv" title="Ton niveau"><b id="niv">Niv. 1</b><span><i id="nivb"></i></span></div>
+  <button id="mic" type="button" title="Touche V" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="non" d="M3 4.4 4.4 3 21 19.6 19.6 21z"/></svg><span id="mic-t">Micro coupé</span><kbd>V</kbd></button>
   <div id="objectif" hidden></div>
   <div id="viseur"></div>
   <div id="aide"></div>
@@ -36,6 +39,26 @@
   <div id="manche"><div id="bille"></div></div>
   <button id="b-lance" aria-label="Lancer">Lancer</button><button id="b-main" aria-label="Main">Main</button><button id="b-saut" aria-label="Sauter">Saut</button>
   <button id="b-pause" aria-label="Pause">II</button>
+  <button id="b-mic" hidden>Micro coupé</button><button id="b-admin" hidden>Admin</button>
+</div>
+
+<div id="saisie" hidden>
+  <form class="carte" id="saisie-f" autocomplete="off">
+    <h2 id="saisie-h"></h2>
+    <input id="saisie-t" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-labelledby="saisie-h">
+    <p id="saisie-a" class="petit"></p>
+    <button type="submit">OK</button>
+    <button type="button" class="doux" id="saisie-non">Annuler</button>
+  </form>
+</div>
+
+<div id="achat" hidden>
+  <div class="carte" role="dialog" aria-labelledby="achat-h">
+    <h2 id="achat-h"></h2>
+    <p id="achat-p"></p>
+    <a id="achat-l" class="lien" target="_blank" rel="noopener noreferrer">Ouvrir la page de paiement</a>
+    <button type="button" class="doux" id="achat-non">Pas maintenant</button>
+  </div>
 </div>
 
 <div id="pause" hidden>

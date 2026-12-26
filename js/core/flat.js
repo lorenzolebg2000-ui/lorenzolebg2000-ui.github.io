@@ -2,16 +2,16 @@
 import * as THREE from 'three';
 import { SURFACES, newHit } from './world.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0), _f = V(), _r = V(), _a = V(), _b = V(), _w = V(), _h = newHit(), _h2 = newHit(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const CODES = { KeyW: 'av', ArrowUp: 'av', KeyS: 'ar', ArrowDown: 'ar', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd', Space: 'saut', KeyE: 'main', ShiftLeft: 'vite', KeyF: 'lance' };
+const CODES = { KeyW: 'av', ArrowUp: 'av', KeyS: 'ar', ArrowDown: 'ar', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd', Space: 'saut', KeyE: 'main', ShiftLeft: 'vite', KeyF: 'lance', KeyV: 'micro', KeyP: 'admin' };
 
 export class Flat {
   constructor(game) {
     this.game = game; this.yaw = 0; this.pitch = 0; this.k = {}; this.joy = { x: 0, y: 0 }; this.on = false; this.tactile = false; this.reach = 0; this.reachP = V(); this.held = false; this.climb = 0; this.climbT = 0; this.coyote = 0; this.saut = 0;
-    this.m = [0, 1].map((i) => ({ i, p: V(), q: new THREE.Quaternion(), plant: V(), from: V(), t: 1, swing: false, n: V(0, 1, 0), phase: i * 0.5 })); this.wall = V(); this.bob = 0; this.wish = V();
+    this.m = [0, 1].map((i) => ({ i, p: V(), q: new THREE.Quaternion(), plant: V(), from: V(), t: 1, swing: false, n: V(0, 1, 0), phase: i * 0.5 })); this.wall = V(); this.doigt = V(); this.bob = 0; this.wish = V();
     const el = game.renderer.domElement; this.el = el;
     addEventListener('keydown', (e) => { if (!this.on) return; const c = CODES[e.code]; if (c) { if (!this.k[c]) this.appui(c); this.k[c] = true; e.preventDefault(); } if (e.code === 'Escape') this.game.pause?.(true); });
     addEventListener('keyup', (e) => { const c = CODES[e.code]; if (c) { this.k[c] = false; if (c === 'main') this.relache(); } }); addEventListener('blur', () => { this.k = {}; this.relache(); });
-    el.addEventListener('mousedown', (e) => { if (!this.on || this.tactile) return; if (document.pointerLockElement !== el && !this.sansVerrou) { this.verrou(); return; } if (e.button === 0) this.clic(); if (e.button === 2) this.lance(); }); addEventListener('mouseup', () => { if (!this.tactile) this.relache(); }); el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('mousedown', (e) => { if (!this.on || this.tactile) return; if (document.pointerLockElement !== el && !this.sansVerrou) { this.verrou(); return; } if (e.button === 0) this.clic(this.sansVerrou ? this.rayon(e.clientX, e.clientY) : null); if (e.button === 2) this.lance(); }); addEventListener('mouseup', () => { if (!this.tactile) this.relache(); }); el.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('mousemove', (e) => { if (!this.on || this.tactile) return; if (document.pointerLockElement === el || (this.sansVerrou && e.buttons & 3)) { const s = 0.0023 * this.game.save.d.sens; this.regarde(-Math.max(-200, Math.min(200, e.movementX)) * s, -Math.max(-200, Math.min(200, e.movementY)) * s); } });
     document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (this.on && !this.tactile && !l && this.lie) this.game.pause?.(true); this.lie = l; });
     this.doigts();
@@ -22,11 +22,14 @@ export class Flat {
   pose() { const P = this.game.player; P.headLocal.set(0, 0, 0); P.headQuat.setFromEuler(_e.set(this.pitch, this.yaw, 0)); }
   start(tactile) { this.on = true; this.tactile = tactile; const P = this.game.player; P.flat = true; for (const h of P.hands) h.tracked = true; }
   stop() { this.on = false; this.game.player.flat = false; if (document.pointerLockElement) document.exitPointerLock(); }
-  appui(c) { if (c === 'saut') this.saut = 0.14; if (c === 'main') this.clic(); if (c === 'lance') this.lance(); }
-  // clic : tend la main vers ce que l'on vise
-  clic() {
-    const g = this.game, P = g.player; _f.set(0, 0, -1).applyQuaternion(P.headQuat); const o = g.interact.pick(P.head, _f), max = 1.15 * P.ech; let d = max; const hit = g.world.ray(P.head, _f, max, _h); if (hit < max) d = hit - 0.05; if (o) d = Math.min(g.interact.dist, max);
-    this.reachP.copy(_f).multiplyScalar(Math.max(0.35, d)); this.reach = 0.3; this.held = true; P.hands[1].grip = P.hands[1].trigger = 1; this.cible = o; if (o) o.appuie(1); else g.main?.(1, P.head, _f); g.audio.play('lance', { vol: 0.18, rate: 1.3 });
+  appui(c) { const g = this.game; if (c === 'saut') { this.saut = 0.14; const t = performance.now(); if (t - (this.tSaut || 0) < 280 && g.createur.actif) { g.magie.vole(!g.player.vole); this.saut = 0; this.tSaut = 0; } else this.tSaut = t; } if (c === 'main') this.clic(); if (c === 'lance') this.lance(); if (c === 'micro') g.net.bascule(); if (c === 'admin') g.magie.bascule(); }
+  // la direction de ce que l'on voit à cet endroit de l'écran
+  rayon(x, y) { const c = this.game.camera; return this.doigt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(c).sub(_w.setFromMatrixPosition(c.matrixWorld)).normalize(); }
+  // clic : tend la main vers ce que l'on vise, ou vers ce que l'on touche du doigt (d)
+  clic(d_ = null, seul = false) {
+    const g = this.game, P = g.player; let o = null, fait = false; if (d_) { o = g.interact.pick(P.head, d_); if (!o && seul) return; if (!o && !g.tenus[1]) fait = !!g.main(1, P.head, d_); }
+    if (o || fait) _f.copy(d_); else { _f.set(0, 0, -1).applyQuaternion(P.headQuat); o = g.interact.pick(P.head, _f); } const max = 1.15 * P.ech; let d = max; const hit = g.world.ray(P.head, _f, max, _h); if (hit < max) d = hit - 0.05; if (o) d = Math.min(g.interact.dist, max);
+    this.reachP.copy(_f).multiplyScalar(Math.max(0.35, d)); this.reach = 0.3; this.held = true; P.hands[1].grip = P.hands[1].trigger = 1; this.cible = o; if (o) o.appuie(1); else if (!fait) g.main(1, P.head, _f); g.audio.play('lance', { vol: 0.18, rate: 1.3 });
   }
   relache() { this.held = false; this.cible = null; const h = this.game.player.hands[1]; h.grip = h.trigger = 0; }
   lance() { if (this.game.level?.pouvoir?.()) return; this.game.lanceObjet?.(1); this.reach = 0.25; this.reachP.set(0, 0, -0.9).applyQuaternion(this.game.player.headQuat); }
@@ -34,7 +37,8 @@ export class Flat {
   update(dt) {
     const g = this.game, P = g.player, k = this.k; this.pose(); P.rig.quaternion.identity(); if (P.frozen) { if (this.vise) { _a.copy(this.vise).sub(P.head); const k = 1 - Math.exp(-13 * dt), d = Math.atan2(-_a.x, -_a.z) - this.yaw; this.regarde(Math.atan2(Math.sin(d), Math.cos(d)) * k, (Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) - this.pitch) * k); } this.mains(dt); return; } // un monstre nous a attrapé : on le regarde
     let x = (k.d ? 1 : 0) - (k.g ? 1 : 0) + this.joy.x, y = (k.av ? 1 : 0) - (k.ar ? 1 : 0) + this.joy.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x); const wish = this.wish.set(0, 0, 0).addScaledVector(_f, y).addScaledVector(_r, x), fast = P.jumpMul > 1.2, sp = P.allure?.vit ?? (fast ? 6 : 4.8), W = P.world, e = P.ech;
+    _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x); const wish = this.wish.set(0, 0, 0).addScaledVector(_f, y).addScaledVector(_r, x); if (P.vole) { const sp = 7 * P.vole * (k.vite ? 2 : 1), c = Math.cos(this.pitch); _a.set(_f.x * y * c + _r.x * x, Math.sin(this.pitch) * y + (k.saut ? 1 : 0), _f.z * y * c + _r.z * x).multiplyScalar(sp); P.v.lerp(_a, 1 - Math.exp(-7 * dt)); this.saut = 0; this.climb = 0; this.mains(dt); return; } // un créateur qui vole
+    const fast = P.jumpMul > 1.2, sp = (P.allure?.vit ?? (fast ? 6 : 4.8)) * P.boost, W = P.world, e = P.ech;
     this.saut = Math.max(0, this.saut - dt); this.coyote = P.grounded ? 0.12 : Math.max(0, this.coyote - dt);
     // paroi devant : on grimpe
     this.climb = Math.max(0, this.climb - dt * 6); let wall = false, tete = false;
@@ -52,7 +56,7 @@ export class Flat {
     }
     this.plong = Math.max(0, (this.plong || 0) - dt); if (this.saut > 0 && P.water > 0 && P.water < 0.5 && !this.plong) { this.saut = 0; this.plong = 0.6; P.v.y = 4.6; this.game.audio.play('goutte', { vol: 0.6 }); }
     if (P.water > 0) { if (k.saut) P.v.y += 9 * dt; P.v.y += Math.sin(this.pitch) * y * 5 * dt; if (k.vite) P.v.y -= 7 * dt; }
-    if (this.saut > 0 && (this.coyote > 0 || (wall || this.climb > 0.5)) && P.water <= 0.25) { this.saut = 0; this.coyote = 0; P.grounded = false; const j = P.allure?.saut ?? (fast ? 6.6 : 5.9); if (this.climb > 0.5 && !this.coyote) { P.v.addScaledVector(this.wall, 3.4); } P.v.y = Math.max(P.v.y, 0) * 0.3 + j; this.climb = 0; g.audio.play('lance', { vol: 0.3 }); }
+    if (this.saut > 0 && (this.coyote > 0 || (wall || this.climb > 0.5)) && P.water <= 0.25) { this.saut = 0; this.coyote = 0; P.grounded = false; const j = (P.allure?.saut ?? (fast ? 6.6 : 5.9)) * Math.sqrt(P.boost); if (this.climb > 0.5 && !this.coyote) { P.v.addScaledVector(this.wall, 3.4); } P.v.y = Math.max(P.v.y, 0) * 0.3 + j; this.climb = 0; g.audio.play('lance', { vol: 0.3 }); }
     this.mains(dt);
   }
 
@@ -63,7 +67,7 @@ export class Flat {
       const s = h.i ? 1 : -1; let stiff = 18; _q2.setFromEuler(_e.set(-0.25, this.yaw, 0));
       if (this.geste?.(h, _a, _q2)) { stiff = 24; h.swing = false; h.plant.set(1e3, 0, 0); } // mains animées par une scène (mise à mort)
       else if (h.i === 1 && this.reach > 0) { _a.copy(eye).add(this.reachP).addScaledVector(_r, 0.05 * e); _q2.setFromEuler(_e.set(this.pitch, this.yaw, -0.2)); stiff = 26; h.swing = false; h.plant.set(1e3, 0, 0); }
-      else if (this.game.tient?.(h.i)) { _a.copy(eye).addScaledVector(_f, 0.5 * e).addScaledVector(_r, 0.26 * s * e); _a.y -= 0.16 * e; _q2.setFromEuler(_e.set(0.35, this.yaw + 0.25 * s, 0)); h.plant.set(1e3, 0, 0); }
+      else if (this.game.tient?.(h.i)) { const bas = this.game.tient(h.i).bas || 0; /* un gros objet se tient plus bas et plus sur le côté */ _a.copy(eye).addScaledVector(_f, 0.5 * e).addScaledVector(_r, (0.26 + bas * 0.55) * s * e); _a.y -= (0.16 + bas) * e; _q2.setFromEuler(_e.set(0.35, this.yaw + 0.25 * s, 0)); h.plant.set(1e3, 0, 0); }
       else if (P.water > 0.1) { const t = this.game.time * (sp > 0.6 ? 5 : 2.2) + h.i * Math.PI; _a.copy(eye).addScaledVector(_f, 0.42 + Math.sin(t) * 0.26).addScaledVector(_r, s * (0.3 + Math.max(0, Math.cos(t)) * 0.16)); _a.y += -0.2 + Math.cos(t) * 0.12; h.plant.set(1e3, 0, 0); stiff = 9; }
       else if (this.climb > 0.4) { // main après main contre la paroi
         const ph = (this.climbT * 2.3 + h.i * 0.5) % 1, up = ph < 0.35 ? ph / 0.35 : 1 - (ph - 0.35) / 0.65; _b.copy(this.wall).negate().setY(0).normalize(); _a.copy(eye).addScaledVector(_r, s * 0.24 * e); _a.y += (-0.22 + up * 0.55) * e; const d = W.ray(_a, _b, e, _h); if (d < e) _a.copy(_h.point).addScaledVector(_h.normal, (0.05 + (ph < 0.35 ? 0.09 * Math.sin(ph / 0.35 * Math.PI) : 0)) * e); else _a.addScaledVector(_b, 0.4 * e);
@@ -89,9 +93,9 @@ export class Flat {
   // --- écran tactile : pouce gauche = se déplacer, reste = regarder / toucher ---
   doigts() {
     const el = this.el, T = new Map(); this.zone = document.getElementById('manche'); this.bille = document.getElementById('bille');
-    const fin = (e) => { for (const t of e.changedTouches) { const s = T.get(t.identifier); if (!s) continue; T.delete(t.identifier); if (s.k === 'joy') { this.joy.x = this.joy.y = 0; if (this.zone) this.zone.style.opacity = 0; } else if (performance.now() - s.t0 < 260 && s.d < 12) { this.clic(); this.relache(); } } };
+    const fin = (e) => { for (const t of e.changedTouches) { const s = T.get(t.identifier); if (!s) continue; T.delete(t.identifier); const tape = e.type === 'touchend' && performance.now() - s.t0 < 280 && s.d < 12; if (s.k === 'joy') { this.joy.x = this.joy.y = 0; if (this.zone) this.zone.style.opacity = 0; } if (tape && this.on) { this.clic(this.rayon(t.clientX, t.clientY), s.k === 'joy'); this.relache(); } } };
     el.addEventListener('touchstart', (e) => { if (!this.on) return; e.preventDefault(); this.tactile = true; for (const t of e.changedTouches) { const joy = t.clientX < innerWidth * 0.42 && ![...T.values()].some((s) => s.k === 'joy'); T.set(t.identifier, { k: joy ? 'joy' : 'vue', x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: performance.now(), d: 0 }); if (joy && this.zone) { this.zone.style.opacity = 1; this.zone.style.left = t.clientX + 'px'; this.zone.style.top = t.clientY + 'px'; this.bille.style.transform = ''; } } }, { passive: false });
-    el.addEventListener('touchmove', (e) => { if (!this.on) return; e.preventDefault(); for (const t of e.changedTouches) { const s = T.get(t.identifier); if (!s) continue; if (s.k === 'joy') { let x = (t.clientX - s.x0) / 52, y = (t.clientY - s.y0) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.joy.x = x; this.joy.y = -y; if (this.bille) this.bille.style.transform = `translate(${x * 40}px,${y * 40}px)`; } else { const dx = t.clientX - s.x, dy = t.clientY - s.y; s.d += Math.abs(dx) + Math.abs(dy); this.regarde(-dx * 0.0062 * this.game.save.d.sens, -dy * 0.0052 * this.game.save.d.sens); } s.x = t.clientX; s.y = t.clientY; } }, { passive: false });
+    el.addEventListener('touchmove', (e) => { if (!this.on) return; e.preventDefault(); for (const t of e.changedTouches) { const s = T.get(t.identifier); if (!s) continue; s.d += Math.abs(t.clientX - s.x) + Math.abs(t.clientY - s.y); if (s.k === 'joy') { let x = (t.clientX - s.x0) / 52, y = (t.clientY - s.y0) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.joy.x = x; this.joy.y = -y; if (this.bille) this.bille.style.transform = `translate(${x * 40}px,${y * 40}px)`; } else { const dx = t.clientX - s.x, dy = t.clientY - s.y; this.regarde(-dx * 0.0062 * this.game.save.d.sens, -dy * 0.0052 * this.game.save.d.sens); } s.x = t.clientX; s.y = t.clientY; } }, { passive: false });
     el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
     const b = (id, down, up) => { const q = document.getElementById(id); if (!q) return; q.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); q.classList.add('on'); down(); }, { passive: false }); q.addEventListener('touchend', (e) => { e.preventDefault(); q.classList.remove('on'); up?.(); }, { passive: false }); };
     b('b-saut', () => { this.k.saut = true; this.saut = 0.16; }, () => { this.k.saut = false; }); b('b-main', () => this.clic(), () => this.relache()); b('b-lance', () => this.lance());

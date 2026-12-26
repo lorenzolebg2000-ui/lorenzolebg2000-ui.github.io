@@ -1,8 +1,10 @@
 // Miroir : la chambre est redessinée à l'envers derrière la glace, avec le reflet des singes.
 // Ordre d'affichage : fond, reflets, puis un « bouchon » de profondeur ; le vrai mur passe ensuite derrière.
 import * as THREE from 'three';
-import { baked, dyn, G, GLSL } from '../core/materials.js';
-const _v = new THREE.Vector3(), _d = new THREE.Vector3();
+import { baked, G } from '../core/materials.js';
+import { Etiquette } from '../core/etiquette.js';
+import { COUL } from '../core/ui3d.js';
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 export class Miroir {
   constructor(level, m, portee = 7.5) {
     this.level = level; this.m = m; this.portee = portee; const n = this.n = new THREE.Vector3(0, 0, 1).applyQuaternion(m.q), k = 2 * m.p.dot(n); this.R = new THREE.Matrix4().set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, k * n.x, -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, k * n.y, -2 * n.x * n.z, -2 * n.y * n.z, 1 - 2 * n.z * n.z, k * n.z, 0, 0, 0, 1);
@@ -22,8 +24,13 @@ export class Miroir {
   oublie(av) { const r = this.reflets.get(av); if (!r) return; r.s.removeFromParent(); r.mat.dispose(); for (const a of Object.values(r.anc)) a.removeFromParent(); this.reflets.delete(av); }
   update(dt, tete, regard) {
     _v.copy(tete).sub(this.m.p); const devant = _v.dot(this.n), d = _v.length(); _d.set(0, 0, -1).applyQuaternion(regard); const voit = devant > 0.02 && d < this.portee + 0.5 && _d.dot(_v) / Math.max(d, 0.01) < 0.35; this.g.visible = voit;
-    this.voile.material.uniforms.uK.value = THREE.MathUtils.smoothstep(d, this.portee - 2, this.portee); if (!voit) return; this.bouchon.visible = true;
+    this.voile.material.uniforms.uK.value = THREE.MathUtils.smoothstep(d, this.portee - 2, this.portee); if (!voit) return; this.bouchon.visible = true; this.etiquette(tete);
     for (const r of this.reflets.values()) { r.s.visible = r.av.root.visible; let sig = ''; for (const k of ['tete', 'visage', 'dos']) sig += (r.av.porte?.[k]?.name || '-') + ','; if (sig !== r.sig) { r.sig = sig; for (const a of Object.values(r.anc)) a.clear(); for (const k of ['tete', 'visage', 'dos']) { const o = r.av.porte?.[k]; if (!o) continue; const c = o.clone(); c.traverse((q) => { q.renderOrder = -48; q.frustumCulled = false; }); r.anc[k === 'dos' ? 'dos' : 'tete'].add(c); } } for (const k of ['tete', 'dos']) { r.anc[k].matrix.copy(r.av.anchor[k].matrix); r.anc[k].matrixWorldNeedsUpdate = true; r.anc[k].visible = r.av.root.visible; } }
   }
-  dispose() { for (const av of [...this.reflets.keys()]) this.oublie(av); }
+  // notre propre étiquette : on la lit à l'endroit, comme les amis la voient
+  etiquette(tete) {
+    const g = this.level.game, av = g.me, e = this.etiq ??= (() => { const x = new Etiquette({ ordre: -47.5, miroir: true }); this.g.add(x); return x; })(); e.visible = g.etat === 'jeu' && av.root.visible; if (!e.visible) return;
+    e.regle({ nom: g.save.d.nom, couleur: COUL.creme, rang: g.save.rang, og: g.save.a('og'), createur: g.createur.actif }); e.voix(g.net.micOk ? 1 : 0, 0); e.position.copy(av.head); e.position.y += (av.porte?.tete ? 0.62 : 0.42) * av.scale; _v.copy(tete).applyMatrix4(this.R); e.quaternion.setFromRotationMatrix(_m.lookAt(_v, e.position, UP)); const s = Math.min(2.6, Math.max(0.62, _v.distanceTo(e.position) * 0.2)); e.scale.set(-s, s, s);
+  }
+  dispose() { for (const av of [...this.reflets.keys()]) this.oublie(av); this.etiq?.dispose(); }
 }

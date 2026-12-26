@@ -1,0 +1,12 @@
+// Les peaux de la bête : on les choisit dans la salle Exclusif ou dans le Bac à sable, et on les porte dans « Be The Monster ».
+// fur : pelage, peau : endroits sans poils, oeil : yeux, veine + vk : fissures lumineuses et leur force, roche : 1 = croûte de pierre au lieu de poils
+export const PEAUX = {
+  bete: { nom: 'La Bête', sous: 'Celle de tes cauchemars', fur: 0x3a2b25, peau: [0.105, 0.058, 0.05], oeil: 0xff5a14, couleur: '#ff6a4a' },
+  yeti: { nom: 'Le Yéti', sous: 'Descendu de la montagne', fur: 0xc4d6e4, peau: [0.15, 0.2, 0.29], oeil: 0x46c4ff, couleur: '#a8e0ff' },
+  toxique: { nom: 'Le Toxique', sous: 'Il brille dans le noir', fur: 0x24351c, peau: [0.075, 0.12, 0.05], oeil: 0xb9ff24, veine: [0.32, 1, 0.06], vk: 0.62, couleur: '#b9ff5a' },
+  lave: { nom: 'Démon de Lave', sous: 'La peau exclusive', exclu: true, fur: 0x0e0b0a, peau: [0.03, 0.022, 0.02], oeil: 0xffc02a, veine: [1, 0.24, 0.015], vk: 1, roche: 1, cornes: true, couleur: '#ff9a3a' },
+};
+export const LISTE_PEAUX = Object.keys(PEAUX);
+// peut-on porter cette peau ?
+export const possede = (save, id) => !!PEAUX[id] && (!PEAUX[id].exclu || save.a(id));
+export const peauDe = (save) => (possede(save, save.d.peau) ? save.d.peau : 'bete');

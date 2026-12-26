@@ -29,9 +29,9 @@ Corps du Veilleur
   Universal Animation Library, par Quaternius - CC0
 Packs Quaternius : copies de https://github.com/tilakpatell/tilakverse-assets
 
-Le singe, le monstre de « Be The Monster », ses trois cartes, les décors,
-le canard, les textures et les autres objets ont été fabriqués exprès pour
-ce jeu.
+Le singe, les monstres, les trois cartes de « Be The Monster », le Bac à
+sable et ses machines, la salle Exclusif, les décors, le canard, les textures
+et les autres objets ont été fabriqués exprès pour ce jeu.
 
 
 ANIMATIONS
@@ -54,8 +54,8 @@ https://github.com/Robj1925/free-sfx-library
                  40-cc0-water-splash-slime-sfx
   CaptSubtle : Micro Pack - Melon
   Micro Pack - Kitchen Knives
-Les voix du singe, des moutons et du Marchand, les cloches et d'autres sons
-sont fabriqués par calcul.
+Les voix du singe, des moutons et du Marchand, les cloches, les explosions et
+d'autres sons sont fabriqués par calcul.
 
 
 MUSIQUES

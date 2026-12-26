@@ -30,12 +30,12 @@ export class Boutique {
   }
   vide(p) { if (p.item) { p.item.removeFromParent(); p.item.mesh?.material.dispose(); p.item = null; } if (p.av) { p.av.dispose(); p.av = null; } p.lum = null; }
   affiche(r, page) {
-    const L = ARTICLES.filter((a) => a.r === RAYONS[r][0]), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(RAYONS[i][1], i === r ? COUL.or : COUL.lavande));
+    const L = ARTICLES.filter((a) => a.r === RAYONS[r][0] && (!a.og || this.game.save.a('og'))), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(RAYONS[i][1], i === r ? COUL.or : COUL.lavande));
     this.titre.refait((c, w, h) => { c.fillStyle = COUL.nuit; rond(c, 2, 2, w - 4, h - 4, h * 0.3); c.fill(); c.fillStyle = COUL.creme; c.font = police(TITRE, 46); c.fillText(`${RAYONS[r][1]}  ${this.page + 1} / ${n}`, w / 2, h / 2 + 3); });
     this.places.forEach((p, i) => {
       this.vide(p); const a = p.art = L[this.page * 6 + i] || null; p.b.visible = !!a; p.zone.visible = !!a; if (!a) return; p.naissance = this.t + i * 0.05;
       if (a.r === 'motif') { const av = p.av = new Avatar({ fur: this.game.save.d.fur, motif: motifN(a.id) }); av.scale = 0.5; av.lids = 0.1 + Math.random() * 0.3; this.level.root.add(av.root); _q.setFromAxisAngle(UP, p.m.yaw + Math.PI); av.quat.copy(_q); av.bodyYaw = p.m.yaw + Math.PI; p.lum = (k) => av.probe(k); }
-      else { const o = p.item = objet(a.id, { gloss: 0.12 }), b = new THREE.Box3().setFromBufferAttribute(o.mesh.geometry.attributes.position); b.applyMatrix4(new THREE.Matrix4().compose(o.mesh.position, o.mesh.quaternion, o.mesh.scale)); const t = b.getSize(new THREE.Vector3()), k = THREE.MathUtils.clamp(0.44 / Math.max(t.x, t.y, t.z), 0.6, 1.7), c = b.getCenter(new THREE.Vector3()); o.mesh.position.sub(c); o.ech = k; p.haut = t.y * k; p.piv.add(o); p.piv.rotation.y = a.r === 'dos' ? 0 : Math.PI + 0.4; p.lum = (q) => o.mesh.material.uniforms.uProbe.value.set(q.r * 1.15, q.g * 1.15, q.b * 1.15); }
+      else { const o = p.item = objet(a.id, a.og ? { gloss: 0.75, rim: 0.4 } : { gloss: 0.12 }), b = new THREE.Box3().setFromBufferAttribute(o.mesh.geometry.attributes.position); b.applyMatrix4(new THREE.Matrix4().compose(o.mesh.position, o.mesh.quaternion, o.mesh.scale)); const t = b.getSize(new THREE.Vector3()), k = THREE.MathUtils.clamp(0.44 / Math.max(t.x, t.y, t.z), 0.6, 1.7), c = b.getCenter(new THREE.Vector3()); o.mesh.position.sub(c); o.ech = k; p.haut = t.y * k; p.piv.add(o); p.piv.rotation.y = a.r === 'dos' ? 0 : Math.PI + 0.4; p.lum = (q) => o.mesh.material.uniforms.uProbe.value.set(q.r * 1.15, q.g * 1.15, q.b * 1.15); }
     }); this.maj();
   }
   porte(a) { return this.game.save.d[a.r] === a.id; }

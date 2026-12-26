@@ -10,6 +10,7 @@ import { tourbillon } from '../entities/portes.js';
 import { Graphe } from '../entities/graphe.js';
 import { Bot, BOTS } from '../entities/bot.js';
 import { ID_BETE } from '../entities/botmonstre.js';
+import { Avis } from '../entities/avis.js';
 const DUREE = 20, TOTAL = 6, ROLES = ['monstre', 'survivant', 'hasard'], NOMS = ['Le monstre', 'Un survivant', 'Au hasard'], AIDE = ['Déchiquette tout le monde', 'Cache-toi et survis', 'On verra bien…'], AIR = { brumeA: 0x0a0807, brumeB: 0x040303, dens: 0.02, max: 0.95, ciel: 0xb0a090, sol: 0x3a322c, soleil: 0xb8a48c, dir: [0.1, 0.95, 0.2], expo: 1.2, sat: 0.95 }, GR = [[1, 0.82, 0.55], [0.36, 0.5, 0.8], [0.8, 0.12, 0.04]];
 const HORREUR = '%px Creepster, Impact, sans-serif', _v = new THREE.Vector3(), _w = new THREE.Vector3(), al = Math.random, borne = (x, a, b) => Math.min(b, Math.max(a, x));
 let derniere = -1; // qui était la bête à la manche d'avant (chacun son tour)
@@ -45,10 +46,7 @@ export default class Vote extends Level {
   start() { this.game.audio.reverb(0.8, 0.16, 0.5); if (this.averti) this.previens(); this.redessine(); }
   entre() { const g = this.game; g.audio.playMusic(null); g.audio.playAmb('vote', 1); g.audio.play('ascenseur', { vol: 0.7 }); if (!this.averti) { g.hud.dit('BE THE MONSTER', { titre: true, dur: 2.2, couleur: '#ff3a2a' }); g.hud.dit('Votez pour une carte !', { dur: 2.6 }); } this.sec = -1; }
   // la première fois : on prévient que c'est violent, et on laisse choisir
-  previens() {
-    const g = this.game, o = this.avis = new THREE.Group(); o.position.set(0, 0.86, 1.0); this.root.add(o); const p = new Dessin({ w: 1.24, h: 0.66, px: 900, transparent: true, draw: (c, W, H) => { c.fillStyle = 'rgba(16,8,8,.97)'; rond(c, 6, 6, W - 12, H - 12, 40); c.fill(); c.lineWidth = 8; c.strokeStyle = '#a01810'; c.stroke(); c.fillStyle = '#ff4a34'; c.font = police(HORREUR, 86); c.fillText('ATTENTION', W / 2, 78); c.fillStyle = '#fff0dc'; c.font = police(TEXTE, 41); let y = 162; for (const l of lignes(c, 'Ce mode fait peur et il est très violent : le monstre met les joueurs en morceaux. Il est fait pour les grands. Si tu es petit ou si tu n’aimes pas le sang, joue sans.', W * 0.88)) { c.fillText(l, W / 2, y); y += 52; } } }); p.position.y = 0.2; o.add(p);
-    const B = (t, x, w, couleur, encre, f) => { const b = new Bouton(g, { w, h: 0.15, texte: t, couleur, encre, presse: f, portee: 4, size: 0.4 }); b.position.set(x, -0.24, 0.02); o.add(b); return b; }, fini = (sang) => { const d = g.save.d; d.sang = sang; d.avertiMonstre = true; g.save.write(); this.averti = false; for (const b of this.bAvis) g.interact.remove(b); o.removeFromParent(); this.dessineSang(); g.hud.dit('Votez pour une carte !', { dur: 2.6 }); }; this.bAvis = [B('Avec du sang', -0.42, 0.4, '#c8202a', '#fff4dc', () => fini(true)), B('Sans sang', 0.0, 0.38, '#fff4dc', COUL.nuit, () => fini(false)), B('Retour au lit', 0.42, 0.4, '#7cc0ff', COUL.nuit, () => g.rentrer())];
-  }
+  previens() { this.avis = new Avis(this, { p: new THREE.Vector3(0, 0.86, 1.0), texte: 'Ce mode fait peur et il est très violent : le monstre met les joueurs en morceaux. Il est fait pour les grands. Si tu es petit ou si tu n’aimes pas le sang, joue sans.', suite: () => { this.averti = false; this.dessineSang(); this.game.hud.dit('Votez pour une carte !', { dur: 2.6 }); } }); }
 
   // --- voter ---
   moi() { const id = this.game.net.moi.id; let q = this.V.get(id); if (!q) this.V.set(id, (q = { v: -1, r: this.game.save.d.role })); return q; }
@@ -86,7 +84,7 @@ export default class Vote extends Level {
     super.update(dt); const g = this.game, P = g.player, chef = this.chef; this.age += dt; const J = this.joueursIci(); if (J.length !== this.nj) { if (J.length > this.nj && this.nj && chef) this.t = Math.max(this.t, 10); this.nj = J.length; for (const id of [...this.V.keys()]) if (id < 100 && !J.includes(id)) this.V.delete(id); this.peuple(); this.sec = -1; if (this.moi().v >= 0) this.dis(); }
     // les singes ordinateurs votent aussi
     for (const b of this.bots) { b.update(dt); b.leve = Math.max(0, b.leve - dt); if (this.ph || this.averti || !chef) continue; if ((b.tv -= dt) < 0) { b.tv = 1e9; const L = [0, 1, 2].filter((i) => !this.enCours(i)); if (L.length) this.vois(b.id, L[al() * L.length | 0], 'hasard'); } }
-    if (this.ph === 0) { const seul = !g.net.actif || J.length < 2; if (!(seul && this.averti)) this.t -= dt; if (chef) { if (this.t > 3.2 && !this.averti && J.every((id) => (this.V.get(id)?.v ?? -1) >= 0)) this.t = 3.2; if (this.t <= 0) this.decide(); } const s = Math.max(0, Math.ceil(this.t)); if (s !== this.sec) { this.sec = s; this.horloge(s); if (s <= 5 && s > 0 && !this.averti) g.audio.play('tic', { vol: 0.8, rate: 0.7 }); } }
+    if (this.ph === 0) { const seul = !g.net.actif || J.length < 2; if (!(seul && this.averti) && !g.net.renoue) this.t -= dt; if (chef && !g.net.renoue) { if (this.t > 3.2 && !this.averti && J.every((id) => (this.V.get(id)?.v ?? -1) >= 0)) this.t = 3.2; if (this.t <= 0) this.decide(); } const s = Math.max(0, Math.ceil(this.t)); if (s !== this.sec) { this.sec = s; this.horloge(s); if (s <= 5 && s > 0 && !this.averti) g.audio.play('tic', { vol: 0.8, rate: 0.7 }); } }
     else if ((this.tp -= dt) < 0 && !this.parti && !g.occupe) { this.parti = true; const c = this.choix; g.va(IDS[c.carte], { bete: c.bete, graine: c.graine, joueurs: c.joueurs, couleur: 0x050202 }); return; }
     if ((this.ts = (this.ts || 0) - dt) < 0) { this.ts = 0.25; if (this.signature() !== this.sig) this.redessine(); }
     // le monte-charge descend, puis s'arrête
@@ -100,6 +98,8 @@ export default class Vote extends Level {
 
   // --- à plusieurs ---
   etatReseau() { return this.ph ? { p: this.choix } : { t: Math.round(this.t * 10) / 10, v: [...this.V].map(([i, q]) => [i, q.v, ROLES.indexOf(q.r)]) }; }
+  // l'hôte du salon est parti : les numéros des joueurs ont changé
+  renumerote(f) { const V = [...this.V], c = this.choix; this.V.clear(); for (const [i, q] of V) if (f(i) >= 0) this.V.set(f(i), q); if (c) this.choix = { ...c, bete: f(c.bete) < 0 ? ID_BETE : f(c.bete), joueurs: c.joueurs.map(f).filter((i) => i >= 0) }; this.redessine(); }
   recoit(d) { if (d.p) return this.part(d.p); if (Number.isFinite(d.t)) this.t = borne(d.t, 0.05, 60); if (!Array.isArray(d.v)) return; const moi = this.game.net.moi.id; for (const e of d.v.slice(0, 20)) { if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] === moi) continue; const v = [-1, 0, 1, 2].includes(e[1]) ? e[1] : -1, a = this.V.get(e[0]); if (!a || a.v !== v) this.vois(e[0], v, ROLES[e[2]] || 'hasard'); } }
   part(d) { if (this.ph || !d || ![0, 1, 2].includes(d.carte) || !Number.isInteger(d.bete) || !Number.isInteger(d.graine) || !Array.isArray(d.joueurs)) return; this.pars({ carte: d.carte, bete: d.bete, graine: d.graine, joueurs: d.joueurs.filter(Number.isInteger).slice(0, 8) }); }
   evenement(k, d, j) { if (k === 'voeu') { if ([-1, 0, 1, 2].includes(d.v)) this.vois(j.id, d.v, ROLES[d.r] || 'hasard'); } else if (k === 'part' && j.id < this.game.net.id) this.part(d); }

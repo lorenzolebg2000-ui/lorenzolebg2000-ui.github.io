@@ -6,9 +6,9 @@ import { Dessin, police, FORT } from '../core/ui3d.js';
 import { newHit } from '../core/world.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = new THREE.Color(), _h = newHit(), BAS = V(0, -1, 0), PI = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
 // une pièce : géométrie + couleur (avec un peu d'usure), prête à être fondue avec les autres
-function piece(g, couleur, usure = 0.18) { const c = _c.set(couleur), P = g.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const k = 1 - usure * (0.5 + 0.5 * Math.sin(P.getX(i) * 37 + P.getY(i) * 53 + P.getZ(i) * 41)); C[i * 3] = c.r * k; C[i * 3 + 1] = c.g * k; C[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) g.deleteAttribute(n); return g.index ? g.toNonIndexed() : g; }
-const pave = (w, h, d, x, y, z, c, u) => piece(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c, u), barre = (r, l, x, y, z, c, seg = 7) => piece(new THREE.CylinderGeometry(r, r, l, seg).translate(x, y, z), c);
-const probe = (o, ...M) => { o.probe = (c) => { for (const m of M) m.uniforms.uProbe.value.set(c.r, c.g, c.b); }; return o; };
+export function piece(g, couleur, usure = 0.18) { const c = _c.set(couleur), P = g.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const k = 1 - usure * (0.5 + 0.5 * Math.sin(P.getX(i) * 37 + P.getY(i) * 53 + P.getZ(i) * 41)); C[i * 3] = c.r * k; C[i * 3 + 1] = c.g * k; C[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) g.deleteAttribute(n); return g.index ? g.toNonIndexed() : g; }
+export const pave = (w, h, d, x, y, z, c, u) => piece(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c, u), barre = (r, l, x, y, z, c, seg = 7) => piece(new THREE.CylinderGeometry(r, r, l, seg).translate(x, y, z), c);
+export const probe = (o, ...M) => { o.probe = (c) => { for (const m of M) m.uniforms.uProbe.value.set(c.r, c.g, c.b); }; return o; };
 
 // --- la grille : deux vantaux de barreaux. Quand la chasse commence, l'un s'envole, l'autre pend sur ses gonds. ---
 export class Grille3 {
