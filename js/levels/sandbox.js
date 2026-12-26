@@ -2,6 +2,7 @@
 // On peut aussi prendre le corps d'un monstre. À plusieurs, chacun a ses trois bots, et tout le monde se sert des mêmes machines.
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
+import { json } from '../core/fichiers.js';
 import { ciel } from '../core/sky.js';
 import { objets } from '../core/cosmetiques.js';
 import { newHit } from '../core/world.js';
@@ -28,7 +29,7 @@ const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = (
 export default class Sandbox extends Level {
   async load() {
     const g = this.game, d = g.save.d; this.coton = !(d.sang && d.avertiMonstre); g.save.d.vuSable = true;
-    const [, , tex, atlas, , j, , ...im] = await Promise.all([this.decor({ echelle: 3, teintes: { sable_mouille: 0xd4c2ae }, side: { brins: THREE.DoubleSide } }), objets(), chargeBete(), Sang.charge(), policesHorreur(), fetch('assets/niveaux/sandbox.json').then((r) => r.json()), Promise.race([g.audio.horreur(), new Promise((ok) => setTimeout(ok, 4000))]), ...['doudou', ...LISTE_PEAUX].map((p) => image(`assets/images/peau_${p}.webp`))]); this.im = im;
+    const [, , tex, atlas, , j, , ...im] = await Promise.all([this.decor({ echelle: 3, teintes: { sable_mouille: 0xd4c2ae }, side: { brins: THREE.DoubleSide } }), objets(), chargeBete(), Sang.charge(), policesHorreur(), json('assets/niveaux/sandbox.json'), Promise.race([g.audio.horreur(), new Promise((ok) => setTimeout(ok, 4000))]), ...['doudou', ...LISTE_PEAUX].map((p) => image(`assets/images/peau_${p}.webp`))]); this.im = im;
     this.ambiance({ brumeA: 0xcfe6ff, brumeB: 0x9fd0ff, dens: 0.006, max: 0.9, ciel: 0xffffff, sol: 0xd9b98a, soleil: 0xfff0d0, dir: [-0.5, 0.74, 0.46], sat: 1.05 }); this.root.add(ciel({ haut: 0x3f8fe0, milieu: 0x8cc8f6, bas: 0xdff0fb, etoiles: 0, nuages: 0.9, tn: 0xffffff }));
     this.graphe = new Graphe(j); this.nids = this.graphe.perches; this.ph = 1; this.force = 0.9; this.alea = 0.5; this.marge = 2.2; this.peurs = []; this.lieux = []; this.n = 0; this.tm = 0; this.repos = 0; this.peau = null; this.tir = null; this.dansCanon = false; this.corps_ = new Map(); this.vus = new WeakMap(); this.caches = new Map(); this.scene = -1; this.ecrit = ''; this.reprise = 'depart'; this.tr = 0; this.tMot = -9;
     this.sang = new Sang(this, atlas, this.coton); this.sang.uBrille.value = 0.16; this.sang.uVif.value = 1.7; /* en plein soleil, sur du sable : plus rouge et moins brillant */ this.giclures = new Giclures(this, atlas); this.MO = [new Morceaux(this, tex.chair, false), new Morceaux(this, tex.chair, true)]; this.morceaux = this.MO[this.coton ? 1 : 0]; this.carnage = new Carnage(this); this.fins = new Fins(this);

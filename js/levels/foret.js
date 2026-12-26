@@ -2,6 +2,7 @@
 // On joue contre des singes ordinateurs, et avec ses amis quand on est dans un salon.
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
+import { json } from '../core/fichiers.js';
 import { ciel } from '../core/sky.js';
 import { G } from '../core/materials.js';
 import { objets, objet } from '../core/cosmetiques.js';
@@ -21,7 +22,7 @@ const HEURES = [
 const DUREE = 150, ATTENTE = 12, FIN = 9, TOTAL = 6, CAUCHEMAR = { motif: 'cauchemar' };
 export default class Foret extends Level {
   async load() {
-    await Promise.all([this.decor({ echelle: 3, emis: { lampe: 0xffc070, lueur: 0x9fe8ff } }), objets(), fetch('assets/niveaux/foret.json').then((r) => r.json()).then((j) => { this.j = j; })]); const g = this.game;
+    await Promise.all([this.decor({ echelle: 3, emis: { lampe: 0xffc070, lueur: 0x9fe8ff } }), objets(), json('assets/niveaux/foret.json').then((j) => { this.j = j; })]); const g = this.game;
     this.ambiance({ dens: 0.016, max: 0.9, dir: [0.42, 0.72, 0.55], expo: 1.05, sat: 1.1 }); this.cl = ciel({ nuages: 0.6, etoiles: 1 }); this.root.add(this.cl); this.heure(0); this.lune();
     const j = this.j, S = (x, z) => { const n = j.n, u = Math.min(n - 1.001, Math.max(0, (x - j.o) / j.pas)), v = Math.min(n - 1.001, Math.max(0, (z - j.o) / j.pas)), i = u | 0, k = v | 0, a = u - i, b = v - k, H = this.H_, q = k * n + i; return ((H[q] * (1 - a) + H[q + 1] * a) * (1 - b) + (H[q + n] * (1 - a) + H[q + n + 1] * a) * b) / 100; }; { const b = atob(j.sol), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); this.H_ = new Int16Array(u.buffer); }
     const tire = (marge) => (p) => { const a = al() * 6.283, r = 20.5 * Math.sqrt(al()); p.set(Math.sin(a) * r, 0, Math.cos(a) * r); for (const o of j.obstacles) if (Math.hypot(p.x - o[0], p.z - o[1]) < o[2] + marge) return false; p.y = S(p.x, p.z); return true; };

@@ -1,0 +1,7 @@
+// Aller chercher un fichier du jeu. Un petit raté du réseau ne doit pas empêcher un rêve de s'ouvrir : on essaie trois fois avant d'abandonner.
+export async function essais(f) { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 1) throw e; await new Promise((r) => setTimeout(r, 350 + 1200 * i)); } }
+const cherche = (chemin, lit) => essais(() => fetch(chemin).then((r) => { if (!r.ok) throw new Error(`${chemin} : ${r.status}`); return r[lit](); }));
+export const json = (chemin) => cherche(chemin, 'json');
+export const octets = (chemin) => cherche(chemin, 'arrayBuffer');
+// garde en mémoire ce qui est chargé, mais jamais un échec
+export const garde = (cache, nom, f) => (cache[nom] ??= essais(f).catch((e) => { delete cache[nom]; throw e; }));

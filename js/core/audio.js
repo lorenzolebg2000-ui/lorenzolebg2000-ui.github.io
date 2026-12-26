@@ -1,4 +1,5 @@
 // Sons : bruitages (un seul fichier découpé), sons placés dans l'espace, ambiances et musiques en fondu.
+import { json, octets } from './fichiers.js';
 const DIR = 'assets/sons/';
 export class Audio {
   constructor(save) { this.save = save; this.ctx = null; this.sons = {}; this.lots = {}; this.cache = {}; this.wet = 0; this.loops = new Map(); this.last = {}; this.music = null; this.amb = null; this.wantMusic = null; this.wantAmb = null; }
@@ -29,7 +30,7 @@ export class Audio {
   lot(liste, fichier) {
     return this.lots[liste] ??= (async () => {
       try {
-        const [j, a] = await Promise.all([fetch(DIR + liste + '.json').then((r) => r.json()), fetch(DIR + fichier + '.mp3').then((r) => r.arrayBuffer())]), b = await this.ctx.decodeAudioData(a), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.4) i++;
+        const [j, a] = await Promise.all([json(DIR + liste + '.json'), octets(DIR + fichier + '.mp3')]), b = await this.ctx.decodeAudioData(a), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.4) i++;
         const dec = Math.max(-0.1, Math.min(0.3, i / b.sampleRate - j.repere)); for (const [n, L] of Object.entries(j.sons)) this.sons[n] = { L, b, dec };
       } catch (e) { console.warn('sons indisponibles', e); delete this.lots[liste]; }
     })();
@@ -52,7 +53,7 @@ export class Audio {
     return { s, g, p };
   }
   panner(pos, ref = 1.4, max = 60, rolloff = 1.1) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = rolloff; place(p, pos); return p; }
-  async clip(name) { return (this.cache[name] ??= fetch(DIR + name + '.mp3').then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then((a) => this.ctx.decodeAudioData(a)).catch((e) => { console.warn('son absent', name); delete this.cache[name]; return null; })); }
+  async clip(name) { return (this.cache[name] ??= octets(DIR + name + '.mp3').then((a) => this.ctx.decodeAudioData(a)).catch((e) => { console.warn('son absent', name); delete this.cache[name]; return null; })); }
   async playMusic(name, fade = 1.6) {
     if (!this.ctx) { this.wantMusic = name; return; } if (this.musicName === name) return; this.musicName = name;
     const c = this.ctx, old = this.music; this.music = null; if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, fade / 3); old.s.stop(c.currentTime + fade * 1.6); }

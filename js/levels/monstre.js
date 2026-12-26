@@ -2,6 +2,7 @@
 // Une seule règle du jeu pour les trois cartes (voir entities/cartes.js). On arrive ici depuis le monte-charge (levels/vote.js).
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
+import { json } from '../core/fichiers.js';
 import { ciel } from '../core/sky.js';
 import { G, glow } from '../core/materials.js';
 import { objets } from '../core/cosmetiques.js';
@@ -30,7 +31,7 @@ export default class Monstre extends Level {
   get marge() { return 3.6; } // les survivants gardent leurs distances (en secondes de course)
   async load() {
     const g = this.game, C = this.C = CARTES[this.id], O = this.opt ??= {}, moi = g.net.moi.id; this.coton = !(g.save.d.sang && g.save.d.avertiMonstre); this.graine = Number.isInteger(O.graine) ? O.graine : al() * 1e6 | 0; this.attendus = Array.isArray(O.joueurs) && O.joueurs.length ? O.joueurs : [moi]; this.bete = Number.isInteger(O.bete) ? O.bete : g.save.d.role === 'monstre' ? moi : ID_BETE;
-    const [, , tex, atlas, , j] = await Promise.all([this.decor({ echelle: 3, emis: C.emis, chunks: { '*': LAMPE } }), objets(), chargeBete(), Sang.charge(), policesHorreur(), fetch(`assets/niveaux/${this.id}.json`).then((r) => r.json()), Promise.race([g.audio.horreur(), new Promise((ok) => setTimeout(ok, 4000))])]); this.j = j;
+    const [, , tex, atlas, , j] = await Promise.all([this.decor({ echelle: 3, emis: C.emis, chunks: { '*': LAMPE } }), objets(), chargeBete(), Sang.charge(), policesHorreur(), json(`assets/niveaux/${this.id}.json`), Promise.race([g.audio.horreur(), new Promise((ok) => setTimeout(ok, 4000))])]); this.j = j;
     this.uF = { uFp: { value: new THREE.Vector4(0, 0, 0, 0) }, uFd: { value: V(0, 0, -1) }, uFc: { value: new THREE.Color(1, 0.93, 0.8) } }; for (const m of Object.values(this.mats)) Object.assign(m.uniforms, this.uF);
     this.ambiance({ ...C.air, groupes: C.groupes }); this.base = C.groupes.map((x) => [...x]); this.emis0 = Object.fromEntries(Object.keys(C.emis).filter((k) => this.mats[k]).map((k) => [k, this.mats[k].uniforms.uEmi.value.clone()]));
     this.sang = new Sang(this, atlas, this.coton); this.giclures = new Giclures(this, atlas); this.morceaux = new Morceaux(this, tex.chair, this.coton); this.carnage = new Carnage(this); ecrits(this, j.textes, { coton: this.coton });

@@ -11,6 +11,7 @@ import { Fx, Voile } from './core/fx.js';
 import { Hud } from './core/hud.js';
 import { Avatar, prepare } from './core/avatar.js';
 import { glb } from './core/level.js';
+import { essais } from './core/fichiers.js';
 import { G } from './core/materials.js';
 import { habille } from './core/cosmetiques.js';
 import { Net } from './core/net.js';
@@ -79,7 +80,7 @@ class Jeu {
     if (this.occupe) return; this.occupe = true; const P = this.player; P.frozen = true; this.lache(0); this.lache(1); if (this.etat === 'jeu') this.audio.play('portail', { vol: 0.8 });
     await this.voile.vers(1, opt.vite ? 0.12 : 0.4, opt.couleur ?? 0x0b0a1e); this.hud.vide(); this.hud.but(''); this.voile.bord(0, 0); this.audio.playAmb(null); this.audio.playMusic(null, 0.8); this.audio.under(false); this.sousEau = false; G.uPlonge.value.w = 0;
     this.net.niveau(''); this.level?.dispose(); this.level = null; this.interact.clear(); this.world.clear(); this.butin = 0; P.setSpeed(false); P.taille(1); this.costume(null); this.flat.geste = null; this.fantome = false; P.noGravity = false; P.water = 0; this.magie.vide(); this.attenteTexte(true);
-    try { const { default: L } = await NIVEAUX[id](), l = new L(this, id); l.opt = opt; await l.load(); if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await this.renderer.compileAsync(l.root, this.camera, this.scene); /* sans figer le casque */ this.scene.add(l.root); this.level = l; document.body.classList.toggle('horreur', !!l.horreur); this.debut(opt.repere); l.start(opt); this.renderer.compile(this.scene, this.camera); this.xr.nouveauReve(); this.net.niveau(id); this.magie.arrive(); }
+    try { const { default: L } = await essais(NIVEAUX[id]), l = new L(this, id); l.opt = opt; await l.load(); if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await this.renderer.compileAsync(l.root, this.camera, this.scene); /* sans figer le casque */ this.scene.add(l.root); this.level = l; document.body.classList.toggle('horreur', !!l.horreur); this.debut(opt.repere); l.start(opt); this.renderer.compile(this.scene, this.camera); this.xr.nouveauReve(); this.net.niveau(id); this.magie.arrive(); }
     catch (e) { console.error('niveau', id, e); this.attenteTexte(false); this.occupe = false; if (id !== 'chambre') { this.hud.dit('Ce rêve ne veut pas s’ouvrir. Retour au lit !'); return this.va('chambre'); } return this.panne(e); }
     this.attenteTexte(false); this.occupe = false; P.frozen = this.etat === 'titre'; if (this.etat === 'jeu') this.level.entre?.(false); await this.voile.vers(0, 0.6);
   }

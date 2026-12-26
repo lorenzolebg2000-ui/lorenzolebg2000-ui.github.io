@@ -1,7 +1,8 @@
 // Ce que partagent les créatures : la carte du sol, le choix d'une direction, le cœur qui bat quand un monstre approche.
 import * as THREE from 'three';
+import { json } from '../core/fichiers.js';
 export class Sol {
-  static async charge(nom) { return new Sol(await fetch(`assets/niveaux/${nom}.json`).then((r) => r.json())); }
+  static async charge(nom) { return new Sol(await json(`assets/niveaux/${nom}.json`)); }
   constructor(j) { const b = atob(j.sol), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); this.h = new Int16Array(u.buffer); this.n = j.n; this.o = j.o; this.R = j.rayon; this.obs = j.obstacles; this.flaques = []; }
   haut(x, z) { const n = this.n, u = Math.min(n - 1.001, Math.max(0, x - this.o)), v = Math.min(n - 1.001, Math.max(0, z - this.o)), i = u | 0, j = v | 0, a = u - i, b = v - j, H = this.h, k = j * n + i; return ((H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + n] * (1 - a) + H[k + n + 1] * a) * b) / 100; }
   // place libre ? renvoie de combien on empiète (0 = libre)
@@ -26,7 +27,7 @@ export class Saisie {
 // Carte en cases d'un lieu fermé (faite par tools/plan.py) : hauteurs du sol et du plafond, sur plusieurs couches. Donne le chemin vers une cible.
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export class Grille {
-  static async charge(nom) { return new Grille(await fetch(`assets/niveaux/${nom}.json`).then((r) => r.json())); }
+  static async charge(nom) { return new Grille(await json(`assets/niveaux/${nom}.json`)); }
   constructor(j) {
     const dec = (t) => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer), (v) => v / 100); }; Object.assign(this, { c: j.c, ox: j.ox, oz: j.oz, nx: j.nx, nz: j.nz, obs: j.obstacles || [], j }); this.S = j.sol.map(dec); this.H = j.haut.map(dec); this.N = this.nx * this.nz; this.L = this.S.length; this.dist = new Uint16Array(this.N * this.L).fill(65535); this.file = new Int32Array(this.N * this.L); this.bloc = new Uint8Array(this.N * this.L);
     for (let l = 0; l < this.L; l++) for (let k = 0; k < this.N; k++) { if (this.S[l][k] < -300) { this.bloc[l * this.N + k] = 1; continue; } if (l) continue; const x = this.ox + (k % this.nx + 0.5) * this.c, z = this.oz + ((k / this.nx | 0) + 0.5) * this.c; for (const o of this.obs) if (Math.hypot(x - o[0], z - o[1]) < o[2] + this.c * 0.3) this.bloc[k] = 1; } this.eau = -99; for (const k of j.blocs || []) this.bloc[k] = 1;
