@@ -7,13 +7,13 @@ import { dyn } from '../core/materials.js';
 import { Perso } from './perso.js';
 import { Bulle } from './bulle.js';
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-const ASTUCES = ['Touche un objet pour l’essayer, puis regarde-toi dans le miroir.', 'Il paraît que cinq bananes dorées sont cachées dans cette chambre…', 'Le sable se trouve dans les rêves. Plus tu t’échappes vite, plus tu en gagnes !', 'À l’hôtel, ne reste jamais dans la lumière du Veilleur.', 'Le canard n’avance que si tu ne le regardes pas. Étrange, non ?', 'Un coussin bien lancé étourdit n’importe quel cauchemar !', 'Compte les moutons, mais laisse dormir le noir.', 'De nouveaux déguisements ! Ils sont dans le premier bouton : Nouveau.'];
+const ASTUCES = ['Touche un objet pour l’essayer, puis regarde-toi dans le miroir.', 'Il paraît que cinq bananes dorées sont cachées sur cette île…', 'Le sable se trouve dans les rêves. Plus tu t’échappes vite, plus tu en gagnes !', 'À l’hôtel, ne reste jamais dans la lumière du Veilleur.', 'Le canard n’avance que si tu ne le regardes pas. Étrange, non ?', 'Un coussin bien lancé étourdit n’importe quel cauchemar !', 'Compte les moutons, mais laisse dormir le noir.', 'De nouveaux déguisements ! Ils sont dans le premier bouton : Nouveau.', 'Le parc aquatique a quinze toboggans. Tu les as tous essayés ?', 'Dans le palais Exclusif, le Pack VIP double le sable et l’XP. Pour toujours !'];
 const ONGLETS = [['neuf', 'Nouveau', 'Nouveautés'], ...RAYONS.map(([k, n]) => [k, n, n])], rang = (a) => (a.pack ? 1e6 : a.prix);
 export class Boutique {
   constructor(level) { this.level = level; this.game = level.game; this.rayon = 0; this.page = 0; this.places = []; this.t = 0; this.loin = 0; this.salue = -99; this.astuce = 12; this.nA = Math.floor(Math.random() * ASTUCES.length); }
   async prepare() {
-    const L = this.level, g = this.game; this.marchand = await Perso.cree('marchand', { ech: 0.56, rayon: 3 }); L.pose(this.marchand, 'marchand'); L.suit(this.marchand); this.marchand.joue('Idle'); this.base = this.marchand.rotation.y = L.at('marchand').yaw;
-    this.bulle = new Bulle(g, { nom: 'Marchand de Sable', voix: 0.72, queue: 1, w: 1.6, h: 0.72 }); this.bulle.position.set(9.0, 1.72, L.at('marchand').p.z - 1.35); L.root.add(this.bulle);
+    const L = this.level, g = this.game; this.marchand = await Perso.cree('marchand', { ech: 0.56, rayon: 3 }); L.pose(this.marchand, 'marchand'); L.suit(this.marchand); this.marchand.joue('Idle'); const M = L.at('marchand'); this.base = this.marchand.rotation.y = M.yaw; this.inv = new THREE.Matrix4().compose(M.p, M.q, new THREE.Vector3(1, 1, 1)).invert();
+    this.bulle = new Bulle(g, { nom: 'Marchand de Sable', voix: 0.72, queue: 1, w: 1.6, h: 0.72 }); this.bulle.position.set(-1.35, 1.1, 0.9).applyQuaternion(M.q).add(M.p); L.root.add(this.bulle);
     // le grand sablier du comptoir
     const s = new THREE.Group(); L.pose(s, 'sablier'); s.scale.setScalar(0.52); s.add(objet('sablier'), objet('sablier_sable'), objet('sablier_verre', { transparent: true, opacity: 0.22, gloss: 0.8, rim: 0.7 })); this.sablier = s;
     // pupitre : rayons et pages
@@ -52,7 +52,7 @@ export class Boutique {
     g.save.write(); g.look(); this.maj();
   }
   update(dt) {
-    this.t += dt; const P = this.game.player, m = this.marchand; m.update(dt); this.bulle.update(dt); const h = P.head, dans = h.x > 3.4 && h.y < 3.6 && h.z < 0.6 && h.z > -8, dc = h.distanceTo(m.position);
+    this.t += dt; const P = this.game.player, m = this.marchand; m.update(dt); this.bulle.update(dt); const h = P.head, l = _v.copy(h).applyMatrix4(this.inv), dans = this.dedans = Math.abs(l.x) < 4.7 && l.z > -1 && l.z < 6.4 && l.y < 3.9, dc = h.distanceTo(m.position);
     _v.copy(h).sub(m.position); let y = Math.atan2(_v.x, _v.z) - this.base; y = Math.atan2(Math.sin(y), Math.cos(y)); y = dans ? THREE.MathUtils.clamp(y, -0.9, 0.9) : 0; m.rotation.y += (this.base + y - m.rotation.y) * Math.min(1, dt * 3);
     if (this.game.etat === 'jeu') { if (dans && dc < 6 && this.t - this.salue > 75) { this.salue = this.t; this.astuce = 14; m.joue('Cheer', { boucle: false, apres: () => m.joue('Idle') }); this.bulle.dit(this.game.save.d.achetes.length ? 'Te revoilà ! Fais comme chez toi.' : 'Bienvenue ! Ici, tout se paie en sable de rêve.'); } if (dans && !this.bulle.cur) { this.astuce -= dt; if (this.astuce < 0) { this.astuce = 22; this.bulle.dit(ASTUCES[this.nA++ % ASTUCES.length]); } } if (this.level.essai) { this.loin = dans || h.distanceTo(this.level.at('miroir').p) < 4 ? 0 : this.loin + dt; if (this.loin > 9) this.finEssai(); } }
     for (const p of this.places) {

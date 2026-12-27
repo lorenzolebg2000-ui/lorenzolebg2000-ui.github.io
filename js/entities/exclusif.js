@@ -1,21 +1,22 @@
-// La salle Exclusif : les peaux de monstre sur un socle, Le Bûcheron sur l'autre, les packs OG et Youtuber, et la borne où l'on tape un code cadeau.
+// Le palais Exclusif : les peaux de monstre sur un socle, Le Bûcheron sur l'autre, les packs VIP, OG et Youtuber, et la borne où l'on tape un code cadeau.
 import * as THREE from 'three';
 import { Bouton, Dessin, police, rond, lignes, COUL, TITRE, TEXTE, FORT } from '../core/ui3d.js';
 import { Avatar } from '../core/avatar.js';
-import { habille, TENUE_OG, TENUE_YT } from '../core/cosmetiques.js';
+import { habille, TENUE_OG, TENUE_YT, TENUE_VIP } from '../core/cosmetiques.js';
 import { cadeau, donne, net, nomArticle } from '../core/cadeaux.js';
 import { part, seuil } from '../core/progres.js';
 import { VENTES, lienAchat } from '../ventes.js';
 import { PEAUX, LISTE_PEAUX, possede, peauDe } from './peaux.js';
 import { Bete, chargeBete, ECHELLE } from './bete.js';
 import { Clavier } from './tele.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), UP = V(0, 1, 0), PI = Math.PI, MUR = -11, ENTREE = 1.9, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), UP = V(0, 1, 0), PI = Math.PI, MUR = 14, ENTREE = 0, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
 const fondNuit = (c, W, H, bord) => { const f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#372a72'); f.addColorStop(1, '#1b1742'); c.fillStyle = f; rond(c, 6, 6, W - 12, H - 12, 36); c.fill(); if (bord) { c.lineWidth = 9; c.strokeStyle = bord; c.stroke(); } };
 // texte ajusté à la largeur, sur une seule ligne
 const ligne = (c, t, x, y, px, font, coul, max) => { do { c.font = police(font, px); px -= 2; } while (c.measureText(t).width > max && px > 12); c.fillStyle = coul; c.fillText(t, x, y); };
 const PACKS = {
   og: { tenue: TENUE_OG, fur: '#a8683c', nom: 'OG', titre: 'PACK OG', fond: ['#2c2560', '#141030'], haut: ['#fff6b8', '#ffc42e', '#d98608'], puce: COUL.or, etincelle: 0xffe08a, liste: ['Casquette et lunettes OG', 'Grosse chaîne en or', 'Pelage noir et or', 'Badge OG à côté de ton pseudo', '500 grains de sable'] },
   yt: { tenue: TENUE_YT, fur: '#f2e4cf', nom: 'Youtuber', titre: 'PACK YOUTUBER', fond: ['#54102e', '#1d0a20'], haut: ['#ffe3e6', '#ff5468', '#d3122f'], puce: '#ff5468', etincelle: 0xff8a98, liste: ['Casque de gamer lumineux', 'Lunettes « Play / Pause »', 'Drone-caméra qui te suit', 'Sweat rouge à capuche', 'Badge YOUTUBER', '750 grains de sable'] },
+  vip: { tenue: TENUE_VIP, fur: '#a8683c', nom: 'VIP', titre: 'PACK VIP', fond: ['#3b0f86', '#14062e'], haut: ['#fff6b8', '#ffc42e', '#d98608'], puce: '#ffd45a', etincelle: 0xffd45a, z: 0.94, liste: ['Sable gagné x2, pour toujours', 'XP gagnée x2, pour toujours', 'Couronne et lunettes VIP', 'Cape royale, pelage violet', 'Badge VIP à côté de ton pseudo', '1000 grains de sable'] },
 };
 
 // un socle où un monstre prend la pose. liste : ceux que l'on fait défiler ; cote : de quel côté se tient la fiche
@@ -25,7 +26,7 @@ class Socle {
     P.position.copy(t.p); P.quaternion.copy(t.q); P.rotateX(-(PI / 2 - 0.32)); G.add(P); const B = (o, x, y) => { const b = new Bouton(g, { d: 0.05, ...o }); b.position.set(x, y, 0.028); P.add(b); return b; };
     if (liste.length > 1) { B({ w: 0.27, h: 0.36, texte: '<', size: 0.6, couleur: COUL.lavande, presse: () => this.tourne(-1), aide: 'Monstre d’avant' }, -0.79, -0.01); B({ w: 0.27, h: 0.36, texte: '>', size: 0.6, couleur: COUL.lavande, presse: () => this.tourne(1), aide: 'Monstre suivant' }, 0.79, -0.01); }
     this.nom = new Dessin({ w: 1.2, h: 0.17, px: 720 }); this.nom.position.set(0, 0.105, 0.012); P.add(this.nom); this.bPeau = B({ w: 1.16, h: 0.18, texte: '…', size: 0.56, presse: () => this.prendre(salle) }, 0, -0.095);
-    const f = this.fiche = new Dessin({ w: 1.3, h: 1.06, px: 820 }); f.position.set(m.p.x + 0.35, 1.32, m.p.z + 1.72 * cote); f.rotation.y = PI / 2 + 0.5 * cote; G.add(f); // la fiche, debout à côté du socle
+    const f = this.fiche = new Dessin({ w: 1.3, h: 1.06, px: 820 }); f.position.set(1.78 * cote, 0, 0.35).applyQuaternion(m.q).add(m.p).setY(1.32); f.rotation.y = m.yaw - 0.42 * cote; G.add(f); // la fiche, debout à côté du socle
   }
   get id() { return this.liste[this.i]; }
   va(id) { const i = this.liste.indexOf(id); if (i < 0) return; this.i = i; this.montre(); this.gronde(0.8); }
@@ -66,7 +67,7 @@ class Stand {
   constructor(salle, id) {
     const g = this.game = salle.game, L = this.level = salle.level, X = this.X = PACKS[id], G = this.o = new THREE.Group(), m = this.m = L.at('exclu_' + id), a = this.av = new Avatar({}), T = L.at(`exclu_${id}tab`); this.id = id; this.p = m.p; this.r = 1.1; this.t = al() * 9; L.root.add(G);
     habille(a, { fur: X.fur, ...X.tenue }); a.lids = 0.3; G.add(a.root); L.suit({ position: V(m.p.x, 1.0, m.p.z), probe: (k) => a.probe(k) }); a.bodyYaw = m.yaw + PI; a.head.copy(m.p).y += 0.59; for (const i of [0, 1]) a.hands[i].p.copy(a.head);
-    const b = this.b = new Bouton(g, { w: 1.0, h: 0.27, d: 0.05, texte: '…', size: id === 'yt' ? 0.36 : 0.42, presse: () => this.prend(salle) }); b.position.copy(m.p).add(_v.set(0, -0.1, 0.74)); b.rotation.x = -0.62; G.add(b); this.tab = new Dessin({ w: 1.76, h: 1.36, px: 900, transparent: false }); this.tab.position.copy(T.p).add(_v.set(0, 0, 0.006)); this.tab.quaternion.copy(T.q); G.add(this.tab);
+    const b = this.b = new Bouton(g, { w: 1.0, h: 0.27, d: 0.05, texte: '…', size: id === 'yt' ? 0.36 : 0.42, presse: () => this.prend(salle) }); b.position.copy(m.p).add(_v.set(0, -0.1, X.z || 0.74).applyQuaternion(m.q)); b.quaternion.copy(m.q); b.rotateX(-0.62); G.add(b); this.tab = new Dessin({ w: 1.76, h: 1.36, px: 900, transparent: false }); this.tab.position.copy(T.p).add(_v.set(0, 0, 0.006).applyQuaternion(T.q)); this.tab.quaternion.copy(T.q); G.add(this.tab);
   }
   get mis() { const d = this.game.save.d; return Object.entries(this.X.tenue).every(([k, v]) => d[k] === v); }
   prend(salle) {
@@ -92,13 +93,13 @@ const _q = new THREE.Quaternion();
 
 export class Exclusif {
   constructor(level) {
-    this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt'].map((id) => new Stand(this, id));
+    this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt', 'vip'].map((id) => new Stand(this, id));
     this.borne_(); chargeBete().then(() => { if (level.mort) return; for (const s of this.S) s.montre(); this.pret = true; this.maj(); });
   }
   // un vrai achat : on prévient, puis on ouvre la page de paiement du créateur du jeu
   achete(id) {
     const g = this.game, v = VENTES[id], l = lienAchat(id), N = PEAUX[id]?.niveau; if (!l) { g.audio.play('erreur'); return g.hud.dit(N ? `La vente n’est pas encore ouverte. Passe niveau ${N} pour avoir ce monstre gratuitement !` : 'La vente n’est pas encore ouverte. Tu as un code cadeau ? Tape-le sur la borne !', { dur: 4.2 }); }
-    if (g.vr) return g.hud.dit('Pour acheter, sors de la VR et reviens ici en jouant sur l’écran.', { dur: 4.5 }); g.saisie.achat({ titre: `${v.nom} : ${v.prix}`, texte: 'C’est du vrai argent. Si tu n’es pas majeur, demande d’abord à tes parents. Après le paiement, tu recevras un code cadeau : tape-le sur la borne de la salle Exclusif.', lien: l });
+    if (g.vr) return g.hud.dit('Pour acheter, sors de la VR et reviens ici en jouant sur l’écran.', { dur: 4.5 }); g.saisie.achat({ titre: `${v.nom} : ${v.prix}`, texte: 'C’est du vrai argent. Si tu n’es pas majeur, demande d’abord à tes parents. Après le paiement, tu recevras un code cadeau : tape-le sur la borne du palais Exclusif.', lien: l });
   }
 
   // --- la borne à codes ---
@@ -126,7 +127,7 @@ export class Exclusif {
   signe() { const s = this.game.save, d = s.d; return [d.peau, s.rang, Math.floor(part(d.xp) * 12), d.exclus.length, d.motif, d.tete, d.visage, d.dos, this.game.vr].join(); }
 
   // le mur cache presque tout : on ne dessine que ce qui se voit par l'entrée
-  voit(p, r) { const H = this.game.player.head; if (H.x < MUR + 0.4) return H.x < MUR || p.distanceToSquared(H) < 900; const t = (MUR - H.x) / (p.x - H.x), z = H.z + (p.z - H.z) * t; return Math.abs(z - ENTREE) < 1 + r * (1 - t) + 0.25; }
+  voit(p, r) { const H = this.game.player.head; if (H.z > MUR - 0.4) return true; if (p.distanceToSquared(H) > 1200) return false; const t = (MUR - H.z) / (p.z - H.z), x = H.x + (p.x - H.x) * t; return Math.abs(x - ENTREE) < 1 + r * (1 - t) + 0.25; }
   update(dt) {
     const g = this.game, jeu = g.etat === 'jeu'; for (const x of [...this.S, ...this.P, this.B]) x.o.visible = jeu && this.voit(x.p, x.r); for (const x of this.S) x.update(dt); for (const x of this.P) x.update(dt);
     this.clavier.update(dt); if ((this.tm = (this.tm || 0) - dt) < 0) { this.tm = 0.5; if (this.pret && this.sig !== this.signe()) this.maj(); }

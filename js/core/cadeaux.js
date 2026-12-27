@@ -1,5 +1,5 @@
-// Codes cadeaux de la salle Exclusif. Ici on ne garde que leurs empreintes : les vrais codes sont chez les créateurs du jeu, qui les donnent après un achat.
-import { TENUE_OG, TENUE_YT } from './cosmetiques.js';
+// Codes cadeaux du palais Exclusif. Ici on ne garde que leurs empreintes : les vrais codes sont chez les créateurs du jeu, qui les donnent après un achat.
+import { TENUE_OG, TENUE_YT, TENUE_VIP } from './cosmetiques.js';
 import { VENTES } from '../ventes.js';
 import { PEAUX } from '../entities/peaux.js';
 const S = globalThis.crypto?.subtle, SEL = 'songe-vr cadeaux 1', TOURS = 200000, L = 20;
@@ -28,9 +28,15 @@ const EMPREINTES = {
   + 'bffd452fa0eb3fa75ecd891848fb1bb1e75bf4301803ba26e3074b873bdc99d6bf19e02032a9bfa52f923b54a84cc2669ebe066e413a837ce04f991b8b716f3c01b924da569a7faea7dae1471b9cac9b1b2969a80140009184ba1c556ea4cec7f60f9630'
   + '9d2f2db1ca7763cd23a4786dea8618dcb082894e446552d53995a575569f6ef7badf9c817e5839c99f0e8c4db95b6c53958033759ccb75bb5da3583c7c3450d01e753e252c0cabd66ff3e844f5d0105ad819fe80eadd972f07797ffc5b2d015eb8c10c1e'
   + 'f5e88ddea9ea08e9a9aa3cbc3ab30340595d8c170c47cf2e6b680790270c446e6801e9136c2274768ed9a56e6b8f3e571307b8c5304c304f53bf557a96bb8213a4548d730700967ebeffa3732607fe9071f704194292d64df1a5c1055f9f3d14ff767d8b',
+  vip: '45511d305eb26457f8f4e5131e63a637bb4a066359304c47a50406afb9e425c02e78e65a4dcdd668922eeeb91c1e3f6d853415dab6656e8e211e5ded0bc6504efa3cd390bed90fff60b4b13e66d18486f30c9e981b62da46ead425976beadaf255edd1e7'
+  + '272f7c648550b7aaa72593c45ecf8591f7b4caacccea169c244bd55c1db751fd36196445700edeee5e5ff65e00bec725aa3acd8492b12e55449a5bcde1ae87f7735c3e21b321217d734cfd95f1197e191f01f6112e696549d12d6ceb828cbaa40c00be3b'
+  + '839ed61be102aa51bafb29be9837c8d3494c6372d1d913e9ed1dc36fa34c0d2af0b35e35ca2b0b14f5e6ca9d7183ceb9202ea2ef5cdb822a116f732dbe016074f96dab3f990f0b9a21cd59ba4ddff010a563ecfdf56782ce788093d41a6eb66ca208fbd8'
+  + 'a589c8bd8a74afbcc84c35c75f3f33f9f8fbb2930c4f4446913f32aac5b3a4df6be40ca593a002143eb294f5ce54bd3ee808120c012f029e4f90bf900873aa4ea07dc2ceaeda39d913ca4d6c6a6afaa594e4798b1d028dabd2fefbac16de45229c11a29f'
+  + '3d7c4299d454ff68b6114bf1a42754251e076948c2c5b758f742894fb71cf174991dc2ee1cdfd5a46ad5173a18c8a7806d36bf40d194c36519a427909f99dee4f260c910842c33d7255b3d190a8af0629b0f138b06a25889edeb4636652495d0e1b5e6bb'
+  + '1c1e8c6f59e90e2a83a210fa855ade2bd5771200f0ec326c52b2b5682f89d6fff7824516b22f75c29550fca36ce9f1983026f2c3b91114de3125ed8cdad6b151b80c3adb2d82404609e0c607cf7e397990dc6eebaee22882078b5ee468e37eea5ab5e638',
 };
 export const net = (code) => String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-// quel article ce code débloque-t-il ? 'lave', 'og', 'yt', 'bucheron', ou null
+// quel article ce code débloque-t-il ? 'lave', 'og', 'yt', 'vip', 'bucheron', ou null
 export async function cadeau(code) {
   code = net(code); if (!S || code.length !== 12) return null; const t = (x) => new TextEncoder().encode(x);
   const m = await S.importKey('raw', t(code), 'PBKDF2', false, ['deriveBits']), b = await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t(SEL), iterations: TOURS }, m, L * 4), h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -40,5 +46,5 @@ export async function cadeau(code) {
 export const nomArticle = (id) => VENTES[id]?.nom || PEAUX[id]?.nom || id;
 // donne l'article au joueur ; faux s'il l'avait déjà
 export function donne(game, id) {
-  const s = game.save; if (!s.debloque(id)) return false; const T = { og: [TENUE_OG, 500], yt: [TENUE_YT, 750] }[id]; if (T) { for (const a of Object.values(T[0])) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += T[1]; s.onSable?.(s.d.sable, T[1]); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
+  const s = game.save; if (!s.debloque(id)) return false; const T = { og: [TENUE_OG, 500], yt: [TENUE_YT, 750], vip: [TENUE_VIP, 1000] }[id]; if (T) { for (const a of Object.values(T[0])) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += T[1]; s.onSable?.(s.d.sable, T[1]); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
 }

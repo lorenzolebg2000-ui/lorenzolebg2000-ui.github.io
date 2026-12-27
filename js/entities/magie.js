@@ -79,7 +79,7 @@ export class Magie {
       ['Voler', () => this.vole(!P.vole), 0, () => [P.vole ? 'Voler : oui' : 'Voler : non', !!P.vole]], ['Murs', () => { P.traverse = !P.traverse; if (P.traverse && !P.vole) this.vole(true); }, 0, () => [P.traverse ? 'Passe-muraille : oui' : 'Passe-muraille : non', P.traverse]],
       ['Vitesse', () => { P.boost = P.boost % 3 + 1; }, 0, () => [`Vitesse x${P.boost}`, P.boost > 1]], ['Taille', () => this.grandir((this.taille + 1) % 3), 0, () => [`Taille ${NOMS_T[this.taille]}`, this.taille > 0]],
       ['Gravité', () => { this.lourd = !this.lourd; }, 0, () => [this.lourd ? 'Gravité : lune' : 'Gravité : normale', this.lourd]], ['Niveau +1', () => s.versRang(s.rang + 1), COUL.or], ['Niveau +10', () => s.versRang(s.rang + 10), COUL.or], ['Sable +1000', () => { s.d.sable += 1000; s.gain(0); g.audio.play('sable'); g.hud.gain(1000); g.level?.lookChange?.(); }, COUL.or],
-      ['Fête pour tous', () => this.fete(this.P.head), COUL.vert], ['Tout débloquer', () => this.toutAvoir(), COUL.vert], ['Retour au lit', () => { this.ferme(); g.rentrer(); }, COUL.rose], ['Revenir au départ', () => { this.ferme(); g.replace(); }, COUL.rose]]);
+      ['Fête pour tous', () => this.fete(this.P.head), COUL.vert], ['Tout débloquer', () => this.toutAvoir(), COUL.vert], ['Retour au lobby', () => { this.ferme(); g.rentrer(); }, COUL.rose], ['Revenir au départ', () => { this.ferme(); g.replace(); }, COUL.rose]]);
     else {
       const J = [...g.net.J.values()].sort((a, b) => a.id - b.id); J.slice(0, 7).forEach((j, i) => {
         const y = 0.13 - i * 0.075, n = new Dessin({ w: 0.44, h: 0.066, px: 512, fog: false, draw: (c, W, h) => { c.fillStyle = 'rgba(255,244,220,.1)'; rond(c, 2, 2, W - 4, h - 4, 22); c.fill(); c.textAlign = 'left'; c.font = police(FORT, 40); c.fillStyle = j.createur ? COUL.or : COUL.creme; c.fillText(j.nom, 22, h / 2 + 3); c.textAlign = 'right'; c.font = police(TEXTE, 32); c.fillStyle = COUL.lavande; c.fillText(j.createur ? 'Owner' : `Niv. ${j.rang}`, W - 20, h / 2 + 2); } }); n.position.set(-0.265, y, -0.03); n.renderOrder = 31; this.pan.add(n); this.B.push(n);
@@ -88,7 +88,7 @@ export class Magie {
       });
     } this.gens = this.signe(); this.peint();
   }
-  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
+  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt', 'vip']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
   signe() { return [...this.game.net.J.values()].map((j) => [j.id, j.nom, j.rang, j.createur].join()).join('|') + this.game.net.actif; }
   // fond du panneau et état des boutons
   peint() {
@@ -96,7 +96,7 @@ export class Magie {
     const g = this.game, n = this.choses.length, seul = this.onglet === 2 && !g.net.J.size, bas = this.onglet === 0 ? `${n} objet${n > 1 ? 's' : ''} sur ${MAX}` : this.onglet === 1 ? `Niveau ${g.save.rang}   ·   ${g.save.d.sable} sable` : g.net.actif ? `Salon ${g.net.code}` : 'Tu joues seul'; const sig = [bas, seul, this.onglet].join(); if (sig === this.sig && this.fond.fait) return; this.sig = sig; this.fond.fait = true;
     this.fond.refait((c, W, h) => {
       const fd = c.createLinearGradient(0, 0, 0, h); fd.addColorStop(0, 'rgba(44,40,98,.97)'); fd.addColorStop(1, 'rgba(24,22,58,.97)'); c.fillStyle = fd; rond(c, 8, 8, W - 16, h - 16, 52); c.fill(); const arc = c.createLinearGradient(0, 0, W, 0); ['#ff5a5a', '#ffb13d', '#ffe95a', '#6fe07a', '#5ab8ff', '#a77bff', '#ff7bd0'].forEach((k, i) => arc.addColorStop(i / 6, k)); c.lineWidth = 9; c.strokeStyle = arc; c.stroke();
-      c.font = police(TITRE, 62); c.fillStyle = arc; c.fillText('PANNEAU ADMIN', W / 2, 72); c.font = police(FORT, 34); c.fillStyle = COUL.lavande; c.fillText(bas, W / 2, h - 42); if (seul) { c.font = police(FORT, 44); c.fillStyle = COUL.creme; c.fillText('Personne d’autre ici.', W / 2, h * 0.52); c.font = police(TEXTE, 36); c.fillStyle = COUL.lavande; c.fillText('Ouvre un salon à la télé de la chambre et donne le code.', W / 2, h * 0.6); }
+      c.font = police(TITRE, 62); c.fillStyle = arc; c.fillText('PANNEAU ADMIN', W / 2, 72); c.font = police(FORT, 34); c.fillStyle = COUL.lavande; c.fillText(bas, W / 2, h - 42); if (seul) { c.font = police(FORT, 44); c.fillStyle = COUL.creme; c.fillText('Personne d’autre ici.', W / 2, h * 0.52); c.font = police(TEXTE, 36); c.fillStyle = COUL.lavande; c.fillText('Ouvre un salon à l’ordinateur du lobby et donne le code.', W / 2, h * 0.6); }
     });
   }
 

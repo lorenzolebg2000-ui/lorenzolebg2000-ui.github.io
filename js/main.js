@@ -62,7 +62,7 @@ class Jeu {
   async renomme(nom) { const d = this.save.d; d.nom = nom; this.save.write(); if (this.net.actif) await this.net.scelle(); this.net.envoieLook(); this.net.change(); this.level?.lookChange?.(); this.boutons(); if (!this.createur.actif) this.magie.ferme(); }
   // un niveau de plus : fête, prime de sable, et les monstres exclusifs aux niveaux 20 et 50
   monte(n, avant) {
-    this.net.envoieLook(); if (n > avant) { this.save.d.sable += 10 * Math.min(20, n - avant); const neufs = LISTE_PEAUX.filter((id) => PEAUX[id].niveau && n >= PEAUX[id].niveau && this.save.debloque(id)); if (this.etat === 'jeu') { if (!this.level?.horreur) this.fx.confettis(_v.set(0, 0, -1).applyQuaternion(this.player.headWorldQuat).multiplyScalar(1.4).add(this.player.head)); this.audio.play('gagne', { vol: 0.6 }); this.hud.dit(`Niveau ${n} !`, { dur: 2, couleur: '#ffc44d' }); for (const id of neufs) this.hud.dit(`Tu as gagné le monstre « ${PEAUX[id].nom} » ! Il t’attend dans la salle Exclusif.`, { dur: 5, couleur: PEAUX[id].couleur }); } for (const id of neufs) this.level?.debloque?.(id); } this.hud.maj(); this.level?.lookChange?.();
+    this.net.envoieLook(); if (n > avant) { this.save.d.sable += 10 * Math.min(20, n - avant) * this.save.fois; const neufs = LISTE_PEAUX.filter((id) => PEAUX[id].niveau && n >= PEAUX[id].niveau && this.save.debloque(id)); if (this.etat === 'jeu') { if (!this.level?.horreur) this.fx.confettis(_v.set(0, 0, -1).applyQuaternion(this.player.headWorldQuat).multiplyScalar(1.4).add(this.player.head)); this.audio.play('gagne', { vol: 0.6 }); this.hud.dit(`Niveau ${n} !`, { dur: 2, couleur: '#ffc44d' }); for (const id of neufs) this.hud.dit(`Tu as gagné le monstre « ${PEAUX[id].nom} » ! Il t’attend au palais Exclusif.`, { dur: 5, couleur: PEAUX[id].couleur }); } for (const id of neufs) this.level?.debloque?.(id); } this.hud.maj(); this.level?.lookChange?.();
   }
   peau() { return peauDe(this.save); }
   finVR() { this.vr = false; this.magie.ferme(); this.hud.vr = false; this.hud.vide(); this.etat = 'titre'; document.body.classList.add('titre'); $('hud').hidden = true; this.player.frozen = true; this.me.root.visible = false; this.monOmbre.visible = false; setTimeout(() => this.taille(), 60); if (this.level?.id !== 'chambre') this.va('chambre', { titre: true }); else if (this.level) this.debut(); }
@@ -81,7 +81,7 @@ class Jeu {
     await this.voile.vers(1, opt.vite ? 0.12 : 0.4, opt.couleur ?? 0x0b0a1e); this.hud.vide(); this.hud.but(''); this.voile.bord(0, 0); this.audio.playAmb(null); this.audio.playMusic(null, 0.8); this.audio.under(false); this.sousEau = false; G.uPlonge.value.w = 0;
     this.net.niveau(''); this.level?.dispose(); this.level = null; this.interact.clear(); this.world.clear(); this.butin = 0; P.setSpeed(false); P.taille(1); this.costume(null); this.flat.geste = null; this.fantome = false; P.noGravity = false; P.water = 0; this.magie.vide(); this.attenteTexte(true);
     try { const { default: L } = await essais(NIVEAUX[id]), l = new L(this, id); l.opt = opt; await l.load(); if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await this.renderer.compileAsync(l.root, this.camera, this.scene); /* sans figer le casque */ this.scene.add(l.root); this.level = l; document.body.classList.toggle('horreur', !!l.horreur); this.debut(opt.repere); l.start(opt); this.renderer.compile(this.scene, this.camera); this.xr.nouveauReve(); this.net.niveau(id); this.magie.arrive(); }
-    catch (e) { console.error('niveau', id, e); this.attenteTexte(false); this.occupe = false; if (id !== 'chambre') { this.hud.dit('Ce rêve ne veut pas s’ouvrir. Retour au lit !'); return this.va('chambre'); } return this.panne(e); }
+    catch (e) { console.error('niveau', id, e); this.attenteTexte(false); this.occupe = false; if (id !== 'chambre') { this.hud.dit('Ce rêve ne veut pas s’ouvrir. Retour au lobby !'); return this.va('chambre'); } return this.panne(e); }
     this.attenteTexte(false); this.occupe = false; P.frozen = this.etat === 'titre'; if (this.etat === 'jeu') this.level.entre?.(false); await this.voile.vers(0, 0.6);
   }
   attenteTexte(on) { this.hud.charge(on); }
@@ -96,7 +96,7 @@ class Jeu {
     const P = this.player, d = new THREE.Vector3().copy(p).sub(P.head).setY(0); if (d.lengthSq() < 1e-4) d.set(0, 0, 1); d.normalize(); if (!this.vr) return d; const f = _v.set(0, 0, -1).applyQuaternion(P.headWorldQuat).setY(0); if (f.lengthSq() < 0.02 || f.normalize().dot(d) > 0.85) return d;
     const a = Math.atan2(f.x, f.z); for (const e of [0, 0.3, -0.3, 0.55, -0.55]) { const q = new THREE.Vector3(Math.sin(a + e), 0, Math.cos(a + e)); if (this.world.ray(P.head, q, 1.6, _h) === Infinity) return q; } return d;
   }
-  trouve(n, p) { this.butin += n; this.save.gain(n); this.audio.play('sable', { pos: p, vol: 0.8 }); if (p) this.fx.gerbe(p, 7, { sorte: 1, vit: 0.7, haut: 0.9, taille: 0.05, couleur: 0xffd76a, gravite: 1.5 }); }
+  trouve(n, p) { this.butin += this.save.gain(n); this.audio.play('sable', { pos: p, vol: 0.8 }); if (p) this.fx.gerbe(p, 7, { sorte: 1, vit: 0.7, haut: 0.9, taille: 0.05, couleur: 0xffd76a, gravite: 1.5 }); }
 
   // --- objets que l'on tient ---
   tient(i) { return this.tenus[i]; }
@@ -123,7 +123,7 @@ class Jeu {
     if (this.etat === 'jeu' && L && !this.enPause) {
       if (this.vr) { if (frame && this.xr.update(frame, dt) && this.aPlacer) { this.aPlacer = false; this.debut(); } } else this.flat.update(dt);
       L.avant?.(dt); this.magie.avant(dt); P.update(dt); this.plonge(this.world.waterAt(P.head) > 0.01); const me = this.me; me.head.copy(P.head); me.quat.copy(P.headWorldQuat); for (const h of P.hands) { const H = me.hands[h.i]; H.p.copy(h.last); H.q.copy(h.quat); H.curl += ((this.tenus[h.i] ? 0.55 : h.grab ? 0.9 : h.touching ? 0.05 : 0.18 + h.grip * 0.7) - H.curl) * Math.min(1, dt * 18); } (this.bete || me).update(dt); this.fx.poseOmbre(this.monOmbre, P.head, 0.6 * P.ech); if (this.fantome) this.monOmbre.visible = false;
-      for (const i of [0, 1]) { const o = this.tenus[i], h = P.hands[i]; if (o) { o.position.copy(_v.set(i ? -0.02 : 0.02, -0.02, -0.06).applyQuaternion(h.quat).add(h.last)); o.quaternion.copy(h.quat); if (this.vr && h.grip < 0.35 && !(o.garde && this.xr.btn[i].a)) this.lache(i); } }
+      for (const i of [0, 1]) { const o = this.tenus[i], h = P.hands[i]; if (o) { o.position.copy(_v.set(i ? -0.02 : 0.02, -0.02, -(o.loin || 0.06)).applyQuaternion(h.quat).add(h.last)); o.quaternion.copy(h.quat); if (this.vr && h.grip < 0.35 && !(o.garde && this.xr.btn[i].a)) this.lache(i); } }
       this.interact.update(dt); L.update(dt); this.net.update(dt); this.magie.update(dt); this.hud.update(dt); this.voile.vig = this.vr && this.save.d.vignette ? THREE.MathUtils.clamp((P.v.length() - 5) / 6, 0, 0.75) : 0; if (!this.vr) this.viseur();
     } else if (L && this.etat === 'titre') L.vitrine?.(this.camera, this.time, dt);
     else if (!L && this.etat === 'jeu') { if (this.vr && frame) this.xr.update(frame, dt); P.update(dt); this.hud.update(dt); } // un rêve se charge

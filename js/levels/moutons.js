@@ -55,7 +55,7 @@ export default class Moutons extends Level {
   bruit(p, v) { if (this.noir?.etat === 'dort' && v > 3.2 && p && p.distanceTo(this.noir.p) < 3 && this.chef) this.leveNoir(); }
   leveNoir() { const g = this.game; if (this.noir.eveille) return; this.noir.reveille(); g.hud.dit('Le Mouton noir s’est réveillé ! Grimpe, il ne sait pas escalader.', { dur: 4.2, couleur: COUL.rouge }); g.audio.playMusic('nuit'); g.audio.playAmb('nuit', 0.9); g.net.evt('noir', {}); }
   compte(i, local = true) {
-    const m = this.troupeau[i], g = this.game; if (!m || m.compte) return; m.saute(this.n); this.n++; const n = this.n; g.audio.play('etape', { rate: 0.8 + n * 0.06, vary: 0 }); g.audio.play('cloche', { vol: 0.6, rate: 0.8 + n * 0.06, vary: 0 }); if (local) g.save.gain(5), (g.butin += 5);
+    const m = this.troupeau[i], g = this.game; if (!m || m.compte) return; m.saute(this.n); this.n++; const n = this.n; g.audio.play('etape', { rate: 0.8 + n * 0.06, vary: 0 }); g.audio.play('cloche', { vol: 0.6, rate: 0.8 + n * 0.06, vary: 0 }); if (local) g.butin += g.save.gain(5);
     this.chiffre.refait((c, W, H) => { c.font = police(TITRE, 320); c.lineWidth = 34; c.lineJoin = 'round'; c.strokeStyle = COUL.nuit; c.strokeText(n, W / 2, H / 2 + 14); c.fillStyle = COUL.or; c.fillText(n, W / 2, H / 2 + 14); }); this.chiffre.t0 = g.time; this.chiffre.visible = true; const c = this.at('coussin0').p; this.chiffre.position.set(0, c.y + 4.4, 7); this.objectif();
     if (n === 3 && this.chef) this.leveNoir(); if (n === 8) { this.sortie.ouvre(); g.hud.dit('Tous comptés ! La porte s’est ouverte en haut des matelas.', { dur: 4.2, couleur: COUL.or }); g.audio.play('gagne', { vol: 0.8 }); g.audio.playMusic('poursuite'); }
   }

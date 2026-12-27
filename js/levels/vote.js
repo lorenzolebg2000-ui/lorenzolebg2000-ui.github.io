@@ -23,7 +23,7 @@ export default class Vote extends Level {
     const g = this.game; g.audio.horreur(); const [, , tex, ...im] = await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffc070, rouge: 0xff2010 } }), policesHorreur(), texture('textures/beton.jpg'), ...IDS.map((id) => image(`assets/images/carte_${id}.webp`))]); this.im = im;
     this.ambiance({ ...AIR, groupes: GR }); this.age = 0; this.t = this.opt?.suite ? DUREE - 4 : DUREE; this.sec = -1; this.ph = 0; this.V = new Map(); this.bots = []; this.force = 1; this.graphe = new Graphe({ noeuds: [[0, 0, 1, 0]], liens: [[]], montees: [], surf: [0] }); this.vit = 1; this.dec = al() * 50; this.gagne = -1; this.nj = 0; this.panne_ = 3; this.averti = !g.save.d.avertiMonstre;
     this.puits(tex); this.panneaux(); this.regles();
-    const m = this.at('retour'), o = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(o, 'retour', 0, 0, 0.03); this.inv = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.m = m; const e = this.at('affiche_retour'); this.pose(panneau('Retour au lit', { w: e.s.x, h: e.s.y, px: 512 }), 'affiche_retour', 0, 0, 0.01);
+    const m = this.at('retour'), o = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(o, 'retour', 0, 0, 0.03); this.inv = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.m = m; const e = this.at('affiche_retour'); this.pose(panneau('Retour au lobby', { w: e.s.x, h: e.s.y, px: 512 }), 'affiche_retour', 0, 0, 0.01);
   }
   // les murs du puits défilent derrière le grillage
   puits(tex) {

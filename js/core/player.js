@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SURFACES, newHit } from './world.js';
 
 const V = () => new THREE.Vector3();
-const _a = V(), _b = V(), _c = V(), _m = V(), _t = V(), _h1 = newHit(), _h2 = newHit(), _h3 = newHit(), _q = new THREE.Quaternion();
+const _a = V(), _b = V(), _c = V(), _m = V(), _t = V(), _h1 = newHit(), _h2 = newHit(), _h3 = newHit(), _h4 = newHit(), _q = new THREE.Quaternion(), _bas = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
 export const CORPS = { rayon: 0.17, longueur: 0.42, yeux: 0.59 }; // capsule sous la tête ; yeux = hauteur des yeux au repos
@@ -25,7 +25,7 @@ export class Player {
     this.headLocal = new THREE.Vector3(0, 1.5, 0); this.headQuat = new THREE.Quaternion(); this.head = V(); this.headWorldQuat = new THREE.Quaternion();
     this.hands = [newHand(0), newHand(1)];
     this.hist = []; this.lastRig = V(); this.lastHead = V(); this.contacts = [];
-    this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.frozen = true; this.time = 0; this.corps = { ...CORPS }; this.mainR = MAIN_R; this.ech = 1; this.allure = null;
+    this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.glT = 9; this.glOK = false; this.glN = new THREE.Vector3(0, 1, 0); this.frozen = true; this.time = 0; this.corps = { ...CORPS }; this.mainR = MAIN_R; this.ech = 1; this.allure = null;
     // réglages de base (le mode chat peut les accélérer)
     this.maxJump = 6.5; this.jumpMul = 1.1; this.limit = 0.3; this.maxArm = 1.5; this.unstick = 1.0; this.gravity = 9.8;
     this.water = 0; this.bounceSkip = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0; this.boost = 1; this.vole = 0; this.traverse = false; // pouvoirs des créateurs : vitesse, vol, passe-muraille
@@ -98,11 +98,19 @@ export class Player {
       const drag = Math.exp(-(1.1 + 0.25 * this.v.length()) * sub * dt); this.v.multiplyScalar(drag);
       if (was <= 0) this.onSplash?.(this.head, Math.abs(this.v.y));
     } else if (!this.noGravity) this.v.y -= this.gravity * dt;
-    const L = this.v.length() * dt, n = Math.min(12, Math.max(1, Math.ceil(L / 0.08)));
+    this._plaque(dt, w); const L = this.v.length() * dt, n = Math.min(12, Math.max(1, Math.ceil(L / 0.08)));
     this.grounded = false; this.fallSpeed = -this.v.y;
     for (let i = 0; i < n; i++) { _m.copy(this.v).multiplyScalar(dt / n); this._shift(_m); this._resolve(true); }
     if (this.grounded && w <= 0 && SURFACES[this.groundSurf].id === 'glisse') this.v.multiplyScalar(Math.exp(-0.07 * this.v.length() * dt)); // dans un toboggan, l'air freine un peu : on va vite, mais on ne s'envole pas dans les virages
     if (this.grounded) { if (this.airTime > 0.25 && this.fallSpeed > 2) this.onLand?.(this.fallSpeed, this.groundSurf); this.airTime = 0; } else this.airTime += dt;
+  }
+
+  // Dans un toboggan, l'eau plaque au fond : sur une pente raide on suit la coque au lieu de la survoler. Un vrai saut, lui, reste libre
+  _plaque(dt, w) {
+    if (this.glT === 0) this.glOK = this.v.dot(this.glN) < 1.2; this.glT += dt; if (!this.glOK || this.glT > 1.2 || w > 0 || this.noGravity || this.v.y > 0.6) return;
+    const y = this.corps.yeux, d = this.world.ray(this.head, _bas, y + 1.4 * this.ech, _h1); if (!(d < y + 1.4 * this.ech) || _h1.normal.y < 0.25 || _h1.normal.y > 0.985 || SURFACES[_h1.surf].id !== 'glisse') return;
+    const N = _h1.normal, v = this.v, l = v.length(), vn = v.dot(N), but = -7 * Math.max(0, d - y) * N.y; if (vn <= but) return;
+    v.addScaledVector(N, (but - vn) * Math.min(1, 14 * dt)); const m = v.length(); if (m > 0.1 && m < l) v.multiplyScalar(l / m); // la pente tourne la vitesse, elle ne la mange pas
   }
 
   // Un créateur qui vole : ni gravité, ni poussée des mains
@@ -119,7 +127,8 @@ export class Player {
     this._shift(_c.subVectors(_a, _c));
     for (const c of this.contacts) {
       const s = SURFACES[c.surf], vn = this.v.dot(c.n);
-      if (c.n.y > 0.5) { this.grounded = true; this.groundSurf = c.surf; this.groundMover = c.mover; }
+      if (c.n.y > (s.id === 'glisse' ? 0.2 : 0.7)) { this.glT = 0; this.glN.copy(c.n); } // on peut aussi entrer dans la glisse en courant depuis le plancher
+      if (c.n.y > 0.5) { this.grounded = true; this.groundNy = c.n.y; this.groundSurf = c.surf; this.groundMover = c.mover; }
       if (vn >= 0) continue;
       const e = s.bounce && vn < -1.6 && (!c.mover || c.mover.rebond) ? s.bounce : 0;
       this.v.addScaledVector(c.n, -vn * (1 + e));
@@ -138,7 +147,10 @@ export class Player {
     out.normal.copy(_h1.normal); out.surf = _h1.surf; out.mover = _h1.mover; out.end.copy(_h1.end); out.slip = slip;
     _t.copy(start).add(move).sub(_h1.end); _t.addScaledVector(_h1.normal, -_t.dot(_h1.normal)).multiplyScalar(slip); // projection sur la surface
     if (_t.lengthSq() < 1e-12) return true;
-    if (this.world.sweep(_h1.end, _t, this.mainR, _h2)) { out.end.copy(_h2.end); return true; }
+    if (this.world.sweep(_h1.end, _t, this.mainR, _h2)) {
+      if (slip > 0.1) { _c.copy(_h1.end).add(_t).sub(_h2.end); _c.addScaledVector(_h2.normal, -_c.dot(_h2.normal)); if (_c.lengthSq() > 1e-10) { this.world.sweep(_h2.end, _c, this.mainR, _h4); out.end.copy(_h4.end); return true; } } // un toboggan est fait de facettes : au creux entre deux, la main continue sur la suivante au lieu de s'y coincer
+      out.end.copy(_h2.end); return true;
+    }
     const p = _b.copy(_h1.end).add(_t); _c.copy(start).add(move).sub(p);
     if (this.world.sweep(p, _c, this.mainR, _h2)) out.end.copy(_h2.end);
     return true;
@@ -184,8 +196,8 @@ export class Player {
       const mv = _a.copy(h.target).sub(h.last); mv.y += g;
       h.colle = this._colle(h, mv);
       if (this._cast(h.last, mv, true, _h3)) {
-        h.first.copy(h.was ? h.last : _h3.end).sub(h.target);
-        h.normal.copy(_h3.normal); h.surf = _h3.surf; h.mover = _h3.mover; h.slipping = _h3.slip > 0.1; h.col = true;
+        h.slipping = _h3.slip > 0.1; const vite = h.slipping && this.v.lengthSq() > 1.5; h.first.copy(h.was && !vite ? h.last : _h3.end).sub(h.target); if (vite) { const k = h.first.dot(this.v); if (k < 0) h.first.addScaledVector(this.v, -k / this.v.lengthSq()); } // lancé dans un toboggan, la main file sur le bord : elle ne retient jamais le corps
+        h.normal.copy(_h3.normal); h.surf = _h3.surf; h.mover = _h3.mover; h.col = true;
         this._souple(h);
         if (!h.was) {
           const vn = this.v.dot(h.normal), e = SURFACES[h.surf].bounce;
@@ -231,7 +243,7 @@ export class Player {
     for (const h of this.hands) {
       if (h.col && !h.grab) {
         const d = h.target.distanceTo(h.last);
-        if (d > 0.12 * this.ech && this.world.lineClear(this.head, h.target) && (d > this.unstick || !this.world.lineClear(this.head, h.last))) { h.last.copy(h.target); h.col = false; }
+        if (d > 0.12 * this.ech && this.world.lineClear(this.head, h.target) && (d > this.unstick || (h.slipping && this.v.lengthSq() > 1.5) || !this.world.lineClear(this.head, h.last))) { h.last.copy(h.target); h.col = false; }
       }
       if (h.was && !h.col) h.airTime = 0; else if (!h.col) h.airTime += dt;
       h.touching = h.was = h.col; if (h.grab) h.was = true;

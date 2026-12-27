@@ -18,25 +18,29 @@ async function gltfTexte(nom) {
   return GL.parseAsync(out, '');
 }
 export const glb = (nom) => garde(glbCache, nom, () => (EN_TEXTE ? gltfTexte(nom) : GL.loadAsync(adresse('assets/' + nom))));
-export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', velours_rouge: 'laine_rose.jpg', capiton: 'capiton.jpg', sable: 'sable.jpg', sable_mouille: 'sable.jpg', danger: 'danger.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg', papier_salon: 'papier_salon.jpg', velours_or: 'laine_rose.jpg', velours_violet: 'laine_rose.jpg', sisal: 'laine_rose.jpg', capiton_rouge: 'capiton.jpg', damier_cuisine: 'damier_cuisine.jpg', faience: 'faience.jpg', plan_bois: 'parquet.jpg', vichy: 'vichy.jpg', goudron: 'goudron.jpg', toile: 'toile_cirque.jpg', peint: 'foire_peint.webp' };
+export const TEX = { parquet: 'parquet.jpg', planches: 'planches.jpg', papier: 'papier.jpg', laine: 'laine.jpg', laine_rose: 'laine_rose.jpg', velours_rouge: 'laine_rose.jpg', capiton: 'capiton.jpg', sable: 'sable.jpg', sable_mouille: 'sable.jpg', danger: 'danger.jpg', couette: 'couette.jpg', herbe: 'herbe.jpg', carrelage: 'carrelage.jpg', carrelage_bleu: 'carrelage_bleu.jpg', damier: 'damier.jpg', platre: 'platre.jpg', roche: 'roche.jpg', ecorce: 'ecorce.jpg', moquette: 'moquette.jpg', papier_hotel: 'papier_hotel.jpg', beton: 'beton.jpg', carrelage_sale: 'carrelage_sale.jpg', lino: 'lino.jpg', peinture: 'peinture.jpg', rouille: 'rouille.jpg', tole: 'tole.jpg', terre: 'terre.jpg', bois_use: 'bois_use.jpg', brique: 'brique.jpg', viande: 'viande.jpg', ecorce_morte: 'ecorce_morte.jpg', papier_salon: 'papier_salon.jpg', velours_or: 'laine_rose.jpg', velours_violet: 'laine_rose.jpg', sisal: 'laine_rose.jpg', capiton_rouge: 'capiton.jpg', damier_cuisine: 'damier_cuisine.jpg', faience: 'faience.jpg', plan_bois: 'parquet.jpg', vichy: 'vichy.jpg', goudron: 'goudron.jpg', toile: 'toile_cirque.jpg', peint: 'foire_peint.webp', mosaique: 'mosaique.jpg', dalles: 'dalles.jpg', panneaux: 'panneaux.webp' };
+const DROITS = ['peint', 'panneaux']; // les affiches peintes ont un haut et un bas
 
 export class Level {
   constructor(game, id) { this.game = game; this.id = id; this.root = new THREE.Group(); this.mark = {}; this.mats = {}; this.mobile = {}; this.jetables = []; this.actifs = []; this.suivis = []; this.reglages = { echelle: 3, teintes: {}, chunk: null }; }
-  async decor({ echelle = 3, emis = {}, chunks = {}, teintes = {}, side = {}, mobiles = ['manege', 'chevaux'] } = {}) { // mobiles : matières qui bougent (pas de collision fixe ; voir this.mobile)
-    const g = this.game, W = g.world, base = `niveaux/${this.id}`, [gl, lm] = await Promise.all([glb(base + '.glb'), essais(() => TL.loadAsync(adresse(`assets/${base}.webp`)))]); delete glbCache[base + '.glb'];
-    lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.anisotropy = 2; this.lm = lm; this.jetables.push(lm); const list = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => list.push(o));
+  async decor({ echelle = 3, emis = {}, chunks = {}, teintes = {}, side = {}, mobiles = ['manege', 'chevaux'], avec = [] } = {}) { // mobiles : matières qui bougent (pas de collision fixe ; voir this.mobile) ; avec : d'autres morceaux de la carte, chacun avec ses fichiers (leurs matières s'appellent « parc/sable »)
+    const W = this.game.world, noms = [this.id, ...avec], L = await Promise.all(noms.map((n) => Promise.all([glb(`niveaux/${n}.glb`), essais(() => TL.loadAsync(adresse(`assets/niveaux/${n}.webp`)))]))); this.morceaux = L.map(([gl]) => gl.scene);
+    await Promise.all(L.map(([gl, lm], z) => this.morceau(gl, lm, z, z ? noms[z] + '/' : '', { echelle, emis, chunks, teintes, side, mobiles }))); for (const n of noms) delete glbCache[`niveaux/${n}.glb`];
+    W.build(); this.lightReader(L.map(([, lm]) => lm.image), echelle); this.root.add(...this.morceaux); return this.morceaux[0];
+  }
+  async morceau(gl, lm, z, q, { echelle, emis, chunks, teintes, side, mobiles }) {
+    const W = this.game.world; lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.anisotropy = 2; if (!z) this.lm = lm; this.jetables.push(lm); const list = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => list.push(o));
     await Promise.all(list.filter((o) => o.isMesh && o.name.startsWith('M_')).map(async (o) => {
-      const k = o.name.slice(2).replace(/_\d+$/, ''), t = TEX[k], map = t ? await texture('textures/' + t, { flip: k !== 'peint' /* les affiches peintes ont un haut et un bas */ }) : null; o.geometry.attributes.uv1 ??= o.geometry.attributes.uv;
-      const m = emis[k] ? baked({ lightMap: lm, scale: 0.2, color: 0x000000, emissive: emis[k], chunk: chunks[k] || '' }) : baked({ map, lightMap: lm, scale: echelle, color: teintes[k] ?? 0xffffff, vertexColors: !t, side: side[k] ?? THREE.FrontSide, chunk: chunks[k] || chunks['*'] || '' }); if (emis[k]) m.uniforms.uEmi.value.multiplyScalar(2.2);
-      o.material = m; o.matrixAutoUpdate = false; this.mats[k] = m; this.jetables.push(m, o.geometry); if (mobiles.includes(k)) this.mobile[k] = o; else W.addStatic(o.geometry, o.matrixWorld);
+      const m0 = o.name.slice(2).replace(/_\d+$/, ''), k = q + m0, t = TEX[m0], map = t ? await texture('textures/' + t, { flip: !DROITS.includes(m0) }) : null; o.geometry.attributes.uv1 ??= o.geometry.attributes.uv;
+      const m = this.mats[k] ?? (emis[k] ? baked({ lightMap: lm, scale: 0.2, color: 0x000000, emissive: emis[k], chunk: chunks[k] || '' }) : baked({ map, lightMap: lm, scale: echelle, color: teintes[k] ?? 0xffffff, vertexColors: !t, side: side[k] ?? THREE.FrontSide, chunk: chunks[k] || chunks[q + '*'] || '' })); if (emis[k] && !this.mats[k]) m.uniforms.uEmi.value.multiplyScalar(2.2); /* une matière coupée en plusieurs zones n'est réglée qu'une fois */
+      o.material = m; o.matrixAutoUpdate = false; this.mats[k] = m; this.jetables.push(m, o.geometry); if (mobiles.includes(k)) this.mobile[k] = o; else W.addStatic(o.geometry, o.matrixWorld, 'pierre', z * 2);
     }));
     for (const o of list) { if (o.isMesh && o.name.startsWith('COL')) { W.addStatic(o.geometry, o.matrixWorld); o.visible = false; } else if (o.userData?.name?.startsWith?.('@') || o.name.startsWith('@')) { const n = (o.userData.name || o.name).slice(1), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); o.matrixWorld.decompose(p, q, s); this.mark[n] = { p, q, s, yaw: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, d: o.userData }; } }
-    W.build(); this.lightReader(lm.image, echelle); this.root.add(gl.scene); return gl.scene;
   }
-  // petite copie de la lightmap pour connaître la lumière sous chaque personnage
-  lightReader(img, ech) {
-    const n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, n, n); const D = c.getImageData(0, 0, n, n).data, L = new Float32Array(256); for (let i = 0; i < 256; i++) L[i] = Math.pow(i / 255, 2.2) * ech;
-    this.game.world.light = { sample: (u, v, out) => { const x = Math.min(n - 1, Math.max(0, u * n | 0)), y = Math.min(n - 1, Math.max(0, v * n | 0)), i = (y * n + x) * 4, r = L[D[i]], g = L[D[i + 1]], b = L[D[i + 2]], a = G.uL0.value, e = G.uL1.value, f = G.uL2.value; return out.setRGB(a.x * r + e.x * g + f.x * b, a.y * r + e.y * g + f.y * b, a.z * r + e.z * g + f.z * b); } };
+  // petite copie de chaque lightmap pour connaître la lumière sous chaque personnage
+  lightReader(imgs, ech) {
+    const n = 512, T = imgs.map((img) => { const cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, n, n); return c.getImageData(0, 0, n, n).data; }), L = new Float32Array(256); for (let i = 0; i < 256; i++) L[i] = Math.pow(i / 255, 2.2) * ech;
+    this.game.world.light = { sample: (u, v, out) => { const z = Math.min(T.length - 1, Math.max(0, u / 2 | 0)), D = T[z], x = Math.min(n - 1, Math.max(0, (u - z * 2) * n | 0)), y = Math.min(n - 1, Math.max(0, v * n | 0)), i = (y * n + x) * 4, r = L[D[i]], g = L[D[i + 1]], b = L[D[i + 2]], a = G.uL0.value, e = G.uL1.value, f = G.uL2.value; return out.setRGB(a.x * r + e.x * g + f.x * b, a.y * r + e.y * g + f.y * b, a.z * r + e.z * g + f.z * b); } };
   }
   // ambiance : couleurs de la brume et de la lumière sur les objets mobiles
   ambiance({ brumeA = 0xcfe6ff, brumeB = 0x6fb4ff, dens = 0.006, max = 0.96, ciel = 0xffffff, sol = 0x9a8c80, soleil = 0xffffff, dir = [0.4, 0.8, 0.3], groupes = null, expo = 1, sat = 1, doux = 0 } = {}) {
@@ -52,10 +56,10 @@ export class Level {
   start() {}
   get chef() { return this.game.net.chef; } // celui qui fait bouger les créatures (toujours vrai quand on joue seul)
   joueurs() { return this.game.net.cibles(); }
-  // le rêve est gagné : récompense, record, retour dans la chambre
+  // le rêve est gagné : récompense, record, retour au lobby
   echappe(texte, gain, rapide = 240) {
-    if (this.fini) return; this.fini = true; const g = this.game, s = g.save.d, t = this.chrono || 0, avant = s.record[this.id], rec = !avant || t < avant, bonus = Math.max(0, Math.round((rapide - t) / 4)); if (rec) s.record[this.id] = Math.round(t * 10) / 10; s.gagne[this.id] = (s.gagne[this.id] || 0) + 1; g.save.gain(gain + bonus); g.save.point(60);
-    const m = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; g.va('chambre', { couleur: 0xfff3d0, gagne: `${texte}\nTemps : ${m}${rec && avant ? ' (nouveau record !)' : ''}\nTu gagnes ${gain + bonus + g.butin} grains de sable` });
+    if (this.fini) return; this.fini = true; const g = this.game, s = g.save.d, t = this.chrono || 0, avant = s.record[this.id], rec = !avant || t < avant, bonus = Math.max(0, Math.round((rapide - t) / 4)); if (rec) s.record[this.id] = Math.round(t * 10) / 10; s.gagne[this.id] = (s.gagne[this.id] || 0) + 1; const recu = g.save.gain(gain + bonus); g.save.point(60);
+    const m = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; g.va('chambre', { couleur: 0xfff3d0, gagne: `${texte}\nTemps : ${m}${rec && avant ? ' (nouveau record !)' : ''}\nTu gagnes ${recu + g.butin} grains de sable${g.save.mention}` });
   }
   update(dt) { for (const a of this.actifs) a.update(dt); }
   clic(i, o, d) { return this.lancables?.clic(i, o, d); }

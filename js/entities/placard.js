@@ -1,4 +1,4 @@
-// Le placard au fond de la chambre : la porte du mode « Be The Monster ». Il grince, il respire, et parfois il regarde.
+// Le placard de la maison hantée : la porte du mode « Be The Monster ». Il grince, il respire, et parfois il regarde.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dyn, glow } from '../core/materials.js';

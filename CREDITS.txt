@@ -30,9 +30,9 @@ Corps du Veilleur
 Packs Quaternius : copies de https://github.com/tilakpatell/tilakverse-assets
 
 Le singe, les monstres, les quatre cartes de « Be The Monster », la cuisine de
-la Patate chaude, le Bac à sable et ses machines, la salle Exclusif, les
-décors, le canard, les textures, les déguisements et les autres objets ont été
-fabriqués exprès pour ce jeu.
+la Patate chaude, le Bac à sable et ses machines, le lobby, le parc aquatique
+et ses 15 toboggans, le palais Exclusif, les décors, le canard, les textures,
+les déguisements et les autres objets ont été fabriqués exprès pour ce jeu.
 
 
 ANIMATIONS

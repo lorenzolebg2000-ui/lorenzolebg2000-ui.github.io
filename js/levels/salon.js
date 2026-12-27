@@ -36,8 +36,8 @@ export default class Salon extends Level {
     this.grains = this.actif(await new Grains(this, 4).prepare()); this.radeaux = await new Radeaux(this).prepare();
     this.lancables = this.actif(new Lancables(this)); for (const k of ['coussin', 'munition']) for (let i = 0; this.mark[k + i]; i++) { const o = this.lancables.ajoute(this.mark[k + i].p); o.loge = k === 'munition'; }
     this.pieds = new THREE.Vector3(); this.lancables.cible({ position: this.pieds, rayon: 0.32, haut: 0.7, touche: (o) => this.recoitCoussin(o) });
-    const m = this.at('retour'), p = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(p, 'retour'); this.inv_ = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.pose(panneau('Retour au lit', { w: 2, h: 0.5, px: 512 }), 'affiche_retour');
-    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lit', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(3.3, 8.25, 9.4); b.rotation.y = Math.PI; this.root.add(b); // dans la loge
+    const m = this.at('retour'), p = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(p, 'retour', 0, 0, 0.1); this.inv_ = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.pose(panneau('Retour au lobby', { w: 2, h: 0.5, px: 512 }), 'affiche_retour');
+    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lobby', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(3.3, 8.25, 9.4); b.rotation.y = Math.PI; this.root.add(b); // dans la loge
     this.tv = new Dessin({ w: 3.72, h: 2.12, px: 900, transparent: false, intensity: 0.95 }); this.pose(this.tv, 'ecran', 0, 0, 0.012); this.horloge(); this.tableau();
     const v = dyn({ color: 0xbfe6f2, transparent: true, opacity: 0.16, gloss: 1, rim: 0.3, side: THREE.DoubleSide }), vitre = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 0.42), v); vitre.position.set(0, 7.55, 7.45); vitre.renderOrder = 3; this.root.add(vitre); this.jetables.push(v); /* la vitre de la loge */
   }
@@ -91,7 +91,7 @@ export default class Salon extends Level {
   change(o) {
     const g = this.game, ok = this.vivant; if (o.s === 0) { for (const q of this.grains.L) q.on = true; for (const b of this.bots) b.prudence = (0.7 + al() * 1.2) * (0.35 + 0.75 * this.force); g.audio.duck(0.5); if (ok) g.hud.dit(o.v ? 'Ça redescend ! La prochaine montera jusqu’au trait orange.' : 'Vite, grimpe ! La lave montera jusqu’au trait orange.', { dur: 3.4, couleur: COULEUR }); }
     else if (o.s === 1) { g.audio.duck(1); g.audio.play('lointain', { vol: 1 }); g.audio.play('alarme', { vol: 0.7 }); g.hud.vide(); g.hud.dit('Le sol est en lave !', { titre: true, dur: 1.7, couleur: COULEUR }); for (const i of [0, 1]) g.haptique(i, 0.7, 350); }
-    else if (o.s === 3 && o.v < DER) { g.audio.play('vidange', { vol: 0.7 }); if (ok) { g.save.gain(6); g.butin += 6; g.audio.play('valide', { vol: 0.7 }); g.hud.dit(`Vague ${o.v + 1} passée ! +6 grains de sable`, { dur: 2, couleur: COUL.or }); } }
+    else if (o.s === 3 && o.v < DER) { g.audio.play('vidange', { vol: 0.7 }); if (ok) { const n = g.save.gain(6); g.butin += n; g.audio.play('valide', { vol: 0.7 }); g.hud.dit(`Vague ${o.v + 1} passée ! +${n} grains de sable`, { dur: 2, couleur: COUL.or }); } }
     else if (o.s === 4) { g.audio.duck(1); g.audio.play('lointain', { vol: 1 }); if (ok) g.hud.dit('La lave ne redescend plus. Monte tout en haut !', { dur: 3.4, couleur: COUL.rouge }); }
   }
   brule(q, n) { // quelqu'un a touché la lave ; n : les vies qui lui restent
@@ -103,7 +103,7 @@ export default class Salon extends Level {
   }
   bilan() {
     const g = this.game, d = g.save.d, id = this.gagnant, moi = g.net.moi.id, q = this.J.find((x) => x.id === id); this.yf = this.lave.y; this.sec = -1; g.audio.duck(1); g.audio.playMusic('chambre2'); g.hud.vide(); for (const b of this.bots) b.joie = 5;
-    if (id === moi) { d.gagne.salon = (d.gagne.salon || 0) + 1; d.force = borne((d.force || 0.85) + 0.05, 0.6, 1.15); g.hud.dit('Tu es le dernier debout : tu as gagné !\n+60 grains de sable', { dur: 4, couleur: COUL.or }); g.save.gain(60); g.save.point(60); g.butin += 60; g.fx.confettis(_v.copy(g.player.head).addScaledVector(g.net.moi.regard, 1.2)); g.audio.play('gagne'); }
+    if (id === moi) { d.gagne.salon = (d.gagne.salon || 0) + 1; d.force = borne((d.force || 0.85) + 0.05, 0.6, 1.15); const n = g.save.gain(60); g.save.point(60); g.butin += n; g.hud.dit(`Tu es le dernier debout : tu as gagné !\n+${n} grains de sable${g.save.mention}`, { dur: 4, couleur: COUL.or }); g.fx.confettis(_v.copy(g.player.head).addScaledVector(g.net.moi.regard, 1.2)); g.audio.play('gagne'); }
     else { if (q) g.fx.confettis(_v.copy(q.head)); g.audio.play('cadeau', { vol: 0.7 }); g.hud.dit(q ? `${q.nom} gagne la partie !` : 'Tout le monde est grillé !', { dur: 4, couleur: COUL.or }); } this.force = borne(d.force * (g.vr ? 0.88 : 1), 0.55, 1.15); this.tableau();
   }
   // ceux qui ont perdu regardent d'en haut

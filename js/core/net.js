@@ -7,7 +7,7 @@ import { place } from './audio.js';
 import { reserve, authentique } from './createurs.js';
 import { RANG_MAX } from './progres.js';
 import { PEAUX } from '../entities/peaux.js';
-const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'vote', 'hopital', 'camp', 'usine', 'foire', 'sandbox', 'salon', 'cuisine'], NOMS = { chambre: 'dans la chambre', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt', vote: 'dans le monte-charge', hopital: 'face au monstre', camp: 'face au monstre', usine: 'face au monstre', foire: 'face au monstre', sandbox: 'au bac à sable', salon: 'au-dessus de la lave', cuisine: 'à la patate chaude' }, _v = new THREE.Vector3();
+const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'vote', 'hopital', 'camp', 'usine', 'foire', 'sandbox', 'salon', 'cuisine'], NOMS = { chambre: 'dans le lobby', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt', vote: 'dans le monte-charge', hopital: 'face au monstre', camp: 'face au monstre', usine: 'face au monstre', foire: 'face au monstre', sandbox: 'au bac à sable', salon: 'au-dessus de la lave', cuisine: 'à la patate chaude' }, _v = new THREE.Vector3();
 const COULS = ['#ffc44d', '#7cc0ff', '#ff9fc4', '#93dd8a', '#c3bdf2', '#ff7b6b', '#8fe8e0', '#ffd2a8'];
 let module = null;
 const charge = () => (module ??= new Promise((ok, non) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = () => (window.Peer ? ok() : non()); s.onerror = () => { module = null; non(); }; document.head.append(s); }));
@@ -55,7 +55,7 @@ export class Net {
   pouls() { const t = performance.now(); this.envoie('.', 0, false); for (const [id, c] of this.L) if (t - (c.vu || t) > 16000) { c.close(); if (this.hote) this.sorti(id); else this.coupe(this.no); } }
 
   // --- messages : [type, numéro de l'expéditeur, contenu] ---
-  fiche() { const d = this.game.save.d, l = { ...d, ...(this.game.level?.essai || {}) }; return { nom: d.nom, look: { fur: l.fur, motif: l.motif, tete: l.tete, visage: l.visage, dos: l.dos }, niveau: this.niv, pid: this.peer?.id, rang: this.game.save.rang, og: this.game.save.a('og'), yt: this.game.save.a('yt'), peau: d.peau, mic: this.micOk, sceau: this.game.createur.actif ? this.sceau : null, ech: this.game.magie.ech }; }
+  fiche() { const d = this.game.save.d, l = { ...d, ...(this.game.level?.essai || {}) }; return { nom: d.nom, look: { fur: l.fur, motif: l.motif, tete: l.tete, visage: l.visage, dos: l.dos }, niveau: this.niv, pid: this.peer?.id, rang: this.game.save.rang, vip: this.game.save.a('vip'), og: this.game.save.a('og'), yt: this.game.save.a('yt'), peau: d.peau, mic: this.micOk, sceau: this.game.createur.actif ? this.sceau : null, ech: this.game.magie.ech }; }
   envoie(t, d, ici = true) { if (!this.actif) return; const m = [t, this.id, d]; if (this.hote) this.relaie(m, 0, ici ? this.niv : null); else { const c = this.L.get(0); if (c?.open) c.send(m); } }
   relaie(m, sauf, niveau) { for (const [id, c] of this.L) if (id !== sauf && c.open && (niveau === null || this.J.get(id)?.niveau === niveau)) c.send(m); }
   accueille(c) { // (hôte) quelqu'un frappe à la porte
@@ -81,13 +81,13 @@ export class Net {
   annonce(t) { if (this.game.etat === 'jeu') this.game.hud.dit(t, { dur: 2.2 }); this.change(); }
 
   // --- qui est qui ---
-  infos(j, f) { j.rang = Math.min(RANG_MAX, Math.max(1, f.rang | 0)); j.og = f.og === true; j.yt = f.yt === true; j.peau = PEAUX[f.peau] ? f.peau : 'bete'; j.ech = Number(f.ech) || 1; }
+  infos(j, f) { j.rang = Math.min(RANG_MAX, Math.max(1, f.rang | 0)); j.vip = f.vip === true; j.og = f.og === true; j.yt = f.yt === true; j.peau = PEAUX[f.peau] ? f.peau : 'bete'; j.ech = Number(f.ech) || 1; }
   // le pseudo d'un créateur ne s'affiche qu'une fois sa signature vérifiée ; en attendant, ou si c'est un imposteur : « Doudou »
   async identite(j, f) {
     const nom = j.brut = propre(f.nom), n = j.tour = (j.tour || 0) + 1; j.sceau = Array.isArray(f.sceau) ? [Number(f.sceau[0]), String(f.sceau[1]).slice(0, 120)] : null; if (!reserve(nom)) { j.nom = nom; j.createur = false; } else { if (!j.createur || j.nom !== nom) { j.nom = 'Doudou'; j.createur = false; } const ok = await authentique(nom, j.pid, j.sceau); if (j.tour !== n) return; j.createur = ok; j.nom = ok ? nom : 'Doudou'; }
     if (j.cible) j.cible.nom = j.nom; j.singe?.decrit(this.tag(j)); this.game.magie.mesure(j);
   }
-  tag(j) { return { nom: j.nom, couleur: COULS[j.id % 8], rang: j.rang, og: j.og, yt: j.yt, createur: j.createur }; }
+  tag(j) { return { nom: j.nom, couleur: COULS[j.id % 8], rang: j.rang, vip: j.vip, og: j.og, yt: j.yt, createur: j.createur }; }
   // un créateur peut faire sortir quelqu'un qui embête les autres ; c'est l'hôte qui ferme sa connexion
   expulse(id, ordre = false) { if (!this.actif || (!ordre && !this.game.createur.actif)) return; if (!this.hote) return this.envoie('dehors', id, false); if (id === this.id) return this.renvoye(); const c = this.L.get(id), j = this.J.get(id); if (!c || j?.createur) return; c.send(['dehors', 0, 0]); setTimeout(() => this.sorti(id), 300); }
   renvoye() { this.quitte(true); this.erreur = 'Un Owner t’a fait sortir du salon.'; this.game.audio.play('erreur'); this.game.hud.dit(this.erreur); this.change(); }
@@ -114,7 +114,7 @@ export class Net {
   get parole() { return { echoCancellation: true, noiseSuppression: true, autoGainControl: true }; }
   // page d'accueil : le navigateur demande l'autorisation du micro avant d'entrer en VR (dans le casque, il ne peut plus poser la question)
   async permis(on) { const d = this.game.save.d; if (on) try { if (!navigator.mediaDevices?.getUserMedia) throw 0; (await navigator.mediaDevices.getUserMedia({ audio: this.parole })).getTracks().forEach((t) => t.stop()); } catch { d.micro = false; this.game.save.write(); return false; } d.micro = !!on; this.game.save.write(); if (this.actif && this.micOk !== d.micro) this.micro(d.micro); return true; }
-  bascule() { if (!this.actif) { this.game.hud.dit('Le chat vocal marche dans un salon d’amis : va à la télé de la chambre.'); return; } const on = !this.micOk; this.veutMic = on; if (!on) this.game.save.d.micro = false; this.micro(on).then((ok) => this.game.hud.dit(ok ? 'Micro ouvert : tes amis t’entendent' : on ? '' : 'Micro coupé', { dur: 1.8, couleur: ok ? '#93dd8a' : '#ff9fc4' })); }
+  bascule() { if (!this.actif) { this.game.hud.dit('Le chat vocal marche dans un salon d’amis : va à l’ordinateur du lobby.'); return; } const on = !this.micOk; this.veutMic = on; if (!on) this.game.save.d.micro = false; this.micro(on).then((ok) => this.game.hud.dit(ok ? 'Micro ouvert : tes amis t’entendent' : on ? '' : 'Micro coupé', { dur: 1.8, couleur: ok ? '#93dd8a' : '#ff9fc4' })); }
   async micro(on) {
     const n = this.nMic = (this.nMic || 0) + 1;
     if (!on) { for (const c of this.appels.values()) c.close(); this.appels.clear(); this.flux?.getTracks().forEach((t) => t.stop()); this.flux = null; const a = this.micOk; this.micOk = false; if (a) this.dit(); return false; }
@@ -131,4 +131,4 @@ export class Net {
   muet(j) { const v = j.voix; if (!v) return; try { v.src.disconnect(); v.g.disconnect(); v.p.disconnect(); v.a.srcObject = null; } catch { /* déjà coupé */ } j.voix = j.appel = null; if (j.singe) j.singe.av.mouth = 0; }
   ecoute(j) { const v = j.voix, av = j.singe.av; v.an.getByteTimeDomainData(v.b); let m = 0; for (const q of v.b) m += Math.abs(q - 128); const tu = j.sourd || this.game.level?.muette?.(j); av.mouth = tu ? 0 : Math.min(1, m / v.b.length / 9); v.g.gain.value = tu ? 0 : 1; place(v.p, av.head); }
 }
-const r1 = (x) => Math.round(x * 10) / 10, resume = (j) => ({ id: j.id, nom: j.brut, look: j.look, niveau: j.niveau, pid: j.pid, rang: j.rang, og: j.og, yt: j.yt, peau: j.peau, mic: j.mic, sceau: j.sceau, ech: j.ech });
+const r1 = (x) => Math.round(x * 10) / 10, resume = (j) => ({ id: j.id, nom: j.brut, look: j.look, niveau: j.niveau, pid: j.pid, rang: j.rang, vip: j.vip, og: j.og, yt: j.yt, peau: j.peau, mic: j.mic, sceau: j.sceau, ech: j.ech });

@@ -37,7 +37,8 @@ export class World {
   }
 
   // geometry : BufferGeometry non transformée ; surf : nom de surface ou attribut _surf déjà présent
-  addStatic(geometry, matrix, surf = 'pierre') {
+  // du : décalage de la lumière cuite (2 par morceau de carte)
+  addStatic(geometry, matrix, surf = 'pierre', du = 0) {
     const g = geometry.index ? geometry : null;
     const pos = geometry.attributes.position, n = pos.count;
     const P = new Float32Array(n * 3), S = new Uint8Array(n), U = new Float32Array(n * 2);
@@ -48,7 +49,7 @@ export class World {
     const sa = geometry.attributes._surf, ua = geometry.attributes.uv1;
     let ks = 16; if (sa) for (let i = 0; i < n; i++) if (sa.getX(i) > 0.9) { ks = 1; break; }
     if (sa) for (let i = 0; i < n; i++) S[i] = Math.max(0, Math.round(sa.getX(i) * ks)); else S.fill(SURF_ID[surf] ?? 0);
-    if (ua) for (let i = 0; i < n; i++) { U[i * 2] = ua.getX(i); U[i * 2 + 1] = ua.getY(i); } else U.fill(-1);
+    if (ua) for (let i = 0; i < n; i++) { U[i * 2] = ua.getX(i) + du; U[i * 2 + 1] = ua.getY(i); } else U.fill(-1);
     let I;
     const src = g ? geometry.index.array : null, ni = src ? src.length : n; I = new Uint32Array(ni); let k = 0; const J = []; // J : les prises (barreaux, cordes)
     for (let t = 0; t < ni; t += 3) { const a = src ? src[t] : t, b = src ? src[t + 1] : t + 1, c = src ? src[t + 2] : t + 2; if (sa && sa.getX(a) < 0) continue; if (SURFACES[S[a]].grab) { J.push(a, b, c); continue; } I[k++] = a; I[k++] = b; I[k++] = c; } // _surf négatif : simple décor

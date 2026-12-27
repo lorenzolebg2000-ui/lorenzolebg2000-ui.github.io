@@ -1,4 +1,4 @@
-// Les peaux de la bête : on les choisit dans la salle Exclusif ou dans le Bac à sable, et on les porte dans « Be The Monster ».
+// Les peaux de la bête : on les choisit au palais Exclusif ou dans le Bac à sable, et on les porte dans « Be The Monster ».
 // fur : pelage, peau : endroits sans poils, oeil : yeux, veine + vk : fissures lumineuses et leur force, roche : 1 = croûte de pierre au lieu de poils ; exclu + niveau : à gagner à ce niveau, ou avec un code cadeau
 export const PEAUX = {
   bete: { nom: 'La Bête', sous: 'Celle de tes cauchemars', fur: 0x3a2b25, peau: [0.105, 0.058, 0.05], oeil: 0xff5a14, couleur: '#ff6a4a' },
