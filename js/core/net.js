@@ -7,7 +7,7 @@ import { place } from './audio.js';
 import { reserve, authentique } from './createurs.js';
 import { RANG_MAX } from './progres.js';
 import { PEAUX } from '../entities/peaux.js';
-const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'vote', 'hopital', 'camp', 'usine', 'sandbox', 'salon'], NOMS = { chambre: 'dans la chambre', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt', vote: 'dans le monte-charge', hopital: 'face au monstre', camp: 'face au monstre', usine: 'face au monstre', sandbox: 'au bac à sable', salon: 'au-dessus de la lave' }, _v = new THREE.Vector3();
+const PRE = 'songe-vr-1-', MAX = 8, NIVEAUX = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'vote', 'hopital', 'camp', 'usine', 'foire', 'sandbox', 'salon', 'cuisine'], NOMS = { chambre: 'dans la chambre', moutons: 'avec les moutons', bains: 'aux bains', hotel: 'à l’hôtel', foret: 'dans la forêt', vote: 'dans le monte-charge', hopital: 'face au monstre', camp: 'face au monstre', usine: 'face au monstre', foire: 'face au monstre', sandbox: 'au bac à sable', salon: 'au-dessus de la lave', cuisine: 'à la patate chaude' }, _v = new THREE.Vector3();
 const COULS = ['#ffc44d', '#7cc0ff', '#ff9fc4', '#93dd8a', '#c3bdf2', '#ff7b6b', '#8fe8e0', '#ffd2a8'];
 let module = null;
 const charge = () => (module ??= new Promise((ok, non) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js'; s.onload = () => (window.Peer ? ok() : non()); s.onerror = () => { module = null; non(); }; document.head.append(s); }));

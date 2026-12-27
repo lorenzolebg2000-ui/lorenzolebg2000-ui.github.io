@@ -75,12 +75,18 @@ export class Player {
   update(dt) {
     this.time += dt; this.sync();
     if (this.frozen) { for (const h of this.hands) { h.last.copy(h.target); h.touching = h.was = false; } this.lastRig.copy(this.rig.position); this.lastHead.copy(this.head); return; }
-    this.world.syncMovers(); if (this.vole) return this._vole(dt);
+    this.world.syncMovers(); if (this.vole) return this._vole(dt); this._porte();
     this._integrate(dt);
     if (!this.flat) this._locomote(dt); else this._flatHands(dt);
     this._resolve(false);
     this.lastHead.copy(this.head);
     if (this.head.y < this.world.killY) this.onFall?.();
+  }
+
+  // sur un manège qui tourne, on est emporté avec lui : le corps debout dessus, et la main posée dessus
+  _porte() {
+    const m = this.grounded && this.groundMover; if (m && m.porte && m.active && m.delta) { _a.copy(this.head); _a.y -= this.corps.yeux; _b.copy(_a).applyMatrix4(m.delta).sub(_a); if (_b.lengthSq() < 0.09) { this._shift(_b); this.lastRig.add(_b); this.lastHead.add(_b); } }
+    for (const h of this.hands) if (h.was && h.mover?.porte && h.mover.delta) { _a.copy(h.last).applyMatrix4(h.mover.delta); if (_a.distanceToSquared(h.last) < 0.09) h.last.copy(_a); }
   }
 
   _integrate(dt) {
@@ -179,7 +185,7 @@ export class Player {
       h.colle = this._colle(h, mv);
       if (this._cast(h.last, mv, true, _h3)) {
         h.first.copy(h.was ? h.last : _h3.end).sub(h.target);
-        h.normal.copy(_h3.normal); h.surf = _h3.surf; h.slipping = _h3.slip > 0.1; h.col = true;
+        h.normal.copy(_h3.normal); h.surf = _h3.surf; h.mover = _h3.mover; h.slipping = _h3.slip > 0.1; h.col = true;
         this._souple(h);
         if (!h.was) {
           const vn = this.v.dot(h.normal), e = SURFACES[h.surf].bounce;
@@ -209,7 +215,7 @@ export class Player {
       if (h.grab) { h.prevTarget.copy(h.target); continue; }
       _a.copy(h.target).sub(h.last); if (h.colle && h.col) this._colle(h, _a);
       if (this.bounceSkip > this.time) { if (this.world.sweep(h.last, _a, this.mainR, _h3)) h.last.copy(_h3.end); else h.last.copy(h.target); }
-      else if (this._cast(h.last, _a, !both, _h3)) { h.last.copy(_h3.end); if (!h.col) { h.normal.copy(_h3.normal); h.surf = _h3.surf; if (!h.was) this._touch(h, h.vel.length()); } h.col = true; } else h.last.copy(h.target);
+      else if (this._cast(h.last, _a, !both, _h3)) { h.last.copy(_h3.end); if (!h.col) { h.normal.copy(_h3.normal); h.surf = _h3.surf; h.mover = _h3.mover; if (!h.was) this._touch(h, h.vel.length()); } h.col = true; } else h.last.copy(h.target);
       h.prevTarget.copy(h.target);
     }
     this._history(dt);

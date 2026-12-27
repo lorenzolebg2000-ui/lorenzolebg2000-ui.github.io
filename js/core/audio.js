@@ -47,6 +47,8 @@ export class Audio {
   prepare(...L) { if (this.ctx) for (const n of L) this.calcule(n); }
   // les sons du mode « Be The Monster » ne se chargent que si l'on y joue
   horreur() { this.peur = true; if (!this.ctx) return null; this.clip('mus_traque'); return this.lot('sons2', 'bruitages2'); }
+  // un morceau plus long, dans son propre fichier, que l'on joue ensuite comme un bruit (la comptine du manège)
+  async morceau(nom) { if (!this.ctx || this.sons[nom]) return; const b = await this.clip(nom); if (b) this.sons[nom] = { L: [[0, b.duration - 0.05]], b, dec: 0.001 }; }
   // pos : THREE.Vector3 (son placé) ou null (dans la tête)
   play(name, { pos = null, vol = 1, rate = 1, vary = 0.06, i = -1, ref = 1.4, max = 60, rolloff = 1.1, delay = 0 } = {}) {
     const son = this.sons[name] || this.calcule(name); if (!son || this.ctx.state !== 'running') return null;

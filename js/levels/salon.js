@@ -197,6 +197,7 @@ export default class Salon extends Level {
   etatReseau() { const F = this.fin_; return { ph: this.ph, t: r2(this.t), T: r2(this.T), f: F ? [r2(F.t), r2(F.y), Math.round(F.k * 1e4) / 1e4] : 0, v: [...this.vies].slice(0, 16), g: this.gagnant, b: this.bots.map((b) => [b.i, b.etatNet(), b.mort_ ? 1 : 0]) }; }
   renumerote(f) { const V = [...this.vies].map(([i, n]) => [f(i), n]).filter(([i]) => i >= 0); this.vies = new Map(V); this.ordre = this.ordre.map(f).filter((i) => i >= 0); if (this.gagnant >= 0) this.gagnant = f(this.gagnant); }
   recoit(d) {
+    if (this.etaitChef === true && !this.chef) return; // on vient de céder la place : notre partie part d'abord chez le nouveau chef (« relais »)
     const N = Number.isFinite; if (![0, 1, 2].includes(d.ph) || !Array.isArray(d.v) || !Array.isArray(d.b) || (d.ph === 0 && this.ph && this.game.time < this.garde_)) return; if (N(d.t)) this.t = borne(d.t, -1, 60);
     const la = new Set(); for (const e of d.b.slice(0, BOTS.length)) { if (!Array.isArray(e) || !BOTS[e[0]] || la.has(e[0])) continue; la.add(e[0]); const b = this.bots.find((x) => x.i === e[0]) || this.nouveau(e[0]); b.sim = false; b.mort_ = !!e[2]; b.recu(e[1]); b.p.copy(b.av.head).y -= 0.56; } for (const b of [...this.bots]) if (!la.has(b.i)) this.retire(b);
     this.J = this.liste(); const V = d.v.slice(0, 16).filter((e) => Array.isArray(e) && N(e[0]) && N(e[1])), F = Array.isArray(d.f) && d.f.length === 3 && d.f.every(N) ? { t: d.f[0], y: d.f[1], k: borne(d.f[2], 0, 2) } : null, av = this.ph;

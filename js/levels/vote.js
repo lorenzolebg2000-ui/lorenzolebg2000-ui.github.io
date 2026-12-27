@@ -14,6 +14,7 @@ import { Avis } from '../entities/avis.js';
 import { adresse } from '../core/fichiers.js';
 const DUREE = 20, TOTAL = 6, ROLES = ['monstre', 'survivant', 'hasard'], NOMS = ['Le monstre', 'Un survivant', 'Au hasard'], AIDE = ['Déchiquette tout le monde', 'Cache-toi et survis', 'On verra bien…'], AIR = { brumeA: 0x0a0807, brumeB: 0x040303, dens: 0.02, max: 0.95, ciel: 0xb0a090, sol: 0x3a322c, soleil: 0xb8a48c, dir: [0.1, 0.95, 0.2], expo: 1.2, sat: 0.95 }, GR = [[1, 0.82, 0.55], [0.36, 0.5, 0.8], [0.8, 0.12, 0.04]];
 const HORREUR = '%px Creepster, Impact, sans-serif', _v = new THREE.Vector3(), _w = new THREE.Vector3(), al = Math.random, borne = (x, a, b) => Math.min(b, Math.max(a, x));
+const carte = (i) => Number.isInteger(i) && i >= 0 && i < IDS.length; // un vrai numéro de carte ?
 let derniere = -1; // qui était la bête à la manche d'avant (chacun son tour)
 const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = adresse(src); });
 export default class Vote extends Level {
@@ -59,7 +60,7 @@ export default class Vote extends Level {
   compte() { const n = IDS.map(() => 0); for (const [, q] of this.V) if (q.v >= 0) n[q.v]++; return n; }
 
   // --- les autres singes qui descendent avec nous ---
-  peuple() { const n = borne(TOTAL - this.joueursIci().length, 0, BOTS.length); while (this.bots.length > n) { const b = this.bots.pop(); this.V.delete(b.id); b.dispose(); } while (this.bots.length < n) { const i = this.bots.length, b = new Bot(this, i), P = [[-3.6, -3.0, -0.5], [3.6, -2.9, 0.6], [-1.22, -3.45, 0.15], [1.22, -3.4, -0.2], [-3.4, 1.5, -1.2], [3.2, 2.7, 0.5], [-1.9, 3.2, -0.2]][i]; b.fige = 1e9; b.gestes = (h, s, a, q) => { void q; if (h === 1 && b.leve > 0 && b.regard) { _v.copy(b.regard).sub(b.av.head).setY(0).normalize(); a.copy(b.av.head).addScaledVector(_v, 0.35); a.y += 0.32 * Math.min(1, b.leve * 3); } }; b.naît(_w.set(P[0], 0, P[1]), P[2]); b.leve = 0; b.tv = 2.5 + al() * 9 + i * 0.6; this.bots.push(b); } }
+  peuple() { const n = borne(TOTAL - this.joueursIci().length, 0, BOTS.length); while (this.bots.length > n) { const b = this.bots.pop(); this.V.delete(b.id); b.dispose(); } while (this.bots.length < n) { const i = this.bots.length, b = new Bot(this, i), P = [[-3.95, -2.75, -0.6], [3.95, -2.8, 0.7], [-2.13, -3.45, 0.15], [2.13, -3.4, -0.2], [-3.4, 1.5, -1.2], [3.2, 2.7, 0.5], [-1.9, 3.2, -0.2]][i]; b.fige = 1e9; b.gestes = (h, s, a, q) => { void q; if (h === 1 && b.leve > 0 && b.regard) { _v.copy(b.regard).sub(b.av.head).setY(0).normalize(); a.copy(b.av.head).addScaledVector(_v, 0.35); a.y += 0.32 * Math.min(1, b.leve * 3); } }; b.naît(_w.set(P[0], 0, P[1]), P[2]); b.leve = 0; b.tv = 2.5 + al() * 9 + i * 0.6; this.bots.push(b); } }
   estPris() { return false; } menaces() { return []; } proies() { return []; } visee() { return 0; }
 
   // --- départ : le chef compte ---
@@ -80,11 +81,11 @@ export default class Vote extends Level {
       if (!la.length) { c.font = police(TEXTE, 27); c.fillStyle = 'rgba(240,228,208,.6)'; c.fillText(pris ? '' : 'Touche pour voter', W / 2, H * 0.86); } if (pris || perdu) { c.fillStyle = 'rgba(6,4,4,.68)'; c.fillRect(0, 0, W, H); } if (pris) { c.font = police(HORREUR, 64); c.fillStyle = '#e8dcc8'; c.fillText('PARTIE EN COURS', W / 2, H * 0.4); } if (choisi || this.gagne === i) { c.lineWidth = 16; c.strokeStyle = this.gagne === i ? '#ffd27a' : '#ff2a1c'; c.strokeRect(8, 8, W - 16, H - 16); } }); });
     this.roles.forEach((d, i) => { const on = q.r === ROLES[i]; d.refait((c, W, H) => { c.fillStyle = on ? ['#7a0c0a', '#7a5a14', '#23406a'][i] : '#1c1717'; c.fillRect(0, 0, W, H); c.lineWidth = on ? 14 : 5; c.strokeStyle = on ? '#ffe2b0' : '#4a4040'; c.strokeRect(7, 7, W - 14, H - 14); c.font = police(HORREUR, 66); c.fillStyle = on ? '#fff4dc' : '#a89c90'; c.fillText(NOMS[i].toUpperCase(), W / 2, H * 0.4, W * 0.9); c.font = police(TEXTE, 27); c.fillText(AIDE[i], W / 2, H * 0.66, W * 0.92); }); });
   }
-  signature() { let s = ''; for (const [i, q] of this.V) s += i + ':' + q.v + ','; for (let i = 0; i < 3; i++) s += this.enCours(i) ? 1 : 0; return s; }
+  signature() { let s = ''; for (const [i, q] of this.V) s += i + ':' + q.v + ','; for (let i = 0; i < IDS.length; i++) s += this.enCours(i) ? 1 : 0; return s; }
   update(dt) {
     super.update(dt); const g = this.game, P = g.player, chef = this.chef; this.age += dt; const J = this.joueursIci(); if (J.length !== this.nj) { if (J.length > this.nj && this.nj && chef) this.t = Math.max(this.t, 10); this.nj = J.length; for (const id of [...this.V.keys()]) if (id < 100 && !J.includes(id)) this.V.delete(id); this.peuple(); this.sec = -1; if (this.moi().v >= 0) this.dis(); }
     // les singes ordinateurs votent aussi
-    for (const b of this.bots) { b.update(dt); b.leve = Math.max(0, b.leve - dt); if (this.ph || this.averti || !chef) continue; if ((b.tv -= dt) < 0) { b.tv = 1e9; const L = [0, 1, 2].filter((i) => !this.enCours(i)); if (L.length) this.vois(b.id, L[al() * L.length | 0], 'hasard'); } }
+    for (const b of this.bots) { b.update(dt); b.leve = Math.max(0, b.leve - dt); if (this.ph || this.averti || !chef) continue; if ((b.tv -= dt) < 0) { b.tv = 1e9; const L = IDS.map((_, i) => i).filter((i) => !this.enCours(i)); if (L.length) this.vois(b.id, L[al() * L.length | 0], 'hasard'); } }
     if (this.ph === 0) { const seul = !g.net.actif || J.length < 2; if (!(seul && this.averti) && !g.net.renoue) this.t -= dt; if (chef && !g.net.renoue) { if (this.t > 3.2 && !this.averti && J.every((id) => (this.V.get(id)?.v ?? -1) >= 0)) this.t = 3.2; if (this.t <= 0) this.decide(); } const s = Math.max(0, Math.ceil(this.t)); if (s !== this.sec) { this.sec = s; this.horloge(s); if (s <= 5 && s > 0 && !this.averti) g.audio.play('tic', { vol: 0.8, rate: 0.7 }); } }
     else if ((this.tp -= dt) < 0 && !this.parti && !g.occupe) { this.parti = true; const c = this.choix; g.va(IDS[c.carte], { bete: c.bete, graine: c.graine, joueurs: c.joueurs, couleur: 0x050202 }); return; }
     if ((this.ts = (this.ts || 0) - dt) < 0) { this.ts = 0.25; if (this.signature() !== this.sig) this.redessine(); }
@@ -101,9 +102,9 @@ export default class Vote extends Level {
   etatReseau() { return this.ph ? { p: this.choix } : { t: Math.round(this.t * 10) / 10, v: [...this.V].map(([i, q]) => [i, q.v, ROLES.indexOf(q.r)]) }; }
   // l'hôte du salon est parti : les numéros des joueurs ont changé
   renumerote(f) { const V = [...this.V], c = this.choix; this.V.clear(); for (const [i, q] of V) if (f(i) >= 0) this.V.set(f(i), q); if (c) this.choix = { ...c, bete: f(c.bete) < 0 ? ID_BETE : f(c.bete), joueurs: c.joueurs.map(f).filter((i) => i >= 0) }; this.redessine(); }
-  recoit(d) { if (d.p) return this.part(d.p); if (Number.isFinite(d.t)) this.t = borne(d.t, 0.05, 60); if (!Array.isArray(d.v)) return; const moi = this.game.net.moi.id; for (const e of d.v.slice(0, 20)) { if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] === moi) continue; const v = [-1, 0, 1, 2].includes(e[1]) ? e[1] : -1, a = this.V.get(e[0]); if (!a || a.v !== v) this.vois(e[0], v, ROLES[e[2]] || 'hasard'); } }
-  part(d) { if (this.ph || !d || ![0, 1, 2].includes(d.carte) || !Number.isInteger(d.bete) || !Number.isInteger(d.graine) || !Array.isArray(d.joueurs)) return; this.pars({ carte: d.carte, bete: d.bete, graine: d.graine, joueurs: d.joueurs.filter(Number.isInteger).slice(0, 8) }); }
-  evenement(k, d, j) { if (k === 'voeu') { if ([-1, 0, 1, 2].includes(d.v)) this.vois(j.id, d.v, ROLES[d.r] || 'hasard'); } else if (k === 'part' && j.id < this.game.net.id) this.part(d); }
+  recoit(d) { if (d.p) return this.part(d.p); if (Number.isFinite(d.t)) this.t = borne(d.t, 0.05, 60); if (!Array.isArray(d.v)) return; const moi = this.game.net.moi.id; for (const e of d.v.slice(0, 20)) { if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] === moi) continue; const v = carte(e[1]) ? e[1] : -1, a = this.V.get(e[0]); if (!a || a.v !== v) this.vois(e[0], v, ROLES[e[2]] || 'hasard'); } }
+  part(d) { if (this.ph || !d || !carte(d.carte) || !Number.isInteger(d.bete) || !Number.isInteger(d.graine) || !Array.isArray(d.joueurs)) return; this.pars({ carte: d.carte, bete: d.bete, graine: d.graine, joueurs: d.joueurs.filter(Number.isInteger).slice(0, 8) }); }
+  evenement(k, d, j) { if (k === 'voeu') { if (d.v === -1 || carte(d.v)) this.vois(j.id, d.v, ROLES[d.r] || 'hasard'); } else if (k === 'part' && j.id < this.game.net.id) this.part(d); }
   dispose() { for (const b of this.bots) b.dispose(); this.bots.length = 0; super.dispose(); }
 }
 // une main ensanglantée pour chaque vote

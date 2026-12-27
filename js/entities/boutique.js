@@ -1,4 +1,4 @@
-// La boutique du Marchand de Sable : six présentoirs, quatre rayons, essayage et achat.
+// La boutique du Marchand de Sable : six présentoirs, les nouveautés, quatre rayons, essayage et achat.
 import * as THREE from 'three';
 import { Bouton, Dessin, panneau, police, rond, COUL, FORT, TITRE, TEXTE } from '../core/ui3d.js';
 import { ARTICLES, RAYONS, PAR_ID, objet, habille, matiere, motifN } from '../core/cosmetiques.js';
@@ -7,7 +7,8 @@ import { dyn } from '../core/materials.js';
 import { Perso } from './perso.js';
 import { Bulle } from './bulle.js';
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-const ASTUCES = ['Touche un objet pour l’essayer, puis regarde-toi dans le miroir.', 'Il paraît que cinq bananes dorées sont cachées dans cette chambre…', 'Le sable se trouve dans les rêves. Plus tu t’échappes vite, plus tu en gagnes !', 'À l’hôtel, ne reste jamais dans la lumière du Veilleur.', 'Le canard n’avance que si tu ne le regardes pas. Étrange, non ?', 'Un coussin bien lancé étourdit n’importe quel cauchemar !', 'Compte les moutons, mais laisse dormir le noir.'];
+const ASTUCES = ['Touche un objet pour l’essayer, puis regarde-toi dans le miroir.', 'Il paraît que cinq bananes dorées sont cachées dans cette chambre…', 'Le sable se trouve dans les rêves. Plus tu t’échappes vite, plus tu en gagnes !', 'À l’hôtel, ne reste jamais dans la lumière du Veilleur.', 'Le canard n’avance que si tu ne le regardes pas. Étrange, non ?', 'Un coussin bien lancé étourdit n’importe quel cauchemar !', 'Compte les moutons, mais laisse dormir le noir.', 'De nouveaux déguisements ! Ils sont dans le premier bouton : Nouveau.'];
+const ONGLETS = [['neuf', 'Nouveau', 'Nouveautés'], ...RAYONS.map(([k, n]) => [k, n, n])], rang = (a) => (a.pack ? 1e6 : a.prix);
 export class Boutique {
   constructor(level) { this.level = level; this.game = level.game; this.rayon = 0; this.page = 0; this.places = []; this.t = 0; this.loin = 0; this.salue = -99; this.astuce = 12; this.nA = Math.floor(Math.random() * ASTUCES.length); }
   async prepare() {
@@ -18,7 +19,7 @@ export class Boutique {
     // pupitre : rayons et pages
     const c = L.at('comptoir'), p = this.pupitre = new THREE.Group(); p.position.copy(c.p); p.quaternion.copy(c.q); p.rotateX(-0.32); L.root.add(p);
     const fond = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.46, 0.05).translate(0, 0, -0.06), dyn({ color: 0x37356f })); p.add(fond); L.suit({ position: c.p, probe: (k) => fond.material.uniforms.uProbe.value.set(k.r, k.g, k.b) });
-    this.onglets = RAYONS.map(([, nom], i) => { const b = new Bouton(g, { w: 0.51, h: 0.185, d: 0.05, texte: nom, couleur: COUL.lavande, size: 0.6, presse: () => this.affiche(i, 0), aide: nom }); b.position.set(-0.81 + i * 0.54, 0.105, 0.012); p.add(b); return b; });
+    this.onglets = ONGLETS.map(([, nom], i) => { const b = new Bouton(g, { w: 0.405, h: 0.185, d: 0.05, texte: nom, couleur: COUL.lavande, size: 0.6, presse: () => this.affiche(i, 0), aide: nom }); b.position.set(-0.86 + i * 0.43, 0.105, 0.012); p.add(b); return b; });
     for (const s_ of [-1, 1]) { const b = new Bouton(g, { w: 0.3, h: 0.185, d: 0.05, texte: s_ < 0 ? '<' : '>', couleur: COUL.or, size: 0.95, presse: () => this.affiche(this.rayon, this.page + s_), aide: s_ < 0 ? 'Page d’avant' : 'Page suivante' }); b.position.set(s_ * 0.915, -0.105, 0.012); p.add(b); }
     this.titre = new Dessin({ w: 1.44, h: 0.185, px: 700 }); this.titre.position.set(0, -0.105, -0.028); p.add(this.titre);
     // présentoirs
@@ -30,8 +31,8 @@ export class Boutique {
   }
   vide(p) { if (p.item) { p.item.removeFromParent(); p.item.mesh?.material.dispose(); p.item = null; } if (p.av) { p.av.dispose(); p.av = null; } p.lum = null; }
   affiche(r, page) {
-    const L = ARTICLES.filter((a) => a.r === RAYONS[r][0] && (!a.pack || this.game.save.a(a.pack))), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(RAYONS[i][1], i === r ? COUL.or : COUL.lavande));
-    this.titre.refait((c, w, h) => { c.fillStyle = COUL.nuit; rond(c, 2, 2, w - 4, h - 4, h * 0.3); c.fill(); c.fillStyle = COUL.creme; c.font = police(TITRE, 46); c.fillText(`${RAYONS[r][1]}  ${this.page + 1} / ${n}`, w / 2, h / 2 + 3); });
+    const L = r ? ARTICLES.filter((a) => a.r === ONGLETS[r][0] && (!a.pack || this.game.save.a(a.pack))).sort((a, b) => rang(a) - rang(b)) : ARTICLES.filter((a) => a.neuf), n = Math.ceil(L.length / 6); this.rayon = r; this.page = (page + n) % n; this.onglets.forEach((b, i) => b.texte(ONGLETS[i][1], i === r ? COUL.or : i ? COUL.lavande : COUL.rose));
+    this.titre.refait((c, w, h) => { c.fillStyle = COUL.nuit; rond(c, 2, 2, w - 4, h - 4, h * 0.3); c.fill(); c.fillStyle = COUL.creme; c.font = police(TITRE, 46); c.fillText(`${ONGLETS[r][2]}  ${this.page + 1} / ${n}`, w / 2, h / 2 + 3); });
     this.places.forEach((p, i) => {
       this.vide(p); const a = p.art = L[this.page * 6 + i] || null; p.b.visible = !!a; p.zone.visible = !!a; if (!a) return; p.naissance = this.t + i * 0.05;
       if (a.r === 'motif') { const av = p.av = new Avatar({ fur: this.game.save.d.fur, motif: motifN(a.id) }); av.scale = 0.5; av.lids = 0.1 + Math.random() * 0.3; this.level.root.add(av.root); _q.setFromAxisAngle(UP, p.m.yaw + Math.PI); av.quat.copy(_q); av.bodyYaw = p.m.yaw + Math.PI; p.lum = (k) => av.probe(k); }

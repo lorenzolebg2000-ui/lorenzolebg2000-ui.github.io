@@ -21,7 +21,7 @@ import { Magie } from './entities/magie.js';
 import { peauDe, PEAUX, LISTE_PEAUX } from './entities/peaux.js';
 
 const $ = (id) => document.getElementById(id), _c = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _hl = newHit(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UN = new THREE.Vector3(1, 1, 1), BAS = new THREE.Vector3(0, -1, 0), _h = newHit(), _p = new THREE.Vector3();
-const NIVEAUX = { chambre: () => import('./levels/chambre.js'), moutons: () => import('./levels/moutons.js'), bains: () => import('./levels/bains.js'), hotel: () => import('./levels/hotel.js'), foret: () => import('./levels/foret.js'), vote: () => import('./levels/vote.js'), hopital: () => import('./levels/monstre.js'), camp: () => import('./levels/monstre.js'), usine: () => import('./levels/monstre.js'), sandbox: () => import('./levels/sandbox.js'), salon: () => import('./levels/salon.js') };
+const NIVEAUX = { chambre: () => import('./levels/chambre.js'), moutons: () => import('./levels/moutons.js'), bains: () => import('./levels/bains.js'), hotel: () => import('./levels/hotel.js'), foret: () => import('./levels/foret.js'), vote: () => import('./levels/vote.js'), hopital: () => import('./levels/monstre.js'), camp: () => import('./levels/monstre.js'), usine: () => import('./levels/monstre.js'), foire: () => import('./levels/monstre.js'), sandbox: () => import('./levels/sandbox.js'), salon: () => import('./levels/salon.js'), cuisine: () => import('./levels/cuisine.js') };
 
 class Jeu {
   constructor() {

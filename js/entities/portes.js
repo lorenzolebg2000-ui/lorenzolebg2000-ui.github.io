@@ -16,7 +16,8 @@ export const REVES = [
   { id: 'hotel', nom: 'Hôtel Insomnie', etoiles: 3, a: 0xa83224, b: 0xffb37a }, { id: 'foret', nom: 'Le Bois Dormant', sous: 'Jouer à chat, seul ou avec des amis', a: 0x5a3bc0, b: 0xd9b8ff },
   { id: 'vote', nom: 'Be The Monster', sous: 'Un monstre, des survivants : à toi de choisir', a: 0x0c0002, b: 0xb40e07, placard: [-1.65, 8.98] },
   { id: 'sandbox', nom: 'Le Bac à sable', sous: 'Monstres, bots et machines', a: 0xb0641c, b: 0xffe39a },
-  { id: 'salon', nom: 'Le sol est en lave', sous: 'Grimpe vite : le dernier debout gagne', a: 0x3a0a02, b: 0xff7a1e }];
+  { id: 'salon', nom: 'Le sol est en lave', sous: 'Grimpe vite : le dernier debout gagne', a: 0x3a0a02, b: 0xff7a1e },
+  { id: 'cuisine', nom: 'Patate chaude', sous: 'Passe la bombe avant qu’elle explose !', a: 0xd1301a, b: 0xffc23c }];
 export class Portes {
   constructor(level) {
     this.level = level; this.game = level.game; this.L = REVES.map((r, i) => { const pl = r.placard ? level.actif(new Placard(level, i, { mur: r.placard })) : null, m = level.at('porte' + i), o = tourbillon(r.a, r.b, m.s.x, m.s.y); level.pose(o, 'porte' + i); const e = level.at('enseigne' + i), rec = this.game.save.d.record[r.id], d = pl ? pl.ecriteau(r.nom, r.sous) : new Dessin({ w: e.s.x, h: e.s.y, px: 720, draw: (c, W, H) => { let s = 82; do { c.font = police(TITRE, s); s -= 3; } while (c.measureText(r.nom).width > W * 0.92); c.fillStyle = COUL.creme; c.fillText(r.nom, W / 2, H * 0.36); c.font = police(TEXTE, 38); c.fillStyle = COUL.or; c.fillText(r.sous || `Peur : ${'★'.repeat(r.etoiles)}${'☆'.repeat(3 - r.etoiles)}${rec ? `    Record ${Math.floor(rec / 60)}:${String(Math.floor(rec % 60)).padStart(2, '0')}` : ''}`, W / 2, H * 0.77); } }); level.pose(d, 'enseigne' + i); return { r, m, o, inv: new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert() }; });

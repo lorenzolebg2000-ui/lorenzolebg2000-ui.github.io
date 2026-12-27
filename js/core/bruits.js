@@ -41,6 +41,8 @@ export const RECETTES = {
   bulle_lave: [0.55, 0.8, () => { let p = 0; const g = bas(); return (t) => { p += (62 + 190 * t * t * 4) / 48000; return Math.sin(T * p) * env(t, 0.05, 0.12) * 1.3 + g(w(), 0.03) * 4 * env(t, 0.02, 0.09); }; }],
   // une alarme de dessin animé
   alarme: [0.62, 0.55, (R) => { let p = 0; const r = reson(R); return (t) => { const f = t < 0.31 ? 620 : 466; p = (p + f / R) % 1; const s = p < 0.5 ? 1 : -1; return r(s, 1100, 2.5) * 1.2 * Math.min(1, ((t % 0.31) * 60)) * Math.min(1, (0.31 - (t % 0.31)) * 40); }; }],
+  // une tomate qui s'écrase
+  splat: [0.42, 0.9, (R) => { const g = bas(), r = reson(R), q = reson(R); let k = 0; return (t) => { const n = w(); if (al() < 520 * Math.exp(-t * 13) / R) k = 0.4 + al() * 0.6; k *= 1 - 900 / R; return g(n, 0.16) * Math.exp(-t * 42) * 3.2 + Math.sin(T * (120 - 70 * Math.min(1, t * 9)) * t) * Math.exp(-t * 24) * 0.9 + r(n * Math.exp(-t * 11), 820 - 900 * Math.min(0.4, t), 3) * 2.1 + q(n * k, 2100, 3) * 1.7; }; }],
   // un vrai déclic d'appareil photo
   photo: [0.22, 0.8, (R) => { const r = reson(R), g = bas(); return (t) => { const n = w(), c = t - 0.085; return r(n * Math.exp(-t * 170), 2400, 8) * 4 + g(n, 0.3) * Math.exp(-t * 120) + (c > 0 ? r(n * Math.exp(-c * 150), 1900, 8) * 4 + g(n, 0.25) * Math.exp(-c * 100) * 0.9 : 0); }; }],
 };

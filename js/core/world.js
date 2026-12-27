@@ -89,7 +89,7 @@ export class World {
     const m = { bvh: new MeshBVH(g), geo: g, object, inv: new THREE.Matrix4(), surf: SURF_ID[surf] ?? 0, active: true, scale: 1, grab: !!SURFACES[SURF_ID[surf] ?? 0].grab };
     this.movers.push(m); this.syncMover(m); return m;
   }
-  syncMover(m) { m.object.updateWorldMatrix(true, false); m.inv.copy(m.object.matrixWorld).invert(); m.scale = m.object.matrixWorld.getMaxScaleOnAxis(); }
+  syncMover(m) { m.object.updateWorldMatrix(true, false); if (m.porte) (m.delta ??= new THREE.Matrix4()).multiplyMatrices(m.object.matrixWorld, m.inv); /* ce qu'il a bougé : il emporte ceux qui sont dessus */ m.inv.copy(m.object.matrixWorld).invert(); m.scale = m.object.matrixWorld.getMaxScaleOnAxis(); }
   syncMovers() { for (const m of this.movers) if (m.active) this.syncMover(m); }
 
   // Point de surface le plus proche de p, à moins de max. Renvoie la distance (Infinity sinon).

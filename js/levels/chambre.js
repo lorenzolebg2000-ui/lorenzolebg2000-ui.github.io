@@ -49,7 +49,9 @@ export default class Chambre extends Level {
   }
   // tant qu'on n'a pas essayé les nouveautés, on dit où elles sont (deux messages au plus)
   nouveau() {
-    const g = this.game, d = g.save.d, L = []; if (!d.vuLave) L.push('Nouveau : Le sol est en lave ! C’est la porte avec la lave, à côté de la salle Exclusif.'); if (d.annonces < 3) { L.push(g.save.a('bucheron') ? 'Le Bûcheron et sa bûche explosive sont à toi : choisis-le dans la salle Exclusif !' : 'Nouveau monstre : le Bûcheron et sa bûche explosive ! Et le Pack Youtuber est dans la salle Exclusif.'); d.annonces++; g.save.write(); }
+    const g = this.game, d = g.save.d, L = []; if (!d.vuPatate) L.push('Nouveau : la Patate chaude ! C’est le four rouge, entre le lit et la télé.');
+    if (d.annonces < 6) { L.push('Nouvelle carte pour Be The Monster : la Fête foraine ! Et la boutique a plein de nouveaux déguisements.'); d.annonces = Math.max(3, d.annonces) + 1; g.save.write(); }
+    if (!d.vuLave) L.push('Le sol est en lave, c’est la porte avec la lave, à côté de la salle Exclusif.');
     if (!d.avertiMonstre) L.push('Be The Monster, c’est la porte rouge, au fond de la chambre.'); if (!d.vuSable) L.push('Le Bac à sable, c’est la porte jaune et noire : quinze machines t’attendent !'); for (const t of L.slice(0, 2)) g.hud.dit(t, { dur: 4.6 });
   }
   // un article spécial vient d'être débloqué : la boutique et la salle Exclusif le montrent tout de suite

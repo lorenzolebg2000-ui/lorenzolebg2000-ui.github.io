@@ -114,7 +114,7 @@ export function glow({ map = null, color = 0xffffff, transparent = true, opacity
 }
 
 // Le doudou-singe : pelage teinté, visage brodé, motifs achetables
-export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal', 'sweat'];
+export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal', 'sweat', 'vache', 'tigre', 'camouflage', 'melon', 'squelette', 'lave', 'neon'];
 // greffe : morceaux de shader en plus (utilisé par le mode « Be The Monster »)
 export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = null } = {}) {
   const X = greffe || {};
@@ -139,6 +139,22 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
       vec3 hue(float h){ return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
       float elli(vec2 p, vec2 r){ float k = length(p/r); return k < .001 ? -r.x : k*(k-1.)/length(p/(r*r)); }
       float smn(float a, float b, float k){ float h = clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+      vec3 teinteNeon(vec3 c){ float a = max(c.r,max(c.g,c.b)), b = min(c.r,min(c.g,c.b)); c = (c - b*.8)/max(a - b*.8, .02); return c*c*1.15 + .03; }
+      float trait(float d, float e){ return smoothstep(.0014,-.0014, d - e); }
+      float os(vec3 p, out vec3 emi){ int q = int(vPart+.5); float x = abs(p.x), k = 0.; /* les os : colonne, côtes, bassin, bras, doigts */
+        if(q==1){ vec3 D = vec3(.72,-.62,-.31), a = vec3(x,p.yz) - vec3(.158,-.205,.06); float t = dot(a,D), s = dot(a, vec3(.653,.758,0.));
+          if(x > .19){ float r = min(abs(t-.045), abs(t-.212)); k = max(trait(abs(s), .0085 + .0075*smoothstep(.03,.0,r))*step(.03,t)*step(t,.226), trait(abs(abs(s)-.0115), .0048 + .003*smoothstep(.026,.0,min(abs(t-.244),abs(t-.44))))*step(.236,t)*step(t,.452)); }
+          else { float v = p.y + 2.3*x*x, c = fract((v+.2)*24.); k = trait(abs(c-.5)*.0417, .0088)*step(-.408,v)*step(v,-.2)*step(x,.142); k = max(k, trait(x, .0115 + .0042*cos(p.y*150.))*step(p.y,-.195)*step(-.47,p.y)); k = max(k, trait(abs(dot(vec2(x-.075,p.y+.196), vec2(.25,.97))), .0078)*step(x,.15)*step(.012,x));
+            float b = max(elli(vec2(x-.036,p.y+.462), vec2(.056,.035)), -elli(vec2(x-.036,p.y+.472), vec2(.017,.014))); k = max(k, trait(b, 0.)); k = max(k, trait(abs(x-.082-(p.y+.5)*.1), .011)*step(p.y,-.492)); } }
+        else if(q==2 || q==3){ float f = abs(fract(p.y*38.+.5)-.5)/38.; k = trait(f, .0052)*(1. - trait(abs(abs(p.z+.055)-.028), .0035))*step(-.13,p.z)*step(p.z,.035); }
+        emi = vec3(.5,.62,.75)*k*.16; return k; }
+      // la couleur du visage, du ventre et des paumes (d : distance au bord de la zone, négative dedans)
+      vec3 peau(vec3 p, float d, int part, out vec3 emi){ emi = vec3(0.); if(uMotif < 11.5) return uSkin; int m = int(uMotif+.5);
+        if(m==12) return vec3(.93,.6,.56); if(m==13) return vec3(.97,.89,.76); if(m==14) return vec3(.55,.5,.31);
+        if(m==15){ vec2 g = p.xy*31.; if(part > 1) g = p.zy*31.; g.x += mod(floor(g.y),2.)*.5; vec2 f = fract(g)-.5; float s = step(.42,hash(floor(g)+2.))*smoothstep(.02,-.02,elli(f + vec2(0.,.1*f.y), vec2(.1,.19))); return mix(mix(vec3(.75,.9,.55), vec3(.94,.13,.17), smoothstep(-.001,-.011,d)), vec3(.03,.014,.012), s*step(d,-.014)); }
+        if(m==16){ vec3 b = vec3(.88,.85,.74); emi = vec3(.5,.62,.75)*.12; if(part==0){ float ax = abs(p.x), y = p.y - (-.092 + 7.5*p.x*p.x), o = elli(vec2(ax-.057,p.y-.012), vec2(.042,.044)); o = smn(o, elli(vec2(ax-.009,p.y+.034), vec2(.012,.018)), .004); float n = smoothstep(.0012,-.002,o); n = max(n, smoothstep(.0021,.0011,abs(mod(p.x+.0075,.015)-.0075))*step(abs(y),.0165)*step(ax,.066)*step(p.z,-.06)*(1.-uCri)); b = mix(b, vec3(.02,.018,.026), n); emi *= 1.-n; } return b; }
+        if(m==17){ float n = bruit(p.xy*36.+vec2(0.,-uTime*.35))*.6 + bruit(p.xy*77.-uTime*.2)*.4; emi = mix(vec3(.55,.05,.008), vec3(1.25,.42,.05), smoothstep(.35,.75,n))*(.62+.12*sin(uTime*1.7)); return vec3(.25,.05,.02); }
+        vec3 k = teinteNeon(uFur); emi = k*(.05 + .05*step(.5,fract(p.y*90. - uTime*1.5)) + 1.1*smoothstep(.0035,.0015,abs(d+.004))); return vec3(.022,.026,.04); }
       vec3 motif(vec3 p, vec3 base, out vec3 emi){ emi = vec3(0.); int m = int(uMotif+.5); vec3 q = p*1.;
         if(m==1){ float s = sin(p.y*62. + sin(p.x*17.)*1.6 + sin(p.z*21.)*1.4); return mix(base, vec3(.03), smoothstep(.15,.3,s)); }
         if(m==2){ vec2 g = vec2(atan(p.x,p.z)*3.2, p.y*17.); vec2 c = fract(g)-.5; float h = hash(floor(g)); c -= (vec2(h, fract(h*7.))-.5)*.4; float a = atan(c.y,c.x), r = length(c); float st = step(r, .2+.09*cos(a*5.+h*6.)); return mix(base, vec3(1.,.86,.35), st*step(.35,h)); }
@@ -155,13 +171,22 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
           if(bras > .5){ c = mix(c, w, smoothstep(.452,.456,t)); c = mix(c, w, smoothstep(.0035,.0015,abs(abs(dot(vec3(x, p.yz) - vec3(.158,-.205,.06), normalize(vec3(.62,.72,0.)))) - .012))*step(t,.45)*step(0., p.y + .205 + .86*(x - .158))); }
           else { float y = p.y; c = mix(c, r*.5, smoothstep(-.178,-.172,y)); if(y < -.488) c = y > -.516 ? w : vec3(.028,.027,.036); if(p.z < .03 && y > -.488){ float l = min(abs(x - .026), 1.)*1.; c = mix(c, w, smoothstep(.0052,.0036,l)*step(y,-.172)*step(-.262,y)); c = mix(c, w, smoothstep(.0085,.007,length(vec2(x-.026,y+.268)))); float q = elli(vec2(p.x,y+.34), vec2(.052)); c = mix(c, w, smoothstep(.0015,-.0015,q)); vec2 k = vec2(-p.x, y+.34); float tr = max(-k.x - .017, abs(k.y)*.866 + k.x*.5 - .0165); c = mix(c, r, smoothstep(.0012,-.0012,tr)); float po = abs(max(abs(y+.45) - .034, x - .098 + max(0., y+.45)*.9)); c = mix(c, r*.42, smoothstep(.0032,.0018,po)); } }
           return c; }
+        if(m==12){ float n = bruit(p.xy*12.+p.z*8.+4.)*.72 + bruit(p.zy*23.-p.x*7.)*.28; return mix(vec3(.94,.92,.88), vec3(.03,.026,.032), smoothstep(.53,.55,n)); }
+        if(m==13){ float x = abs(p.x), w = bruit(p.xz*21.+3.), s = sin(p.y*66. + x*21. + bruit(vec2(p.x*19., p.y*8.+p.z*9.))*4.2); return mix(vec3(.96,.4,.055)*(.86+.24*w), vec3(.028,.018,.016), smoothstep(.12+.6*w, .24+.6*w, s)); }
+        if(m==14){ float a = bruit(p.xy*14.+p.z*11.), b = bruit(p.yx*17.-p.z*13.+9.), k = bruit(p.xy*21.+p.zx*9.+21.); vec3 c = vec3(.36,.37,.17); c = mix(c, vec3(.13,.22,.075), smoothstep(.5,.53,a)); c = mix(c, vec3(.25,.145,.07), smoothstep(.58,.61,b)); return mix(c, vec3(.03,.034,.028), smoothstep(.69,.72,k)); }
+        if(m==15){ float a = atan(p.x, .055-p.z), s = sin(a*9. + (bruit(vec2(p.y*34., a*3.))-.5)*4.4); return mix(vec3(.028,.17,.05), vec3(.3,.62,.16), smoothstep(.05,.5,s)*(.75+.25*bruit(p.xy*90.))); }
+        if(m==16){ return mix(vec3(.02,.019,.03), vec3(.86,.83,.72), os(p, emi)); }
+        if(m==17){ vec2 g = vec2(p.x*1.05+p.z*.85, p.y-p.z*.25)*19.; g += bruit(g*.9)*.9; float a = 9., b = 9., k = 0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 o = vec2(i,j), c = floor(g)+o, r = o + vec2(hash(c),hash(c+9.)) - fract(g); float l = dot(r,r); if(l < a){ b = a; a = l; k = hash(c+3.); } else b = min(b,l); }
+          float e = sqrt(b)-sqrt(a), w = .75+.25*sin(uTime*1.4 + k*6.3 + p.y*9.), h = smoothstep(.3,.02,e)*w; emi = vec3(2.1,.36,.03)*h*h + vec3(1.2,1.,.35)*smoothstep(.075,.0,e)*w; return mix(vec3(.075,.05,.05), vec3(.028,.02,.024), k); }
+        if(m==18){ vec2 g = vec2(p.x+p.z*.75, p.y+p.z*.15)*17., f = fract(g)-.5; float h = hash(floor(g)); if(h > .5) f.x = -f.x; float l = min(abs(abs(f.x-.5)+abs(f.y-.5)-.5), abs(abs(f.x+.5)+abs(f.y+.5)-.5))*.707, n = min(length(vec2(abs(f.x)-.5,f.y)), length(vec2(f.x,abs(f.y)-.5))), o = step(.62,fract(h*7.))*(smoothstep(.15,.12,n) - smoothstep(.09,.06,n)*.75), k = max(smoothstep(.055,.025,l)*step(.09,n + step(.38,1.-fract(h*7.))), o);
+          float pulse = .5+.5*sin(uTime*3.2 - p.y*26. + h*2.); emi = teinteNeon(base)*(k*(.55+.85*pulse) + smoothstep(.26,.0,l)*.09); return mix(vec3(.02,.024,.036), vec3(.045,.052,.075), step(.5,h)); }
         return base; }
       void main(){
-        vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = vR, emi = vec3(0.), e2; float ax = abs(p.x), skin = 0., d = 1., ang = 0.; float gl = 0.;
+        vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = vR, emi = vec3(0.), e2, e3; float ax = abs(p.x), skin = 0., d = 1., ang = 0.; float gl = 0.;
         vec3 alb; int part = int(vPart+.5); bool nuit = uMotif > 7.5 && uMotif < 8.5;
         float pile = bruit(vec2(p.x+p.z*.6,p.y-p.z*.5)*210.)*.5 + bruit(vec2(p.x-p.z,p.y)*90.)*.5;
         if(part==4 || part==5){ vec3 c = vec3(part==4?-.056:.056,.014,-.088); vec3 e = normalize(p-c); float lid = mix(.9,-.75,uLid) - e.x*e.x*.15; 
-          vec3 iris = nuit ? vec3(1.,.12,.25) : vec3(.045,.022,.016); alb = iris; emi = nuit ? iris*1.6 : vec3(0.);
+          vec3 iris = nuit ? vec3(1.,.12,.25) : uMotif > 17.5 ? teinteNeon(uFur) : uMotif > 16.5 ? vec3(1.,.62,.1) : vec3(.045,.022,.016); nuit = nuit || uMotif > 16.5; alb = iris; emi = nuit ? iris*1.6 : vec3(0.);
           float r = length(e.xy - vec2(part==4?.05:-.05,-.05)); if(!nuit) alb = mix(vec3(.004), vec3(.12,.055,.03), smoothstep(.45,.78,r));
           float hl = smoothstep(.2,.15,length(e.xy-vec2(-.24,.2))) + .6*smoothstep(.1,.06,length(e.xy-vec2(.26,-.24))); if(e.z<0.) emi += hl*vec3(.95)*(nuit?.3:.9)*uProbe;
           if(e.y > lid || e.y < -.86+uLid*.1){ alb = motif(p, uFur, e2)*.86; emi = e2; } else gl = .8;
@@ -171,8 +196,8 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
             float o = elli(vec2(ax-.2,p.y-.03), vec2(.036,.043)); if(p.z < .09 && o < .02) { d = min(d, o); if(o<.012) ang = atan(p.y-.03,ax-.2)*7.; } }
           else if(part==1){ d = p.z < .06 ? elli(vec2(p.x,p.y+.385), vec2(.112,.125)) : .1; ang = atan(p.y+.385,p.x)*18.; float s = p.z < -.13 ? elli(vec2(ax-.1,p.y+.515), vec2(.036,.036)) : .1; if(s < d){ d = s; ang = atan(p.y+.515,ax-.1)*6.; } }
           else { float sd = part==3 ? 1. : -1.; d = (p.x*sd + .006)*.9 + .0; if(p.z > .06) d = max(d, p.z-.06); ang = (p.z+p.y)*260.; }
-          if(uMotif > 10.5 && part==1){ d = .1; } /* sous un sweat, on ne voit pas le ventre */ skin = 1. - smoothstep(-.0015,.0015,d);
-          vec3 f = motif(p, uFur, e2); vec3 sk = nuit ? vec3(.1,.03,.16) : uSkin; alb = mix(f, sk, skin); emi = e2*(1.-skin);
+          if(part==1 && (uMotif > 10.5 && uMotif < 11.5 || uMotif > 15.5 && uMotif < 16.5)){ d = .1; } /* sous un sweat ou des os, on ne voit pas le ventre */ skin = 1. - smoothstep(-.0015,.0015,d);
+          vec3 f = motif(p, uFur, e2); vec3 sk = peau(p, d, part, e3); if(nuit) sk = vec3(.1,.03,.16); alb = mix(f, sk, skin); emi = mix(e2, e3, skin);
           float pt = smoothstep(.0042,.0026,abs(d-.0075)); alb = mix(alb, mix(f*.45, sk, .15), pt*step(.35,fract(ang))*(part>1?.35:.8)); // points de couture
           alb *= .86 + .26*pile;
         }

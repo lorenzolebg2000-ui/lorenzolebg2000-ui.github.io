@@ -16,11 +16,11 @@ Meubles, coussins, livres, lampes, cadres, cactus
 Lanternes, citrouille, bougies, cercueil, crânes, os, banc
   KayKit - Halloween Bits, par Kay Lousberg - CC0
   https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0
-Assiette et repas de l'hôtel
+Assiette et repas de l'hôtel, meubles, vaisselle et légumes de la cuisine
   KayKit - Restaurant Bits, par Kay Lousberg - CC0
   https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
-Banane, burger, gâteau, cupcake, œuf, hot-dog, ananas, pizza
-  Food Kit, par Kenney (kenney.nl) - CC0, copies de market.pmnd.rs
+Banane, burger, gâteau, cupcake, œuf, hot-dog, ananas, pizza, petits arbres
+  Kenney (kenney.nl) - CC0, copies de market.pmnd.rs
 Rochers, buissons, fougères
   Stylized Nature MegaKit, par Quaternius (quaternius.com) - CC0
 Squelette et animations des moutons
@@ -29,9 +29,10 @@ Corps du Veilleur
   Universal Animation Library, par Quaternius - CC0
 Packs Quaternius : copies de https://github.com/tilakpatell/tilakverse-assets
 
-Le singe, les monstres, les trois cartes de « Be The Monster », le Bac à
-sable et ses machines, la salle Exclusif, les décors, le canard, les textures
-et les autres objets ont été fabriqués exprès pour ce jeu.
+Le singe, les monstres, les quatre cartes de « Be The Monster », la cuisine de
+la Patate chaude, le Bac à sable et ses machines, la salle Exclusif, les
+décors, le canard, les textures, les déguisements et les autres objets ont été
+fabriqués exprès pour ce jeu.
 
 
 ANIMATIONS
@@ -64,13 +65,15 @@ Komiku (CC0) : Merfolk Music Box, Champ de tournesol, Mushrooms
 HoliznaCC0 (CC0) : Lucid Dreaming, Carnival Of Souls, CobWebs,
                    An Ancient Creature Beneath the Sea, Sleep Paralysis
 Copies prises dans https://github.com/SoundSafari/CC0-1.0-Music
-La musique de poursuite de « Be The Monster » a été faite exprès pour ce jeu.
+La musique de poursuite de « Be The Monster » et la comptine du manège ont été
+faites exprès pour ce jeu.
 
 
 POLICES
 -------
 DynaPuff, Nunito, Creepster et Nosifer - SIL Open Font License 1.1
 (textes dans assets/polices/)
+Rye, pour les enseignes de la Fête foraine - SIL Open Font License 1.1
 
 
 CODE

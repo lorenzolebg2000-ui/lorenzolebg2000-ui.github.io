@@ -5,8 +5,8 @@ import { SURFACES } from '../core/world.js';
 import { arc, duree, libre, G0 } from './graphe.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = V(), _d = V(), _m = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), YEUX = 0.56, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
 export const BOTS = [
-  { nom: 'Pantoufle', vit: 0.86, look: { fur: '#e0b26a', motif: 'uni', tete: 'bonnet_nuit' } }, { nom: 'Praline', vit: 0.8, look: { fur: '#6b3f26', motif: 'uni', tete: 'cupcake', dos: 'sac' } }, { nom: 'Minuit', vit: 0.92, look: { fur: '#33313f', motif: 'etoiles', dos: 'ailes_chauve' } },
-  { nom: 'Bidule', vit: 0.84, look: { fur: '#3f9d8f', motif: 'patchwork', visage: 'lunettes' } }, { nom: 'Chouquette', vit: 0.78, look: { fur: '#f7a9c0', motif: 'uni', tete: 'bonnet_ours', visage: 'moustache' } }];
+  { nom: 'Pantoufle', vit: 0.86, look: { fur: '#e0b26a', motif: 'uni', tete: 'bonnet_nuit' } }, { nom: 'Praline', vit: 0.8, look: { fur: '#6b3f26', motif: 'uni', tete: 'toque', dos: 'sac' } }, { nom: 'Minuit', vit: 0.92, look: { fur: '#33313f', motif: 'etoiles', dos: 'ailes_chauve' } },
+  { nom: 'Bidule', vit: 0.84, look: { fur: '#3f9d8f', motif: 'patchwork', tete: 'helice', visage: 'lunettes' } }, { nom: 'Chouquette', vit: 0.78, look: { fur: '#f7a9c0', motif: 'uni', tete: 'lapin', visage: 'moustache' } }];
 export class Bot extends Distant {
   constructor(level, i, b = BOTS[i]) {
     super(level.game, { nom: b.nom, look: b.look, couleur: '#fff4dc' }); this.level = level; this.g = level.graphe; this.e = 1; this.yeux = YEUX; /* taille du corps, hauteur des yeux */ this.i = i; this.id = 100 + i; this.vit = b.vit; this.p = V(); this.dir = V(0, 0, -1); this.m = null; this.suite_ = []; this.n = 0; this.etourdi = 0; this.fige = 0; this.reste = 0; this.sim = false; this.plante = [V(), V()]; this.de = [V(), V()]; this.pas = 0; this.regard = null;
@@ -18,7 +18,7 @@ export class Bot extends Distant {
   pause(t) { this.m = { s: 'pause', a: this.p.clone(), b: this.p.clone(), T: t, t: 0, k: this.n }; }
   saute(b, k, T = 0) { const a = this.p.clone(); T ||= duree(a, b); this.m = { s: 'saut', a, b: b.clone(), T, t: 0, k }; _a.subVectors(b, a).setY(0); if (_a.lengthSq() > 0.01) this.dir.copy(_a.normalize()); for (const i of [0, 1]) this.de[i].copy(this.plante[i]); this.sonPas(0.8); }
   suitLien(l) {
-    if (!l) return this.pause(0.4); const B = this.g.P[l.k]; if (l.sorte === 'saut') return this.saute(B, l.k); if (l.sorte === 'cours') { this.saute(B, l.k); this.m.bas = true; return; }
+    if (!l) return this.pause(0.4); if (this.level.manege?.barre(this.p, this.g.P[l.k])) return this.pause(0.12 + al() * 0.1); /* un cheval du manège passe */ const B = this.g.P[l.k]; if (l.sorte === 'saut') return this.saute(B, l.k); if (l.sorte === 'cours') { this.saute(B, l.k); this.m.bas = true; return; }
     if (l.sorte === 'glisse') { const pts = [this.p.clone().setY(this.p.y - 0.12), ...l.plus.pts], d = pts[0].distanceTo(pts[1]); this.m = { s: 'glisse', pts, l: l.plus.l + d, T: l.t + d / 6, t: 0, k: l.k }; return; }
     // grimper : on se colle au tronc, on monte, puis on bondit sur la branche
     const { x, z, r, nx, nz } = l.plus, mur = nx !== undefined, a = mur ? Math.atan2(nx, nz) : Math.atan2(this.p.x - x, this.p.z - z), R = mur ? 0 : r + 0.3 * this.e, bas = V(x + Math.sin(a) * R, this.p.y + (mur ? 0.12 : 0.35), z + Math.cos(a) * R), haut = V(bas.x, Math.max(bas.y + 0.1, B.y - 0.15), bas.z); this.suite_ = [{ s: 'paroi', a: bas, b: haut, T: (haut.y - bas.y) / 2.7, t: 0, n: V(Math.sin(a), 0, Math.cos(a)) }, { s: 'saut', a: haut, b: B.clone(), T: Math.max(0.38, duree(haut, B)), t: 0, k: l.k, haut: 1 }]; this.saute(bas, this.n, 0.24);
