@@ -8,5 +8,6 @@ export const VENTES = {
   og: { nom: 'Pack OG', prix: '2 €', lien: '' },
   yt: { nom: 'Pack Youtuber', prix: '3 €', lien: '' },
   vip: { nom: 'Pack VIP', prix: '5 €', lien: '' },
+  flari: { nom: 'Pack Flari', prix: '3 €', lien: '' },
 };
 export const lienAchat = (id) => (/^https:\/\/[^\s"'<>]+$/.test(VENTES[id]?.lien || '') ? VENTES[id].lien : null);

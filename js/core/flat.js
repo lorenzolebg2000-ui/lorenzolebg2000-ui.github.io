@@ -22,29 +22,29 @@ export class Flat {
   pose() { const P = this.game.player; P.headLocal.set(0, 0, 0); P.headQuat.setFromEuler(_e.set(this.pitch, this.yaw, 0)); }
   start(tactile) { this.on = true; this.tactile = tactile; const P = this.game.player; P.flat = true; for (const h of P.hands) h.tracked = true; }
   stop() { this.on = false; this.game.player.flat = false; if (document.pointerLockElement) document.exitPointerLock(); }
-  appui(c) { const g = this.game; if (c === 'saut') { this.saut = 0.14; const t = performance.now(); if (t - (this.tSaut || 0) < 280 && g.createur.actif) { g.magie.vole(!g.player.vole); this.saut = 0; this.tSaut = 0; } else this.tSaut = t; } if (c === 'main') this.clic(); if (c === 'lance') this.lance(); if (c === 'buche') this.buche(); if (c === 'micro') g.net.bascule(); if (c === 'admin') g.magie.bascule(); }
+  appui(c) { const g = this.game, S = g.siege; if (S) { if (c === 'saut') S.descend(); else if (c === 'main') S.bascule(); else if (c === 'lance') S.action(); else if (c === 'buche') S.marche(); else if (c === 'micro') g.net.bascule(); return; } if (c === 'saut') { this.saut = 0.14; const t = performance.now(); if (t - (this.tSaut || 0) < 280 && g.createur.actif) { g.magie.vole(!g.player.vole); this.saut = 0; this.tSaut = 0; } else this.tSaut = t; } if (c === 'main') this.clic(); if (c === 'lance') this.lance(); if (c === 'buche') this.buche(); if (c === 'micro') g.net.bascule(); if (c === 'admin') g.magie.bascule(); }
   // la direction de ce que l'on voit à cet endroit de l'écran
   rayon(x, y) { const c = this.game.camera; return this.doigt.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(c).sub(_w.setFromMatrixPosition(c.matrixWorld)).normalize(); }
   // clic : tend la main vers ce que l'on vise, ou vers ce que l'on touche du doigt (d)
   clic(d_ = null, seul = false) {
-    const g = this.game, P = g.player; let o = null, fait = false; if (d_) { o = g.interact.pick(P.head, d_); if (!o && seul) return; if (!o && !g.tenus[1]) fait = !!g.main(1, P.head, d_); }
+    const g = this.game, P = g.player; if (g.siege) { if (!this.tactile && !this.sansVerrou) g.siege.action(); return; } let o = null, fait = false; if (d_) { g.level?.previse?.(d_); o = g.interact.pick(P.head, d_); if (!o && seul) return; if (!o && !g.tenus[1]) fait = !!g.main(1, P.head, d_); }
     if (o || fait) _f.copy(d_); else { _f.set(0, 0, -1).applyQuaternion(P.headQuat); o = g.interact.pick(P.head, _f); } const max = 1.15 * P.ech; let d = max; const hit = g.world.ray(P.head, _f, max, _h); if (hit < max) d = hit - 0.05; if (o) d = Math.min(g.interact.dist, max);
     this.reachP.copy(_f).multiplyScalar(Math.max(0.35, d)); this.reach = 0.3; this.held = true; P.hands[1].grip = P.hands[1].trigger = 1; this.cible = o; if (o) o.appuie(1); else if (!fait) g.main(1, P.head, _f); g.audio.play('lance', { vol: 0.18, rate: 1.3 });
   }
   relache() { this.held = false; this.cible = null; const h = this.game.player.hands[1]; h.grip = h.trigger = 0; }
   // la bûche explosive du Bûcheron (vrai s'il en porte)
-  buche() { if (!this.game.level?.buche?.()) return false; this.reach = 0.25; this.reachP.set(0.1, 0.1, -1.1).applyQuaternion(this.game.player.headQuat); return true; }
-  lance() { if (this.game.level?.pouvoir?.()) return; this.game.lanceObjet?.(1); this.reach = 0.25; this.reachP.set(0, 0, -0.9).applyQuaternion(this.game.player.headQuat); }
+  buche() { if (this.game.siege || !this.game.level?.buche?.()) return false; this.reach = 0.25; this.reachP.set(0.1, 0.1, -1.1).applyQuaternion(this.game.player.headQuat); return true; }
+  lance() { if (this.game.siege) return this.game.siege.action(); if (this.game.level?.pouvoir?.()) return; this.game.lanceObjet?.(1); this.reach = 0.25; this.reachP.set(0, 0, -0.9).applyQuaternion(this.game.player.headQuat); }
 
   update(dt) {
-    const g = this.game, P = g.player, k = this.k; this.pose(); P.rig.quaternion.identity(); if (P.frozen) { if (this.vise) { _a.copy(this.vise).sub(P.head); const k = 1 - Math.exp(-13 * dt), d = Math.atan2(-_a.x, -_a.z) - this.yaw; this.regarde(Math.atan2(Math.sin(d), Math.cos(d)) * k, (Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) - this.pitch) * k); } this.mains(dt); return; } // un monstre nous a attrapé : on le regarde
+    const g = this.game, P = g.player, k = this.k; this.pose(); if (g.siege) { this.saut = 0; g.siege.pousse(THREE.MathUtils.clamp((k.d ? 1 : 0) - (k.g ? 1 : 0) + this.joy.x, -1, 1), THREE.MathUtils.clamp((k.av ? 1 : 0) - (k.ar ? 1 : 0) + this.joy.y, -1, 1), dt); g.siege.mains(dt); return; } P.rig.quaternion.identity(); if (P.frozen) { if (this.vise) { _a.copy(this.vise).sub(P.head); const k = 1 - Math.exp(-13 * dt), d = Math.atan2(-_a.x, -_a.z) - this.yaw; this.regarde(Math.atan2(Math.sin(d), Math.cos(d)) * k, (Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) - this.pitch) * k); } this.mains(dt); return; } // un monstre nous a attrapé : on le regarde
     let x = (k.d ? 1 : 0) - (k.g ? 1 : 0) + this.joy.x, y = (k.av ? 1 : 0) - (k.ar ? 1 : 0) + this.joy.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     _f.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); _r.set(-_f.z, 0, _f.x); const wish = this.wish.set(0, 0, 0).addScaledVector(_f, y).addScaledVector(_r, x); if (P.vole) { const sp = 7 * P.vole * (k.vite ? 2 : 1), c = Math.cos(this.pitch); _a.set(_f.x * y * c + _r.x * x, Math.sin(this.pitch) * y + (k.saut ? 1 : 0), _f.z * y * c + _r.z * x).multiplyScalar(sp); P.v.lerp(_a, 1 - Math.exp(-7 * dt)); this.saut = 0; this.climb = 0; this.mains(dt); return; } // un créateur qui vole
     const fast = P.jumpMul > 1.2, sp = (P.allure?.vit ?? (fast ? 6 : 4.8)) * P.boost, W = P.world, e = P.ech;
     this.saut = Math.max(0, this.saut - dt); this.coyote = P.grounded ? 0.12 : Math.max(0, this.coyote - dt); if (P.grounded) this.tobo = SURFACES[P.groundSurf]?.id === 'glisse' ? 0.3 : 0; else this.tobo = Math.max(0, (this.tobo || 0) - dt); const tobo = this.tobo > 0 && P.water <= 0;
     // paroi devant : on grimpe
     this.climb = Math.max(0, this.climb - dt * 6); let wall = false, tete = false;
-    if (wish.lengthSq() > 0.05 && P.water <= 0) {
+    const marche = this.marche; this.marche = false; if (wish.lengthSq() > 0.05 && P.water <= 0 && !marche) { // marche : le niveau dit qu'ici on ne fait que marcher
       for (const dy of [-0.02, -0.38, -0.56]) { _a.copy(P.head); _a.y += dy * e; _b.copy(wish).normalize(); const d = W.ray(_a, _b, 0.42 * e, _h); if (d < 0.42 * e && Math.abs(_h.normal.y) < 0.72) { const id = SURFACES[_h.surf]?.id; if (tobo && id === 'glisse') break; /* le bord du toboggan : on ne l'escalade pas, on tourne avec lui */ const bas = _w.copy(P.head).setY(P.head.y - 0.02), low = W.ray(bas, _b, 0.7 * e, _h2) === Infinity; if (low || !['verre', 'mur', 'carrelage', 'glisse'].includes(id)) { wall = true; tete = dy > -0.1; this.wall.copy(_h.normal); } break; } }
       if (!wall && W.grabBvh) { _a.copy(P.head).addScaledVector(_b.copy(wish).normalize(), 0.24 * e); _a.y -= 0.2 * e; if (W.nearestGrab(_a, 0.3 * e, _h) < 0.3 * e) { wall = true; this.wall.copy(_b).negate(); } } // une échelle
       if (wall) { this.climb = 1; const up = 2.5; P.v.y += (up - P.v.y) * Math.min(1, dt * 14); P.v.x += (-this.wall.x * 0.6 - P.v.x) * Math.min(1, dt * 8); P.v.z += (-this.wall.z * 0.6 - P.v.z) * Math.min(1, dt * 8); this.climbT += dt; 
@@ -52,17 +52,15 @@ export class Flat {
       if (wall && !(this.recul > 0)) { if (P.head.distanceToSquared(this.pb ??= V(0, -99, 0)) > 0.015) { this.pb.copy(P.head); this.tb = 0; } else if ((this.tb += dt) > 0.55) { this.tb = 0; this.recul = 0.45; } } else this.tb = 0; // coincé : on se décolle
       if (this.recul > 0) { this.recul -= dt; P.v.x = this.wall.x * 2.4; P.v.z = this.wall.z * 2.4; P.v.y = Math.max(P.v.y, 1.2); this.climb = 1; wall = true; } // un surplomb : on s'écarte pour passer par-dessus
     }
-    this.tVu += dt; if (!wall && tobo) { // S = le sens de la descente
+    P.grimpe = wall; P.arret = l < 0.03; this.tVu += dt; if (!wall && tobo) { // S = le sens de la descente
       const v = Math.hypot(P.v.x, P.v.z), S = this.pente; this.desc += ((v > 0.5 ? P.v.y / v : 0) - this.desc) * Math.min(1, dt * 3); if (v > 0.8 && this.desc < -0.02) S.set(P.v.x / v, 0, P.v.z / v); else if (P.grounded && P.groundNy > 0.999) S.multiplyScalar(Math.exp(-2 * dt));
       if (l > 0.03) { const fr = Math.min(0, wish.x * S.x + wish.z * S.z), po = 5 * dt * Math.max(0, 1 + 1.6 * fr); /* pousser à contresens ne freine pas, sinon on s'arrête dans les virages quand on garde la touche appuyée */ P.v.x += (wish.x - S.x * fr) * po; P.v.z += (wish.z - S.z * fr) * po; const w = Math.hypot(P.v.x, P.v.z), m = Math.max(v, sp); if (w > m) { P.v.x *= m / w; P.v.z *= m / w; } }
       if (v > 1.6 && this.tVu > 0.45 && S.lengthSq() > 0.5) { const d = Math.atan2(-S.x, -S.z) - this.yaw, f = Math.min(1, (this.tVu - 0.45) / 0.6); this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-7 * f * dt)); this.pitch += (-0.16 - this.pitch) * (1 - Math.exp(-1.5 * f * dt)); } // le regard suit le toboggan, tant qu'on ne regarde pas ailleurs
     } // dans un toboggan : on se laisse porter, les touches servent à pousser et à se pencher
-    else if (!wall) { if (P.grounded || P.water > 0) { this.pente.set(0, 0, 0); this.desc = 0; } const acc = P.water > 0 ? 3.5 : P.grounded ? 11 : 2.6, t = P.water > 0 ? sp * 0.62 : sp; if (l > 0.03 || P.grounded) { P.v.x += (wish.x * t - P.v.x) * Math.min(1, acc * dt); P.v.z += (wish.z * t - P.v.z) * Math.min(1, acc * dt); } }
-    if (P.water > 0 && P.water < 0.75 && wish.lengthSq() > 0.05) { // au bord : on se hisse hors de l'eau
-      _b.copy(wish).normalize(); _a.copy(P.head); _a.y -= 0.42; const bas = W.ray(_a, _b, 0.48, _h) < 0.48 && Math.abs(_h.normal.y) < 0.6; if (bas) { _a.y = P.head.y + 0.85; if (W.ray(_a, _b, 0.75, _h2) === Infinity) P.v.y = Math.max(P.v.y, 3.7); }
-    }
-    this.plong = Math.max(0, (this.plong || 0) - dt); if (this.saut > 0 && P.water > 0 && P.water < 0.5 && !this.plong) { this.saut = 0; this.plong = 0.6; P.v.y = 4.6; this.game.audio.play('goutte', { vol: 0.6 }); }
-    if (P.water > 0) { if (k.saut) P.v.y += 9 * dt; P.v.y += Math.sin(this.pitch) * y * 5 * dt; if (k.vite) P.v.y -= 7 * dt; }
+    else if (!wall) { if (P.grounded || P.water > 0) { this.pente.set(0, 0, 0); this.desc = 0; } const acc = P.water > 0 ? 5 : P.grounded ? 11 : 2.6, t = P.water > 0 ? sp * 0.85 : sp; if (l > 0.03 || P.grounded) { P.v.x += (wish.x * t - P.v.x) * Math.min(1, acc * dt); P.v.z += (wish.z * t - P.v.z) * Math.min(1, acc * dt); } }
+    P.hisse(_b.copy(wish)); // au bord : on se hisse hors de l'eau
+    this.plong = Math.max(0, (this.plong || 0) - dt); if (this.saut > 0 && P.water > 0 && P.water < 0.5 && !this.plong) { this.saut = 0; this.plong = 0.6; P.v.y = 5.2; this.game.audio.play('goutte', { vol: 0.6 }); }
+    if (P.water > 0) { const s = Math.sin(this.pitch); if (k.saut) P.v.y += 9 * dt; P.v.y += (s > 0 ? s * 5 : Math.min(0, s + 0.38) * 14) * Math.max(0, y) * dt; /* on ne plonge que si l'on regarde franchement vers le bas */ if (k.vite) P.v.y -= 10 * dt; }
     if (this.saut > 0 && (this.coyote > 0 || (wall || this.climb > 0.5)) && P.water <= 0.25) { this.saut = 0; this.coyote = 0; P.grounded = false; const j = (P.allure?.saut ?? (fast ? 6.6 : 5.9)) * Math.sqrt(P.boost); if (this.climb > 0.5 && !this.coyote) { P.v.addScaledVector(this.wall, 3.4); } P.v.y = Math.max(P.v.y, 0) * 0.3 + j; this.climb = 0; g.audio.play('lance', { vol: 0.3 }); }
     this.mains(dt);
   }
@@ -105,6 +103,6 @@ export class Flat {
     el.addEventListener('touchmove', (e) => { if (!this.on) return; e.preventDefault(); for (const t of e.changedTouches) { const s = T.get(t.identifier); if (!s) continue; s.d += Math.abs(t.clientX - s.x) + Math.abs(t.clientY - s.y); if (s.k === 'joy') { let x = (t.clientX - s.x0) / 52, y = (t.clientY - s.y0) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.joy.x = x; this.joy.y = -y; if (this.bille) this.bille.style.transform = `translate(${x * 40}px,${y * 40}px)`; } else { const dx = t.clientX - s.x, dy = t.clientY - s.y; this.regarde(-dx * 0.0062 * this.game.save.d.sens, -dy * 0.0052 * this.game.save.d.sens); } s.x = t.clientX; s.y = t.clientY; } }, { passive: false });
     el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
     const b = (id, down, up) => { const q = document.getElementById(id); if (!q) return; q.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); q.classList.add('on'); down(); }, { passive: false }); q.addEventListener('touchend', (e) => { e.preventDefault(); q.classList.remove('on'); up?.(); }, { passive: false }); };
-    b('b-saut', () => { this.k.saut = true; this.saut = 0.16; }, () => { this.k.saut = false; }); b('b-main', () => this.clic(), () => this.relache()); b('b-lance', () => this.lance()); b('b-buche', () => this.buche());
+    b('b-saut', () => { if (this.game.siege) return this.game.siege.descend(); this.k.saut = true; this.saut = 0.16; }, () => { this.k.saut = false; }); b('b-main', () => (this.game.siege ? this.game.siege.bascule() : this.clic()), () => this.relache()); b('b-lance', () => this.lance()); b('b-buche', () => this.buche());
   }
 }

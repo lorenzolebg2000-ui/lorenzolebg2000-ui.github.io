@@ -8,7 +8,7 @@ import { lookSur, propre } from '../core/singes.js';
 import { BIZARRES, LISTE_BIZARRE, cree } from './bizarre.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _f = V(), _d = V(), _h = newHit(), BAS = V(0, -1, 0), UP = V(0, 1, 0), MAX = 24, L = 1, H = 0.8;
 export const TAILLES = [1, 0.4, 2.2], NOMS_T = ['normale', 'mini', 'géante'];
-const PARTOUT = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'sandbox', 'salon', 'cuisine']; // les endroits où l'on peut rejoindre quelqu'un sans gêner une partie
+const PARTOUT = ['chambre', 'moutons', 'bains', 'hotel', 'foret', 'sandbox', 'salon', 'cuisine', 'vote_p', 'vote_l', 'classe_p', 'classe_l', 'bateau_p', 'bateau_l']; // les endroits où l'on peut rejoindre quelqu'un sans gêner une partie
 const r2 = (x) => Math.round(x * 100) / 100, fini = (...a) => a.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e5);
 export class Magie {
   constructor(game) { this.game = game; this.choses = []; this.vus = new WeakMap(); this.onglet = 0; this.pan = null; this.B = []; this.i = 0; this.taille = 0; this.lourd = false; }
@@ -60,7 +60,7 @@ export class Magie {
   appelle(j) { const g = this.game; if (!j.singe) return g.hud.dit(`${j.nom} n’est pas dans le même rêve que toi.`); const p = this.devant(0.4); g.net.evt('magie', { t: 'ici', id: j.id, p: p.toArray().map(r2) }); g.hud.dit(`${j.nom} arrive…`, { dur: 1.4 }); }
 
   // --- le panneau ---
-  bascule() { const g = this.game; if (this.pan) return this.ferme(); if (!this.droit || g.etat !== 'jeu' || g.occupe || g.pris) return; this.ouvre(); }
+  bascule() { const g = this.game; if (this.pan) return this.ferme(); if (!this.droit || g.etat !== 'jeu' || g.occupe || g.pris || g.siege) return; this.ouvre(); }
   ouvre() {
     const g = this.game, P = this.P, G = this.pan = new THREE.Group(), cam = g.camera; let d = 0.6, bas = -0.1; if (!g.vr) { const t = Math.tan(cam.fov * Math.PI / 360); d = Math.max(0.84, L / 2 / (t * cam.aspect) * 1.12); bas = -0.02; }
     // accroché au joueur : le panneau le suit, mais on peut tourner la tête librement
@@ -88,7 +88,7 @@ export class Magie {
       });
     } this.gens = this.signe(); this.peint();
   }
-  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt', 'vip']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
+  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt', 'vip', 'flari']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
   signe() { return [...this.game.net.J.values()].map((j) => [j.id, j.nom, j.rang, j.createur].join()).join('|') + this.game.net.actif; }
   // fond du panneau et état des boutons
   peint() {

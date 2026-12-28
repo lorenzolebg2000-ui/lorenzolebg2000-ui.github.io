@@ -182,6 +182,8 @@ export class World {
     if (ok && out.normal.dot(dir) > 0) out.normal.negate();
     return ok ? best : Infinity;
   }
+  // le décor seulement, sans les objets qui bougent : y a-t-il un mur avant « far » ?
+  mur(origin, dir, far) { _ray.origin.copy(origin); _ray.direction.copy(dir); return !!this.bvh?.raycastFirst(_ray, THREE.DoubleSide, 0, far); }
   clear_(a, b) { // ligne de vue libre entre a et b
     _d.copy(b).sub(a); const L = _d.length(); if (L < 1e-4) return true; _n.copy(_d).divideScalar(L);
     return this.ray(a, _n, L, _scratch) === Infinity;
@@ -231,11 +233,8 @@ export class World {
   lightAt(p, out) {
     const L = this.light; if (!L || !this.bvh) return out.setRGB(1, 1, 1);
     _ray.origin.copy(p); _ray.origin.y += 0.1; _ray.direction.set(0, -1, 0);
-    const h = this.bvh.raycastFirst(_ray, THREE.DoubleSide, 0, 12);
-    if (!h) return out.setRGB(1, 1, 1);
-    const I = this.geo.index.array, P = this.geo.attributes.position, U = this.geo.attributes.uv1.array, f = h.faceIndex * 3;
-    const a = I[f], b = I[f + 1], c = I[f + 2];
-    if (U[a * 2] < 0) return out.setRGB(1, 1, 1);
+    const I = this.geo.index.array, P = this.geo.attributes.position, U = this.geo.attributes.uv1.array; let h = null, a, b, c;
+    for (let k = 0; k < 3; k++) { h = this.bvh.raycastFirst(_ray, THREE.DoubleSide, 0, 12); if (!h) return out.setRGB(1, 1, 1); const f = h.faceIndex * 3; a = I[f]; b = I[f + 1]; c = I[f + 2]; if (U[a * 2] >= 0) break; if (k === 2) return out.setRGB(1, 1, 1); _ray.origin.y -= h.distance + 0.002; } // une surface invisible (la pente lisse d'un escalier) : on lit la lumière juste dessous
     _tri.a.fromBufferAttribute(P, a); _tri.b.fromBufferAttribute(P, b); _tri.c.fromBufferAttribute(P, c); _tri.getBarycoord(h.point, _bc);
     const u = U[a * 2] * _bc.x + U[b * 2] * _bc.y + U[c * 2] * _bc.z, v = U[a * 2 + 1] * _bc.x + U[b * 2 + 1] * _bc.y + U[c * 2 + 1] * _bc.z;
     return L.sample(u, v, out);

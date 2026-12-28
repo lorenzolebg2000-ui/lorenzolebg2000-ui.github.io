@@ -1,4 +1,5 @@
-// « Patate chaude » : dans une cuisine de géant, une vraie bombe sort de la marmite. Celui qui l'a court toucher quelqu'un, ou la lui lance, avant qu'elle explose. Le dernier singe gagne.
+// « Patate chaude » : une vraie bombe sort de la marmite (ou du volcan, ou du canon). Celui qui l'a court toucher quelqu'un, ou la lui lance, avant qu'elle explose. Le dernier singe gagne.
+// Trois cartes : la cuisine géante, la salle de classe et le bateau pirate (voir entities/arenes.js) ; on vote avant chaque partie.
 // On joue contre des singes ordinateurs, et avec ses amis quand on est dans un salon.
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
@@ -16,30 +17,28 @@ import { Bot, BOTS } from '../entities/bot.js';
 import { Peur } from '../entities/ia.js';
 import { Explosions } from '../entities/explosion.js';
 import { Bombe, Fleche, Taches, tomate } from '../entities/bombe.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h), _v = V(), _w = V(), _d = V(), _m = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _h = newHit(), al = Math.random, h2 = () => al() * 2 - 1, borne = (x, a, b) => Math.min(b, Math.max(a, x)), lisse = (u) => u * u * (3 - 2 * u), mix = (a, b, k) => a + (b - a) * k, r2 = (x) => Math.round(x * 100) / 100;
+import { lieu, MODES } from '../entities/arenes.js';
+import { Mer } from '../entities/mer.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _w = V(), _d = V(), _m = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _h = newHit(), al = Math.random, h2 = () => al() * 2 - 1, borne = (x, a, b) => Math.min(b, Math.max(a, x)), lisse = (u) => u * u * (3 - 2 * u), mix = (a, b, k) => a + (b - a) * k, r2 = (x) => Math.round(x * 100) / 100;
 // PAUSE : entre deux bombes ; RENDU : on ne peut pas la rendre tout de suite à celui qui vient de la donner ; PRISE : le temps de comprendre qu'on l'a
-const TOTAL = 6, ATTENTE = 12, FIN = 10, PAUSE = 3.2, RENDU = 2, PRISE = 0.42, ARRIVE = 1.35, SURSIS = 1.1, VITE = 11, ROUGE = '#ff6a52', CUIT = { fur: '#2b2523', motif: 'uni' }, CUIT_N = { fur: '#2b2523', motif: 0 };
-// la cuisine tranquille, et la cuisine quand la bombe va exploser
-const AMB = [
-  { l: [1.14, 1.1, 1.02], n: [0.86, 0.72, 0.52], fa: C(0xcfe9fb), fb: C(0xa9d8fb), ci: C(0xf2f7ff), so: C(0xcdbfa6), sl: C(0xfff2d8) },
-  { l: [0.8, 0.66, 0.6], n: [0.66, 0.42, 0.3], fa: C(0xf0b09a), fb: C(0xd88a80), ci: C(0xffd8cc), so: C(0xc08a78), sl: C(0xffc8a8) }];
+const TOTAL = 6, ATTENTE = 10, FIN = 10, PAUSE = 3.2, RENDU = 2, PRISE = 0.42, ARRIVE = 1.35, SURSIS = 1.1, VITE = 11, ROUGE = '#ff6a52', CUIT = { fur: '#2b2523', motif: 'uni' }, CUIT_N = { fur: '#2b2523', motif: 0 };
 const icone = (c, x, y, r) => { c.save(); c.fillStyle = '#0c0f10'; c.strokeStyle = 'rgba(250,246,232,.9)'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(x, y + r * 0.12, r * 0.74, 0, 7); c.fill(); c.stroke(); c.lineCap = 'round'; c.strokeStyle = '#ffd27a'; c.beginPath(); c.moveTo(x + r * 0.4, y - r * 0.52); c.quadraticCurveTo(x + r * 0.62, y - r * 1.05, x + r, y - r * 0.86); c.stroke(); c.fillStyle = '#ff7a2a'; c.beginPath(); c.arc(x + r * 1.05, y - r * 0.88, r * 0.24, 0, 7); c.fill(); c.restore(); };
 export default class Cuisine extends Level {
   async load() {
-    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffd9a0, braise: 0xff5a18 }, teintes: { platre: 0xfffaea } }), objets(), json('assets/niveaux/cuisine.json').then((j) => { this.j = j; })]);
-    const g = this.game; this.mark.depart = this.mark.naissance0; this.ambiance({ dens: 0.004, max: 0.7, dir: [0.2, 0.5, -0.84], expo: 1.02, sat: 1.08, doux: 0.5 }); this.root.add(ciel({ haut: 0x3f8fe0, milieu: 0x8cc8f6, bas: 0xdff0fb, etoiles: 0, nuages: 0.9, tn: 0xffffff }));
-    this.graphe = new Graphe(this.j); this.bots = []; this.en = new Map(); this.ordre = []; this.bombes = []; this.prems = []; this.ph = 0; this.t = ATTENTE; this.nt = 0; this.nb = 0; this.gagnant = -1; this.sec = -1; this.etaitChef = null; this.age = 0; this.garde_ = -1; this.repris = 0; this.legs = null; this.force = 0.85; this.alea = 0.4; this.marge = 1.55; this.tj = 4; this.fumees = []; this.mb = 1; this.serre = 0; this.fois = 0; this.ecl = 0; this.k = 0; this.dem = {}; this.tb = 1; this.lumiere();
+    const K = this.K = lieu(this.id), Z = this.Z = K.patate; this.fichier = K.f; await Promise.all([this.decor({ echelle: 3, ...K.decor }), objets(), json(`assets/niveaux/${K.f}.json`).then((j) => { this.j = j; })]);
+    const g = this.game; this.mark.depart = this.mark.naissance0; this.ambiance({ ...K.ambiance, ...Z.ambiance }); this.root.add(ciel(K.ciel)); if (K.mer) this.mer = new Mer(this, K.mer, Z.eau);
+    this.graphe = new Graphe(this.j); this.bots = []; this.en = new Map(); this.ordre = []; this.bombes = []; this.prems = []; this.ph = 0; this.t = ATTENTE; this.parti = false; this.nt = 0; this.nb = 0; this.gagnant = -1; this.sec = -1; this.etaitChef = null; this.age = 0; this.garde_ = -1; this.repris = 0; this.legs = null; this.force = 0.85; this.alea = 0.4; this.marge = 1.55; this.tj = 4; this.fumees = []; this.mb = 1; this.serre = 0; this.fois = 0; this.ecl = 0; this.k = 0; this.dem = {}; this.tb = 1; this.lumiere();
     this.peur = new Peur(g, 0xff2a10); this.boules = this.actif(new Explosions(this)); this.taches = this.actif(new Taches(this)); this.stock = [0, 1].map(() => ({ o: new Bombe(this), f: new Fleche(this), pris: false })); this.pot = this.at('marmite').p; g.audio.prepare('splat', 'alarme', 'passe');
     this.prise = { position: V(), quaternion: new THREE.Quaternion(), bas: 0.17, pris: () => {}, lache: () => {} }; /* à l'écran, le bras tient la bombe devant soi */
     this.grains = this.actif(await new Grains(this, 4).prepare()); this.lancables = this.actif(new Lancables(this)); for (let i = 0; this.mark['munition' + i]; i++) { const o = this.lancables.ajoute(this.at('munition' + i).p, 'tomate', { r: 0.1, fait: tomate() }); o.son = 'splat'; }
     this.pieds = V(); this.lancables.cible({ position: this.pieds, rayon: 0.32, haut: 0.7, touche: (o) => this.recoitTomate(o) });
     const m = this.at('retour'), p = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(p, 'retour', 0, 0, 0.1); this.inv_ = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.pose(panneau('Retour au lobby', { w: 2, h: 0.5, px: 512 }), 'affiche_retour');
-    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lobby', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(3.3, 8.3, 9.9); b.rotation.y = Math.PI; this.root.add(b); // dans le coin des cuits
-    this.tv = new Dessin({ w: 3.94, h: 2.1, px: 900, transparent: false, intensity: 0.92 }); this.pose(this.tv, 'ecran', 0, 0, 0.012); this.tableau();
-    const y = this.at('gyrophare').p; this.gyro = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 10, 0, 6.2832, Math.PI / 2, Math.PI / 2), glow({ color: 0xff2a14, transparent: false })); this.gyro.position.copy(y).y += 0.01; this.root.add(this.gyro);
+    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lobby', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(...K.loge.bouton); b.rotation.y = Math.PI; this.root.add(b); // dans le coin des cuits
+    const e = this.at('ecran').s; this.tv = new Dessin({ w: e.x - 0.06, h: e.y - 0.05, px: 900, transparent: false, intensity: 0.92 }); this.pose(this.tv, 'ecran', 0, 0, 0.012); this.tableau();
+    const y = this.at('gyrophare').p; /* la lampe rouge qui tourne */ this.gyro = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 10, 0, 6.2832, Math.PI / 2, Math.PI / 2), glow({ color: 0xff2a14, transparent: false })); this.gyro.position.copy(y).y += 0.01; this.root.add(this.gyro);
   }
   start() { this.game.audio.reverb(1.1, 0.12, 0.5); }
-  entre() { const g = this.game; this.force = borne((g.save.d.force || 0.85) * (g.vr ? 0.88 : 1), 0.55, 1.15); g.save.d.vuPatate = true; g.save.write(); g.audio.playMusic('chambre2'); g.audio.playAmb('chambre', 0.5); g.audio.play('depart'); g.hud.dit('Patate chaude', { titre: true, dur: 2.2 }); g.hud.dit('Une bombe va sortir de la marmite. Si tu l’as, passe-la vite à un autre singe avant qu’elle explose !', { dur: 5.5 }); this.sec = -1; }
+  entre() { const g = this.game; this.force = borne((g.save.d.force || 0.85) * (g.vr ? 0.88 : 1), 0.55, 1.15); g.save.d.vuPatate = true; g.save.write(); g.audio.playMusic('chambre2'); g.audio.playAmb('chambre', 0.5); g.audio.play('depart'); g.hud.dit('Patate chaude', { titre: true, dur: 2.2 }); g.hud.dit(`Une bombe va sortir ${this.Z.de}. Si tu l’as, passe-la vite à un autre singe avant qu’elle explose !`, { dur: 5.5 }); this.sec = -1; }
 
   // --- qui joue ? ---
   liste() { const L = this.game.net.cibles().map((c) => ({ id: c.id, nom: c.local ? this.game.save.d.nom : c.nom, head: c.head, v: c.v, c })); for (const b of this.bots) L.push({ id: b.id, nom: b.nom, head: b.av.head, v: b.av.vel, bot: b }); return L; }
@@ -63,7 +62,8 @@ export default class Cuisine extends Level {
   }
   retire(b) { this.bots.splice(this.bots.indexOf(b), 1); this.lancables.cibles.splice(this.lancables.cibles.indexOf(b.zone), 1); b.dispose(); }
   pose_(b, nom = 'naissance') { const m = this.at(nom + (9 - b.i)); b.mort_ = nom === 'loge'; b.proie = null; b.regard = null; b.naît(m.p, m.yaw); }
-  prepare() { this.ph = 0; this.t = ATTENTE; this.remet(); this.peuple(); for (const b of this.bots) if (b.mort_) this.pose_(b); }
+  // les amis qui ont voté avec nous et qui chargent encore la carte : on les attend un peu
+  get manque() { const n = this.game.net, L = this.opt?.joueurs; return this.age < 25 && Array.isArray(L) && L.some((id) => { const j = id !== n.moi.id && n.J.get(id); return j && (!j.niveau || j.niveau === MODES.patate.vote); }); }
   lance() { this.peuple(); this.J = this.liste(); this.en = new Map(this.J.map((q) => [q.id, 1])); this.prems = []; this.t = 2.4; this.commence(); }
   mene() {
     for (const id of [...this.en.keys()]) if (id < 100 && !this.qui(id)) this.en.delete(id); /* parti : il perd sa place */ const D = this.debout(); if (D.length <= 1) return this.finit(D[0]?.id ?? this.ordre[this.ordre.length - 1] ?? -1); this.rapide = !D.some((q) => !q.bot); // plus aucun joueur : on n'attend pas les ordinateurs
@@ -77,7 +77,7 @@ export default class Cuisine extends Level {
   // --- la bombe : t secondes avant l'explosion ; id : qui l'a ; etat : 0 dans une main, 1 en l'air ; k : son trajet vers la main (0 à 1) ---
   nait(n, id, t, a = 0) {
     const s = this.stock.find((y) => !y.pris), g = this.game; if (!s) return null; s.pris = true; const x = { n, id, t, s, o: s.o, f: s.f, etat: 0, a, k: borne(a / ARRIVE, 0, 1), K: ARRIVE, h: 2.1, de: this.pot.clone(), p: V(), v: V(), tv: 0, ch: 0, av: -1, dq: 0, libre: g.time + ARRIVE - a + PRISE, sur: 3, jete: -9 }; this.bombes.push(x); x.o.chaud = 0; x.o.position.copy(this.pot); x.o.montre(true); this.serre = 0;
-    if (a < 0.6) { g.audio.play('plouf', { pos: this.pot, vol: 0.9, rate: 0.8, ref: 5 }); g.audio.play('plop', { pos: this.pot, vol: 1, ref: 6 }); g.fx.gerbe(this.pot, 22, { sorte: 0, vit: 1.5, haut: 3.2, taille: 0.13, couleur: [0xffffff, 0xe8f4ff], gravite: 5, vie: 0.9 }); g.fx.gerbe(this.pot, 14, { sorte: 4, vit: 2, haut: 5, taille: 0.05, couleur: 0xffb040, gravite: 8, vie: 0.8 }); }
+    if (a < 0.6) { const w = this.Z.eau; g.audio.play(w ? 'plouf' : 'boum', { pos: this.pot, vol: w ? 0.9 : 0.45, rate: w ? 0.8 : 1.5, ref: 5 }); g.audio.play('plop', { pos: this.pot, vol: 1, ref: 6 }); g.fx.gerbe(this.pot, 22, { sorte: 0, vit: 1.5, haut: 3.2, taille: 0.13, couleur: w ? [0xffffff, 0xe8f4ff] : [0x6a625c, 0x8f857c, 0xff9a3c], gravite: 5, vie: 0.9 }); g.fx.gerbe(this.pot, 14, { sorte: 4, vit: 2, haut: 5, taille: 0.05, couleur: 0xffb040, gravite: 8, vie: 0.8 }); }
     this.annonce(x); return x;
   }
   ote(x) { x.o.montre(false); x.f.visible = false; x.s.pris = false; this.bombes.splice(this.bombes.indexOf(x), 1); this.sec = -1; this.tableau(); }
@@ -100,7 +100,7 @@ export default class Cuisine extends Level {
       x.v.y -= 9.8 * h; _d.copy(x.v).multiplyScalar(h); const c = W.sweep(x.p, _d, 0.12, _h); x.p.copy(_h.end); if (c) { const vn = x.v.dot(_h.normal); if (vn < 0) { x.v.addScaledVector(_h.normal, -vn * 1.5).multiplyScalar(0.72); if (vn < -1) { x.ch++; g.audio.play('metal', { pos: x.p, vol: 0.7, rate: 0.8 }); g.fx.gerbe(x.p, 5, { sorte: 4, vit: 1.6, haut: 1.6, taille: 0.035, couleur: 0xffc060, gravite: 7, vie: 0.35 }); } } }
       if (this.chef) for (const q of this.J) if (this.peut(x, q.id) && this.corps(x.p, q.head) < (q.bot ? 0.56 : 0.47)) return this.donne(x, q.id);
     }
-    if (this.chef ? x.ch > 1 || x.tv > 1.7 || x.p.y < W.killY : x.tv > 3) this.revient(x);
+    if (this.chef ? x.ch > 1 || x.tv > 1.7 || x.p.y < W.killY + 0.3 : x.tv > 3) this.revient(x);
   }
   // là où elle doit être quand elle est dans la main de quelqu'un
   main(q, o) { const g = this.game, P = g.player; if (q.id === g.net.moi.id) { o.copy(P.hands[P.flat ? 1 : this.mb].last); o.y += 0.17; return o; } const A = q.bot ? q.bot.av : q.c?.avatar; if (!A) return o.copy(q.head); o.copy(A.hands[1].p); o.y += 0.17; return o; }
@@ -166,14 +166,14 @@ export default class Cuisine extends Level {
   tableau() {
     const J = this.J || this.liste(), jeu = this.ph > 0, K = 'rgba(250,246,232,.94)'; this.tv.refait((c, W, H) => {
       c.fillStyle = '#26423a'; c.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) { c.fillStyle = `rgba(255,255,255,${0.012 + (i % 5) * 0.004})`; c.beginPath(); c.ellipse((i * 137) % W, (i * 71) % H, 110 + (i * 31) % 90, 24, (i % 7) * 0.3 - 1, 0, 7); c.fill(); }
-      c.fillStyle = '#ffd98a'; c.font = police(TITRE, 62); c.fillText(this.ph === 2 ? this.gagnant >= 0 ? `${this.nomDe(this.gagnant)} gagne !` : 'Tout le monde est cuit !' : 'Patate chaude', W / 2, 56, W * 0.92); c.fillStyle = K; c.font = police(TEXTE, 32); const s = Math.max(0, Math.ceil(this.t)), n = jeu ? this.debout_(J) : 0; c.fillText(this.ph === 0 ? `La partie commence dans ${s}` : this.ph === 2 ? `Nouvelle partie dans ${s}` : this.bombes.length ? `Encore ${n} singes : passez la bombe !` : `Prochaine bombe dans ${s}`, W / 2, 112);
+      c.fillStyle = '#ffd98a'; c.font = police(TITRE, 62); c.fillText(this.ph === 2 ? this.gagnant >= 0 ? `${this.nomDe(this.gagnant)} gagne !` : 'Tout le monde est cuit !' : 'Patate chaude', W / 2, 56, W * 0.92); c.fillStyle = K; c.font = police(TEXTE, 32); const s = Math.max(0, Math.ceil(this.t)), n = jeu ? this.debout_(J) : 0; c.fillText(this.ph === 0 ? `La partie commence dans ${s}` : this.ph === 2 ? `Prochain vote dans ${s}` : this.bombes.length ? `Encore ${n} singes : passez la bombe !` : `Prochaine bombe dans ${s}`, W / 2, 112);
       J.slice(0, 8).forEach((q, i) => { const x = 30 + (i % 2) * (W / 2 - 14), y = 152 + (i / 2 | 0) * 76, w = W / 2 - 46, v = this.en.get(q.id), cuit = jeu && !(v > 0), b = this.estPris(q.id), g = this.ph === 2 && q.id === this.gagnant; c.strokeStyle = g ? '#ffd98a' : b ? '#ff8a6a' : 'rgba(250,246,232,.34)'; c.lineWidth = b || g ? 5 : 3; rond(c, x, y, w, 62, 16); c.stroke(); if (b) { c.fillStyle = 'rgba(255,90,60,.24)'; c.fill(); } c.textAlign = 'left'; c.font = police(FORT, 34); c.fillStyle = cuit && !g ? 'rgba(250,246,232,.42)' : q.bot ? K : '#ffd98a'; c.fillText(q.nom, x + 20, y + 33, w - 170); if (cuit && !g) { const l = Math.min(w - 170, c.measureText(q.nom).width); c.strokeStyle = 'rgba(255,140,110,.8)'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 14, y + 36); c.lineTo(x + 26 + l, y + 28); c.stroke(); c.textAlign = 'right'; c.font = police(TEXTE, 28); c.fillText(v === undefined ? 'spectateur' : 'cuit', x + w - 20, y + 33); } else if (b) icone(c, x + w - 48, y + 32, 24); c.textAlign = 'center'; });
     });
   }
   debout_(J) { return J.filter((q) => this.en.get(q.id) > 0).length; }
   affiche(s) {
     const g = this.game, D = this.debout().length, B = this.bombes; let t;
-    if (this.ph === 0) t = `La partie commence dans ${s} s`; else if (this.ph === 2) t = `Nouvelle partie dans ${s} s`; else if (!this.vivant) t = `${this.horsJeu ? 'Partie en cours' : 'Cuit'} : lance des tomates ! Encore ${D} singes`; else if (this.mienne) t = `Tu as la bombe ! Touche un singe, ou ${g.vr ? 'lance-la' : g.tactile ? 'appuie sur Lancer' : 'clique pour la lancer'}`; else if (B.length) t = `Fuis ! ${B.map((x) => this.nomDe(x.id)).join(' et ')} ${B.length > 1 ? 'ont une' : 'a la'} bombe. Encore ${D} singes`; else t = `La marmite bout : prochaine bombe dans ${s} s`;
+    if (this.ph === 0) t = `La partie commence dans ${s} s`; else if (this.ph === 2) t = `Prochain vote dans ${s} s`; else if (!this.vivant) t = `${this.horsJeu ? 'Partie en cours' : 'Cuit'} : lance des tomates ! Encore ${D} singes`; else if (this.mienne) t = `Tu as la bombe ! Touche un singe, ou ${g.vr ? 'lance-la' : g.tactile ? 'appuie sur Lancer' : 'clique pour la lancer'}`; else if (B.length) t = `Fuis ! ${B.map((x) => this.nomDe(x.id)).join(' et ')} ${B.length > 1 ? 'ont une' : 'a la'} bombe. Encore ${D} singes`; else t = `${this.Z.attend} : prochaine bombe dans ${s} s`;
     g.hud.but(t); if (this.ph === 0 && s <= 3 && s > 0) g.audio.play('tic', { vol: 0.8 }); this.tableau();
   }
 
@@ -182,7 +182,8 @@ export default class Cuisine extends Level {
     super.update(dt); const g = this.game, P = g.player, chef = this.chef; this.age += dt;
     if (chef !== this.etaitChef) { if (chef) for (const b of this.bots) { b.reprend(); if (b.mort_) this.pose_(b, 'loge'); } else for (const b of this.bots) { b.sim = false; b.file.length = 0; } if (this.etaitChef === null && chef) this.peuple(); if (this.etaitChef === true && !chef) { this.garde_ = g.time + 1.5; g.net.evt('relais', this.etatReseau()); } this.etaitChef = chef; }
     if (this.legs) this.herite(); if (this.repris > 0 && (this.repris -= dt) <= 0 && chef) for (const b of this.bots) { b.reprend(); if (b.mort_) this.pose_(b, 'loge'); }
-    this.J = this.liste(); if (this.ph !== 1 || !this.bombes.length) this.t -= dt; if (chef && !g.net.renoue) { if (this.ph === 0) { if (this.t <= 0) this.lance(); } else if (this.ph === 1) this.mene(); else if (this.t <= 0) this.prepare(); }
+    this.J = this.liste(); if (this.ph !== 1 || !this.bombes.length) this.t -= dt; if (chef && !g.net.renoue) { if (this.ph === 0) { if (this.t < 3 && this.manque) this.t = 3; if (this.t <= 0) this.lance(); } else if (this.ph === 1) this.mene(); }
+    if (this.ph === 2 && this.t <= 0 && !this.parti && !g.occupe && g.etat === 'jeu') { this.parti = true; g.va(MODES.patate.vote, { suite: true, couleur: 0xffc23c }); return; } // la partie est finie : on revote
     for (const b of this.bots) { b.joie = Math.max(0, (b.joie || 0) - dt); b.vigueur = this.estPris(b.id) ? this.force * 1.27 : 0; b.update(dt); }
     for (const x of [...this.bombes]) this.porte_(x, dt); this.tient_(); if (this.ph === 1 && !g.net.renoue) { this.contacts(); this.mainsVR(); if (chef) this.lanceBots(dt); }
     this.lancables.interdit = !this.dansLoge; this.pieds.copy(P.head).y -= P.corps.yeux; if (g.etat === 'jeu' && !g.occupe) { this.garde(); _v.copy(P.head).applyMatrix4(this.inv_); if (Math.abs(_v.x) < 0.8 && Math.abs(_v.y) < 1.4 && _v.z < 0.34 && _v.z > -1) g.rentrer(); } this.tomates(dt); if (chef) this.bombarde(dt);
@@ -192,7 +193,7 @@ export default class Cuisine extends Level {
   tient_() { const g = this.game, P = g.player, x = this.mienne, on = !!x && this.ph === 1, t = P.flat && on && !x.etat && !g.occupe; if (on !== !!this.presse) { this.presse = on; P.setSpeed(on); } if (t && g.tenus[1] !== this.prise) { if (g.tenus[1]) g.lache(1); g.tenus[1] = this.prise; } else if (!t && g.tenus[1] === this.prise) g.tenus[1] = null; }
   // on n'entre dans le coin des cuits que quand on a perdu, et on y reste
   garde() {
-    const g = this.game, P = g.player, h = P.head, ici = h.z > 7.7 && h.y > 7.05 && Math.abs(h.x) < 5.1; if (this.transit || P.vole) return; if (this.dansLoge && this.ph > 0) { if (!ici) this.placeA('loge'); } else if (ici && this.ph === 1) { P.v.set(P.v.x * 0.5, 1, -5); }
+    const g = this.game, P = g.player, h = P.head, l = this.K.loge, ici = h.z > l.z && h.y > l.y && Math.abs(h.x) < l.x; if (this.transit || P.vole) return; if (this.dansLoge && this.ph > 0) { if (!ici) this.placeA('loge'); } else if (ici && this.ph === 1) { P.v.set(P.v.x * 0.5, 1, -5); }
   }
 
   // --- les tomates de ceux qui sont cuits ---
@@ -215,24 +216,24 @@ export default class Cuisine extends Level {
   // une tomate en pleine tête : il est poussé et voit des étoiles
   pousse(b, x, z) { if (b.mort_) { b.joie = 1; return; } const l = Math.hypot(x, z) || 1, W = this.game.world; _w.set(x / l, 0, z / l); _v.copy(b.p).y += 0.4; const d = Math.min(1.2, W.ray(_v, _w, 1.6, _h) - 0.35); b.etourdi = 0.9; b.suite_.length = 0; if (d < 0.3) return; b.saute(_d.copy(b.p).addScaledVector(_w, d), -1, 0.4); }
   bombarde(dt) {
-    if (this.ph !== 1 || (this.tj -= dt) > 0) return; this.tj = 3 + al() * 5; const B = this.bots.filter((b) => b.mort_), I = this.lancables.items.filter((o) => o.etat === 'pose' && o.position.y > 7), L = this.debout(); if (!B.length || !I.length || !L.length) return; const b = B[al() * B.length | 0], o = I[al() * I.length | 0], q = L[al() * L.length | 0];
+    if (this.ph !== 1 || (this.tj -= dt) > 0) return; this.tj = 3 + al() * 5; const B = this.bots.filter((b) => b.mort_), I = this.lancables.items.filter((o) => o.etat === 'pose' && o.position.y > this.K.loge.perche), L = this.debout(); if (!B.length || !I.length || !L.length) return; const b = B[al() * B.length | 0], o = I[al() * I.length | 0], q = L[al() * L.length | 0];
     _v.copy(b.av.head).add(_w.set(0, 0.3, -0.42)); if (!this.game.world.lineClear(_v, q.head)) return; o.position.copy(_v); _d.copy(q.head).sub(_v); const T = Math.max(0.5, _d.length() / 11); _d.divideScalar(T); _d.y += 4.9 * T; _d.x += h2() * 0.7; _d.z += h2() * 0.7; o.lache(_d); o.moi = false; b.joie = 0.6;
   }
 
   // --- lumière, vapeur, peur ---
   lumiere() {
-    const [a, b] = AMB, k = this.k * 0.75, S = (n, u) => u.value.set(mix(a[n][0], b[n][0], k), mix(a[n][1], b[n][1], k), mix(a[n][2], b[n][2], k)), M = (n, u) => u.value.lerpColors(a[n], b[n], k), r = 0.02 + this.k * (0.5 + 1.5 * (this.bat || 0)); S('l', G.uL0); S('n', G.uL1); G.uL2.value.set(r, r * 0.17, r * 0.05); M('fa', G.uFogA); M('fb', G.uFogB); M('ci', G.uSky); M('so', G.uGround); M('sl', G.uSun);
+    const [a, b] = this.Z.amb, k = this.k * 0.75, S = (n, u) => u.value.set(mix(a[n][0], b[n][0], k), mix(a[n][1], b[n][1], k), mix(a[n][2], b[n][2], k)), M = (n, u) => u.value.lerpColors(a[n], b[n], k), r = (0.02 + this.k * (0.5 + 1.5 * (this.bat || 0))) * (this.Z.rouge ?? 1); S('l', G.uL0); S('n', G.uL1); G.uL2.value.set(r, r * 0.17, r * 0.05); M('fa', G.uFogA); M('fb', G.uFogB); M('ci', G.uSky); M('so', G.uGround); M('sl', G.uSun);
   }
   vie(dt) {
-    const g = this.game, P = g.player, F = g.fx, t = g.time, x = this.mienne; let c = 0, b = 0; for (const y of this.bombes) { c = Math.max(c, y.o.chaud); b = Math.max(b, y.o.bat * y.o.chaud); } this.k += (c - this.k) * Math.min(1, dt * 3); this.bat = b; this.lumiere(); this.gyro.material.uniforms.uI.value = 0.35 + 1.6 * b + 0.5 * this.k; const actif = this.bombes.length > 0; if (actif !== this.act) { this.act = actif; if (this.ph === 1) g.audio.duck(actif ? 1 : 0.5); }
+    const g = this.game, P = g.player, F = g.fx, x = this.mienne, Z = this.Z; this.mer?.update(dt); let c = 0, b = 0; for (const y of this.bombes) { c = Math.max(c, y.o.chaud); b = Math.max(b, y.o.bat * y.o.chaud); } this.k += (c - this.k) * Math.min(1, dt * 3); this.bat = b; this.lumiere(); this.gyro.material.uniforms.uI.value = 0.35 + 1.6 * b + 0.5 * this.k; const actif = this.bombes.length > 0; if (actif !== this.act) { this.act = actif; if (this.ph === 1) g.audio.duck(actif ? 1 : 0.5); }
     // le bord de l'écran : rouge quand j'ai la bombe, le cœur bat quand elle est tout près, tomate en pleine figure
     if (this.ecl > 0) { this.ecl = Math.max(0, this.ecl - dt * 0.8); g.voile.bord(0xd3281a, Math.min(1, this.ecl * 1.6) * 0.85); } else if (x) { this.peur.k = 0; g.voile.bord(0xff2a10, 0.14 + 0.16 * x.o.chaud + 0.36 * x.o.bat * (0.3 + 0.7 * x.o.chaud)); } else { let d = 99; if (this.vivant && this.ph === 1) for (const y of this.bombes) d = Math.min(d, y.o.position.distanceTo(P.head)); this.peur.update(dt, d, 6); }
     for (const q of this.fumees) { q.t -= dt; if (al() < dt * 16) F.spawn(_v.copy(q.q.head).add(_w.set(h2() * 0.15, 0.1 + al() * 0.2, h2() * 0.15)), _w.set(0, 0.8, 0), { sorte: 0, vie: 1.1, taille: 0.1, couleur: al() < 0.5 ? 0x4a4440 : 0x7a716a }); } if (this.fumees.length && this.fumees[0].t <= 0) this.fumees.shift();
-    // la marmite bout, de plus en plus fort avant la prochaine bombe
-    const f = this.ph === 1 && !actif ? borne(1.4 - this.t * 0.35, 0.3, 1.4) : 0.3; if (al() < dt * (7 + 26 * f)) F.spawn(_v.copy(this.pot).add(_w.set(h2() * 0.5, 0, h2() * 0.5)), _w.set(h2() * 0.15, 0.7 + al() * 0.7 + f, h2() * 0.15), { sorte: 0, vie: 1.4 + al(), taille: 0.17 + 0.1 * f, couleur: 0xffffff, frein: 0.5 }); if ((this.tb -= dt) < 0) { this.tb = (0.5 + al()) / (0.4 + f); if (P.head.distanceToSquared(this.pot) < 90) g.audio.play('bulle', { pos: this.pot, vol: 0.3 + 0.4 * f, rate: 0.7 + al() * 0.3, ref: 3 }); }
-    if (al() < dt * 0.35) { _v.set(-3.6 + al() * 5.6, 3.2 + al() * 2.6, -7.6 + al() * 4); F.spawn(_v, _w.set(h2() * 0.1, 0.05, h2() * 0.1), { sorte: 0, vie: 4, taille: 0.02, couleur: 0xfff0c0 }); } void t;
+    // la marmite bout (le volcan ou le canon fument), de plus en plus fort avant la prochaine bombe
+    const f = this.ph === 1 && !actif ? borne(1.4 - this.t * 0.35, 0.3, 1.4) : 0.3; if (al() < dt * (7 + 26 * f)) F.spawn(_v.copy(this.pot).add(_w.set(h2() * 0.5, 0, h2() * 0.5)), _w.set(h2() * 0.15, 0.7 + al() * 0.7 + f, h2() * 0.15), { sorte: 0, vie: 1.4 + al(), taille: 0.17 + 0.1 * f, couleur: Z.eau ? 0xffffff : al() < 0.2 * f ? 0xff8a3c : 0x8a827c, frein: 0.5 }); if ((this.tb -= dt) < 0) { this.tb = (0.5 + al()) / (0.4 + f); if (P.head.distanceToSquared(this.pot) < 90) g.audio.play(Z.eau ? 'bulle' : 'bulle_lave', { pos: this.pot, vol: 0.3 + 0.4 * f, rate: 0.7 + al() * 0.3, ref: 3 }); }
+    if (Z.poussiere && al() < dt * 0.35) { const q = Z.poussiere; _v.set(q[0] + al() * q[3], q[1] + al() * q[4], q[2] + al() * q[5]); F.spawn(_v, _w.set(h2() * 0.1, 0.05, h2() * 0.1), { sorte: 0, vie: 4, taille: 0.02, couleur: 0xfff0c0 }); }
   }
-  tombe() { this.dansLoge ? this.placeA('loge') : this.placeA('naissance'); return true; }
+  tombe() { this.mer?.plouf(this.game.player.head); this.dansLoge ? this.placeA('loge') : this.placeA('naissance'); return true; }
 
   // --- à plusieurs ---
   etatReseau() { return { ph: this.ph, t: r2(this.t), n: this.nt, v: [...this.en].slice(0, 16), p: this.bombes.map((x) => [x.n, x.id, r2(x.t), x.etat, r2(x.a)]), g: this.gagnant, b: this.bots.map((b) => [b.i, b.etatNet(), b.mort_ ? 1 : 0]) }; }

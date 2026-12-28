@@ -1,4 +1,5 @@
-// « Le sol est en lave » : un salon de géant et de la lave qui monte par vagues, chaque fois plus haut. Trois vies chacun, le dernier debout gagne.
+// « Le sol est en lave » : la lave monte par vagues, chaque fois plus haut. Trois vies chacun, le dernier debout gagne.
+// Trois cartes : le salon géant, la salle de classe et le bateau pirate (voir entities/arenes.js) ; on vote avant chaque partie.
 // On joue contre des singes ordinateurs, et avec ses amis quand on est dans un salon.
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
@@ -15,48 +16,49 @@ import { Bot, BOTS } from '../entities/bot.js';
 import { Lave, LUEUR } from '../entities/lave.js';
 import { Radeaux } from '../entities/radeaux.js';
 import { peintures } from '../entities/peintures.js';
-const C = (h) => new THREE.Color(h), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _h = newHit(), al = Math.random, borne = (x, a, b) => Math.min(b, Math.max(a, x)), lisse = (u) => u * u * (3 - 2 * u), mix = (a, b, k) => a + (b - a) * k;
-const VIES = 3, TOTAL = 6, ATTENTE = 12, FIN = 10, HAUT = 6.95, MONTE = 1.7, ETALE = 1.6, VIDE = 2.4;
+import { lieu, MODES } from '../entities/arenes.js';
+import { Mer } from '../entities/mer.js';
+import { ciel } from '../core/sky.js';
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _h = newHit(), al = Math.random, borne = (x, a, b) => Math.min(b, Math.max(a, x)), lisse = (u) => u * u * (3 - 2 * u), mix = (a, b, k) => a + (b - a) * k;
+const VIES = 3, TOTAL = 6, ATTENTE = 10, FIN = 10, HAUT = 6.95, MONTE = 1.7, ETALE = 1.6, VIDE = 2.4;
 // les vagues : hauteur, temps de calme avant, temps où la lave reste ; après la dernière, elle ne redescend plus
-const VAGUES = [[0.45, 13, 7], [1.35, 12, 8], [2.35, 12, 9], [3.45, 13, 9], [4.6, 14, 6]], PLAN = []; { let t = 0; VAGUES.forEach(([h, calme, tient], v) => { const b = t + calme, m = b + ETALE + h / MONTE, e = m + tient, f = v < VAGUES.length - 1 ? e + VIDE : Infinity; PLAN.push({ v, h, calme, b, m, e, f }); t = f; }); }
-const DER = VAGUES.length - 1, NOTES = [0, 2, 4, 5, 7, 9, 11], COULEUR = '#ff8a3a';
+const VAGUES = [[0.45, 13, 7], [1.35, 12, 8], [2.35, 12, 9], [3.45, 13, 9], [4.6, 14, 6]], DER = VAGUES.length - 1;
+// y0 : sa hauteur quand elle arrive (au ras du sol, ou au niveau de la mer)
+function plan(y0) { let t = 0; return VAGUES.map(([h, calme, tient], v) => { const b = t + calme, m = b + ETALE + (h + 0.13 - y0) / MONTE, e = m + tient, f = v < DER ? e + VIDE : Infinity; t = f; return { v, h, calme, b, m, e, f }; }); }
+const NOTES = [0, 2, 4, 5, 7, 9, 11], COULEUR = '#ff8a3a';
 // les abat-jour sont allumés : la lumière traverse le tissu
 const ABAT_JOUR = { pars: LUEUR.pars, main: `float ha = vW.z > 7.9 ? (vW.y - 2.46)/.95 : (vW.y - 3.19)/1.36; emi += alb*uL0*vec3(1.,.70,.40)*(1.25 - .95*abs(ha - .38)); ${LUEUR.main}` };
-// le salon au calme, et le salon quand la lave est là
-const AMB = [
-  { l: [1.0, 0.84, 0.62], n: [0.40, 0.52, 0.98], v: [0.34, 0.12, 0.03], fa: C(0x3a3560), fb: C(0x2c2f5e), d: 0.006, ci: C(0xfff0dc), so: C(0x8a6a58), sl: C(0xffe6c0) },
-  { l: [0.62, 0.38, 0.24], n: [0.22, 0.18, 0.44], v: [2.1, 0.66, 0.12], fa: C(0x7a2408), fb: C(0x3a1020), d: 0.022, ci: C(0xd8a898), so: C(0xff6a20), sl: C(0xffa860) }];
 const coeur = (c, x, y, r, plein) => { c.beginPath(); c.moveTo(x, y + r * 0.95); c.bezierCurveTo(x - r * 1.55, y - r * 0.1, x - r * 0.85, y - r * 1.15, x, y - r * 0.38); c.bezierCurveTo(x + r * 0.85, y - r * 1.15, x + r * 1.55, y - r * 0.1, x, y + r * 0.95); c.fillStyle = plein ? '#ff4d5e' : 'rgba(255,255,255,.15)'; c.fill(); };
 export default class Salon extends Level {
   async load() {
-    await Promise.all([this.decor({ echelle: 3, emis: { ampoule: 0xffb35c, fond_lave: 0xff5a10 }, teintes: { velours_or: 0xffcb61, velours_violet: 0xaa86e7, sisal: 0xf6dfb5, velours_rouge: 0xce5259, capiton_rouge: 0xce5961 }, chunks: { '*': LUEUR, abat_jour: ABAT_JOUR } }), objets(), json('assets/niveaux/salon.json').then((j) => { this.j = j; })]);
-    const g = this.game; this.mark.depart = this.mark.naissance0; this.ambiance({ dens: 0.006, max: 0.85, dir: [0.3, 0.85, 0.35], expo: 1.04, sat: 1.08, doux: 0.6 });
-    this.lave = new Lave(this, { foyer: [0, -8.65] }); for (const k in this.mats) Object.assign(this.mats[k].uniforms, this.lave.u); this.root.traverse((o) => { if (o.material && o.material === this.mats.fond_lave) o.visible = false; }); this.lave.mare(2.66, 1.52, 0, 0.235, -8.62); peintures(this, LUEUR, this.lave.u); this.kl = 0; this.lumiere();
-    this.graphe = new Graphe(this.j); this.bots = []; this.vies = new Map(); this.ordre = []; this.ph = 0; this.t = ATTENTE; this.T = 0; this.fin_ = null; this.manche = 0; this.gagnant = -1; this.inv = 0; this.sec = -1; this.etaitChef = null; this.age = 0; this.garde_ = -1; this.repris = 0; this.legs = null; this.force = 0.85; this.alea = 0; this.notes = [-1, -1, -1]; this.tj = 4; this.fumees = []; this.moment();
+    const K = this.K = lieu(this.id), Z = this.Z = K.lave; this.fichier = K.f; await Promise.all([this.decor({ echelle: 3, ...K.decor, chunks: { '*': LUEUR, abat_jour: ABAT_JOUR } }), objets(), json(`assets/niveaux/${K.f}.json`).then((j) => { this.j = j; })]);
+    const g = this.game; this.mark.depart = this.mark.naissance0; if (Z.dos) for (let i = 0; i < 10; i++) this.at('naissance' + i).yaw += Math.PI; this.ambiance({ ...K.ambiance, ...Z.ambiance }); if (Z.ciel) this.root.add(ciel(Z.ciel)); if (K.mer) this.mer = new Mer(this, K.mer, Z.eau); this.bas = Z.bas ?? -0.4; this.y0 = Z.depart ?? 0.13; this.large = Z.large || 1; this.plan = plan(this.y0);
+    this.lave = new Lave(this, { foyer: Z.foyer, bas: this.bas, ...Z.mer }); for (const k in this.mats) Object.assign(this.mats[k].uniforms, this.lave.u); this.root.traverse((o) => { if (o.material && o.material === this.mats.fond_lave) o.visible = false; }); if (Z.mare) this.lave.mare(...Z.mare); if (this.mark.toile0) peintures(this, LUEUR, this.lave.u); this.kl = 0; this.lumiere();
+    this.graphe = new Graphe(this.j); this.bots = []; this.vies = new Map(); this.ordre = []; this.ph = 0; this.t = ATTENTE; this.T = 0; this.parti = false; this.fin_ = null; this.manche = 0; this.gagnant = -1; this.inv = 0; this.sec = -1; this.etaitChef = null; this.age = 0; this.garde_ = -1; this.repris = 0; this.legs = null; this.force = 0.85; this.alea = 0; this.notes = [-1, -1, -1]; this.tj = 4; this.fumees = []; this.moment();
     this.grains = this.actif(await new Grains(this, 4).prepare()); this.radeaux = await new Radeaux(this).prepare();
     this.lancables = this.actif(new Lancables(this)); for (const k of ['coussin', 'munition']) for (let i = 0; this.mark[k + i]; i++) { const o = this.lancables.ajoute(this.mark[k + i].p); o.loge = k === 'munition'; }
     this.pieds = new THREE.Vector3(); this.lancables.cible({ position: this.pieds, rayon: 0.32, haut: 0.7, touche: (o) => this.recoitCoussin(o) });
     const m = this.at('retour'), p = this.porte = tourbillon(0x3a5bc0, 0xcfe0ff, m.s.x, m.s.y); this.pose(p, 'retour', 0, 0, 0.1); this.inv_ = new THREE.Matrix4().compose(m.p, m.q, new THREE.Vector3(1, 1, 1)).invert(); this.pose(panneau('Retour au lobby', { w: 2, h: 0.5, px: 512 }), 'affiche_retour');
-    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lobby', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(3.3, 8.25, 9.4); b.rotation.y = Math.PI; this.root.add(b); // dans la loge
-    this.tv = new Dessin({ w: 3.72, h: 2.12, px: 900, transparent: false, intensity: 0.95 }); this.pose(this.tv, 'ecran', 0, 0, 0.012); this.horloge(); this.tableau();
-    const v = dyn({ color: 0xbfe6f2, transparent: true, opacity: 0.16, gloss: 1, rim: 0.3, side: THREE.DoubleSide }), vitre = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 0.42), v); vitre.position.set(0, 7.55, 7.45); vitre.renderOrder = 3; this.root.add(vitre); this.jetables.push(v); /* la vitre de la loge */
+    const b = new Bouton(g, { w: 0.95, h: 0.28, texte: 'Retour au lobby', portee: 3.6, presse: () => g.rentrer(), aide: 'Quitter le jeu' }); b.position.set(...K.loge.bouton); b.rotation.y = Math.PI; this.root.add(b); // dans la loge
+    const e = this.at('ecran').s; this.tv = new Dessin({ w: e.x, h: e.y, px: 900, transparent: false, intensity: 0.95 }); this.pose(this.tv, 'ecran', 0, 0, 0.012); this.horloge(); this.tableau();
+    if (K.loge.vitre) { const [x, y, z, w, h] = K.loge.vitre, v = dyn({ color: 0xbfe6f2, transparent: true, opacity: 0.16, gloss: 1, rim: 0.3, side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), v); o.position.set(x, y, z); o.renderOrder = 3; this.root.add(o); this.jetables.push(v); } /* la vitre de la loge */
   }
   // l'horloge : le secteur rouge montre le temps qu'il reste avant la lave
   horloge() {
-    this.cadran = new Dessin({ w: 0.98, h: 0.98, px: 256 }); this.pose(this.cadran, 'cadran', 0, 0, 0.006); const m = dyn({ color: 0xffc44d, gloss: 0.7, rim: 0.4 }), b = this.bal = new THREE.Group(); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.5, 0.02).translate(0, -0.75, 0), m), new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 26).rotateX(Math.PI / 2).translate(0, -1.55, 0), m)); this.pose(b, 'balancier', 0, 0, 0.05); this.jetables.push(m);
-    this.suit({ position: b.position, probe: (c) => m.uniforms.uProbe.value.set(c.r, c.g, c.b) }); this.aiguille(0);
+    const s = this.mark.cadran?.s.x || 1; this.cadran = new Dessin({ w: 0.98 * s, h: 0.98 * s, px: 256 }); if (this.mark.cadran) this.pose(this.cadran, 'cadran', 0, 0, 0.006); this.aiguille(0); if (!this.mark.balancier) return; const m = dyn({ color: 0xffc44d, gloss: 0.7, rim: 0.4 }), b = this.bal = new THREE.Group(); b.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.5, 0.02).translate(0, -0.75, 0), m), new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 26).rotateX(Math.PI / 2).translate(0, -1.55, 0), m)); this.pose(b, 'balancier', 0, 0, 0.05); this.jetables.push(m);
+    this.suit({ position: b.position, probe: (c) => m.uniforms.uProbe.value.set(c.r, c.g, c.b) });
   }
   aiguille(k) { this.cadran.refait((c, w) => { const r = w / 2, a = -Math.PI / 2, b = a + k * 6.283; if (k > 0.002) { c.fillStyle = 'rgba(255,72,30,.8)'; c.beginPath(); c.moveTo(r, r); c.arc(r, r, r * 0.8, a, b); c.fill(); } c.strokeStyle = '#23222b'; c.lineCap = 'round'; c.lineWidth = 11; c.beginPath(); c.moveTo(r, r); c.lineTo(r + Math.cos(b) * r * 0.76, r + Math.sin(b) * r * 0.76); c.stroke(); c.fillStyle = '#23222b'; c.beginPath(); c.arc(r, r, 13, 0, 7); c.fill(); }); }
   start() { this.game.audio.reverb(1.3, 0.14, 0.5); }
-  entre() { const g = this.game; this.force = borne((g.save.d.force || 0.85) * (g.vr ? 0.88 : 1), 0.55, 1.15); g.save.d.vuLave = true; g.save.write(); g.audio.playMusic('chambre2'); g.audio.playAmb('chambre', 0.6); g.audio.play('depart'); g.hud.dit('Le sol est en lave', { titre: true, dur: 2.4 }); g.hud.dit('Grimpe sur les meubles avant que la lave arrive. Le dernier debout gagne !', { dur: 4.5 }); this.sec = -1; }
+  entre() { const g = this.game; this.force = borne((g.save.d.force || 0.85) * (g.vr ? 0.88 : 1), 0.55, 1.15); g.save.d.vuLave = true; g.save.write(); g.audio.playMusic('chambre2'); g.audio.playAmb('chambre', 0.6); g.audio.play('depart'); g.hud.dit('Le sol est en lave', { titre: true, dur: 2.4 }); g.hud.dit(`Grimpe ${this.Z.sur} avant que la lave arrive. Le dernier debout gagne !`, { dur: 4.5 }); this.sec = -1; }
 
   // --- où en est la lave ? T : le temps de la partie ; c'est pareil sur tous les ordinateurs ---
   moment() {
-    const T = this.T, F = this.fin_, p = PLAN.find((x) => T < x.f), o = this.mo ??= {}; o.v = p.v; o.h = p.h; o.calme = p.calme; o.reste = p.b - T; o.s = 0; o.y = -0.4; o.front = 0;
-    if (F && T >= F.t) { o.s = 4; o.v = DER; o.y = Math.min(HAUT, F.y + (T - F.t) * F.k); o.front = 40; o.h = Math.min(HAUT, o.y + F.k * 5 + 0.2); o.reste = 0; }
-    else if (T >= p.e) { o.s = 3; o.y = p.f < 1e9 ? p.h - (p.h + 0.4) * lisse((T - p.e) / VIDE) : p.h; o.front = 40; }
-    else if (T >= p.m) { o.s = 2; o.y = p.h; o.front = 40; }
-    else if (T >= p.b) { const u = T - p.b; o.s = 1; o.front = 27 * Math.min(1, u / ETALE) ** 0.85; o.y = Math.min(p.h, 0.13 + Math.max(0, u - ETALE) * MONTE); }
+    const T = this.T, F = this.fin_, B = this.bas, Q = this.large, p = this.plan.find((x) => T < x.f), o = this.mo ??= {}; o.v = p.v; o.h = p.h; o.calme = p.calme; o.reste = p.b - T; o.s = 0; o.y = B; o.front = 0;
+    if (F && T >= F.t) { o.s = 4; o.v = DER; o.y = Math.min(HAUT, F.y + (T - F.t) * F.k); o.front = 40 * Q; o.h = Math.min(HAUT, o.y + F.k * 5 + 0.2); o.reste = 0; }
+    else if (T >= p.e) { o.s = 3; o.y = p.f < 1e9 ? p.h - (p.h - B) * lisse((T - p.e) / VIDE) : p.h; o.front = 40 * Q; }
+    else if (T >= p.m) { o.s = 2; o.y = p.h; o.front = 40 * Q; }
+    else if (T >= p.b) { const u = T - p.b; o.s = 1; o.front = 27 * Q * Math.min(1, u / ETALE) ** 0.85; o.y = Math.min(p.h, this.y0 + Math.max(0, u - ETALE) * MONTE); }
     return o;
   }
 
@@ -76,11 +78,12 @@ export default class Salon extends Level {
   }
   retire(b) { this.bots.splice(this.bots.indexOf(b), 1); this.lancables.cibles.splice(this.lancables.cibles.indexOf(b.zone), 1); b.dispose(); }
   pose_(b, nom = 'naissance') { const m = this.at(nom + (9 - b.i)); b.mort_ = nom === 'loge'; b.naît(m.p, m.yaw); }
-  prepare() { this.ph = 0; this.t = ATTENTE; this.remet(); this.peuple(); for (const b of this.bots) if (b.mort_) this.pose_(b); }
+  // les amis qui ont voté avec nous et qui chargent encore la carte : on les attend un peu
+  get manque() { const n = this.game.net, L = this.opt?.joueurs; return this.age < 25 && Array.isArray(L) && L.some((id) => { const j = id !== n.moi.id && n.J.get(id); return j && (!j.niveau || j.niveau === MODES.lave.vote); }); }
   lance() { this.peuple(); this.J = this.liste(); this.manche++; this.vies = new Map(this.J.map((q) => [q.id, VIES])); this.commence(); }
   juge() {
     const V = this.debout(), F = this.fin_, y = Math.max(0, this.lave.y); if (V.length <= 1) return this.finit(V[0]?.id ?? this.ordre[this.ordre.length - 1] ?? -1);
-    if (!F && !V.some((q) => !q.bot)) this.fin_ = { t: this.T, y, k: (HAUT - y) / 15 }; /* plus aucun joueur : on n'attend pas les ordinateurs */ else if (!F && this.T >= PLAN[DER].e) this.fin_ = { t: this.T, y: PLAN[DER].h, k: (HAUT - PLAN[DER].h) / 36 };
+    if (!F && !V.some((q) => !q.bot)) this.fin_ = { t: this.T, y, k: (HAUT - y) / 15 }; /* plus aucun joueur : on n'attend pas les ordinateurs */ else if (!F && this.T >= this.plan[DER].e) this.fin_ = { t: this.T, y: this.plan[DER].h, k: (HAUT - this.plan[DER].h) / 36 };
   }
   finit(id) { this.ph = 2; this.t = FIN; this.gagnant = id; this.bilan(); }
 
@@ -114,13 +117,13 @@ export default class Salon extends Level {
   tableau() {
     const J = this.J || this.liste(), jeu = this.ph === 1, o = this.mo; this.tv.refait((c, W, H) => {
       const f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#1d1540'); f.addColorStop(0.62, '#3a1230'); f.addColorStop(1, '#a8300c'); c.fillStyle = f; c.fillRect(0, 0, W, H); c.fillStyle = '#ff7a1e'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 15) c.lineTo(x, H - 26 - Math.sin(x * 0.021) * 9 - Math.sin(x * 0.047) * 5); c.lineTo(W, H); c.fill();
-      c.fillStyle = COUL.or; c.font = police(TITRE, 62); c.fillText(this.ph === 2 ? this.gagnant >= 0 ? `${this.nomDe(this.gagnant)} gagne !` : 'Tout le monde est grillé !' : 'Le sol est en lave', W / 2, 56, W * 0.92); c.fillStyle = COUL.creme; c.font = police(TEXTE, 33); const s = Math.max(0, Math.ceil(this.t)), r = Math.max(0, Math.ceil(o.reste)); c.fillText(this.ph === 0 ? `La partie commence dans ${s}` : this.ph === 2 ? `Nouvelle partie dans ${s}` : o.s === 4 ? 'Elle ne redescend plus !' : o.s === 0 ? `Vague ${o.v + 1} sur ${VAGUES.length} : la lave arrive dans ${r}` : `Vague ${o.v + 1} sur ${VAGUES.length}`, W / 2, 112);
+      c.fillStyle = COUL.or; c.font = police(TITRE, 62); c.fillText(this.ph === 2 ? this.gagnant >= 0 ? `${this.nomDe(this.gagnant)} gagne !` : 'Tout le monde est grillé !' : 'Le sol est en lave', W / 2, 56, W * 0.92); c.fillStyle = COUL.creme; c.font = police(TEXTE, 33); const s = Math.max(0, Math.ceil(this.t)), r = Math.max(0, Math.ceil(o.reste)); c.fillText(this.ph === 0 ? `La partie commence dans ${s}` : this.ph === 2 ? `Prochain vote dans ${s}` : o.s === 4 ? 'Elle ne redescend plus !' : o.s === 0 ? `Vague ${o.v + 1} sur ${VAGUES.length} : la lave arrive dans ${r}` : `Vague ${o.v + 1} sur ${VAGUES.length}`, W / 2, 112);
       J.slice(0, 8).forEach((q, i) => { const x = 28 + (i % 2) * (W / 2 - 12), y = 160 + (i / 2 | 0) * 74, w = W / 2 - 44, n = this.vies.get(q.id), mort = this.ph > 0 && !(n > 0), g = this.ph === 2 && q.id === this.gagnant; c.fillStyle = g ? 'rgba(255,196,77,.4)' : mort ? 'rgba(0,0,0,.34)' : 'rgba(255,255,255,.1)'; rond(c, x, y, w, 62, 18); c.fill(); c.textAlign = 'left'; c.font = police(FORT, 34); c.fillStyle = mort && !g ? 'rgba(255,244,220,.45)' : q.bot ? COUL.creme : COUL.or; c.fillText(q.nom, x + 20, y + 33, w - 178); if (jeu || this.ph === 2) { if (mort && !g) { c.textAlign = 'right'; c.font = police(TEXTE, 28); c.fillText(n === undefined ? 'spectateur' : 'grillé', x + w - 20, y + 33); } else for (let k = 0; k < VIES; k++) coeur(c, x + w - 126 + k * 48, y + 31, 17, k < n); } c.textAlign = 'center'; });
     });
   }
   affiche(s) {
     const g = this.game, o = this.mo, n = this.vies.get(g.net.moi.id) || 0, D = this.ph === 1 ? this.debout().length : 0, c = '♥'.repeat(n);
-    if (this.ph === 0) g.hud.but(`La partie commence dans ${s} s`); else if (this.ph === 2) g.hud.but(`Nouvelle partie dans ${s} s`); else if (!n) g.hud.but(`${this.horsJeu ? 'Partie en cours' : 'Grillé'} : lance des coussins ! Encore ${D} debout`); else g.hud.but(o.s === 0 ? `${c}  Grimpe ! La lave arrive dans ${s} s` : o.s === 4 ? `${c}  Monte tout en haut ! Encore ${D} debout` : `${c}  Ne touche pas la lave ! Encore ${D} debout`);
+    if (this.ph === 0) g.hud.but(`La partie commence dans ${s} s`); else if (this.ph === 2) g.hud.but(`Prochain vote dans ${s} s`); else if (!n) g.hud.but(`${this.horsJeu ? 'Partie en cours' : 'Grillé'} : lance des coussins ! Encore ${D} debout`); else g.hud.but(o.s === 0 ? `${c}  Grimpe ! La lave arrive dans ${s} s` : o.s === 4 ? `${c}  Monte tout en haut ! Encore ${D} debout` : `${c}  Ne touche pas la lave ! Encore ${D} debout`);
     if (this.ph === 0 && s <= 3 && s > 0) g.audio.play('tic', { vol: 0.8 }); if (this.ph === 1 && o.s === 0) { if (s === 5) g.audio.play('alarme', { vol: 0.5 }); if (s <= 5 && s > 0) g.audio.play('tic', { vol: 0.9, rate: 1 + (5 - s) * 0.08 }); } this.aiguille(this.ph === 1 ? o.s === 0 ? borne(o.reste / o.calme, 0, 1) : 0 : borne(this.t / (this.ph ? FIN : ATTENTE), 0, 1)); this.tableau();
   }
 
@@ -130,20 +133,26 @@ export default class Salon extends Level {
     if (chef !== this.etaitChef) { if (chef) for (const b of this.bots) { b.reprend(); if (b.mort_) this.pose_(b, 'loge'); } else for (const b of this.bots) { b.sim = false; b.file.length = 0; } if (this.etaitChef === null && chef) this.peuple(); if (this.etaitChef === true && !chef) { this.garde_ = g.time + 1.5; g.net.evt('relais', this.etatReseau()); } this.etaitChef = chef; }
     if (this.legs) this.herite(); if (this.repris > 0 && (this.repris -= dt) <= 0 && chef) for (const b of this.bots) { b.reprend(); if (b.mort_) this.pose_(b, 'loge'); }
     this.J = this.liste(); if (chef && this.ph === 1 && !g.net.renoue) for (const id of [...this.vies.keys()]) if (id < 100 && !this.J.some((q) => q.id === id)) this.vies.delete(id); /* parti : il perd sa place */ this.t -= dt; if (this.ph === 1) this.T += dt; const o = this.moment(), k = o.v * 10 + o.s; if (this.ph === 1 && k !== this.cle) { this.cle = k; this.change(o); this.sec = -1; }
-    if (this.ph === 1) L.regle(o.y, o.front, 1, o.s === 0 ? o.h : -9, o.s === 0 ? borne((o.calme - o.reste) / 1.5, 0, 1) * (o.reste < 5 ? 0.7 + 0.3 * Math.sin(g.time * 10) : 0.85) : 0); else if (this.ph === 2) L.regle(this.yf - (this.yf + 0.4) * lisse(borne((FIN - this.t) / VIDE, 0, 1)), 40, 1); else L.regle(-0.4, 0, 0);
-    if (chef && !g.net.renoue) { if (this.ph === 0) { if (this.t <= 0) this.lance(); } else if (this.ph === 1) this.juge(); else if (this.t <= 0) this.prepare(); }
+    if (this.ph === 1) L.regle(o.y, o.front, 1, o.s === 0 ? o.h : -9, o.s === 0 ? borne((o.calme - o.reste) / 1.5, 0, 1) * (o.reste < 5 ? 0.7 + 0.3 * Math.sin(g.time * 10) : 0.85) : 0); else if (this.ph === 2) L.regle(this.yf - (this.yf - this.bas) * lisse(borne((FIN - this.t) / VIDE, 0, 1)), 40 * this.large, 1); else L.regle(this.bas, 0, 0);
+    if (chef && !g.net.renoue) { if (this.ph === 0) { if (this.t < 3 && this.manque) this.t = 3; if (this.t <= 0) this.lance(); } else if (this.ph === 1) this.juge(); }
+    if (this.ph === 2 && this.t <= 0 && !this.parti && !g.occupe && g.etat === 'jeu') { this.parti = true; g.va(MODES.lave.vote, { suite: true, couleur: 0xff7a1e }); return; } // la partie est finie : on revote
     for (const b of this.bots) { b.joie = Math.max(0, (b.joie || 0) - dt); b.update(dt); if (chef && this.ph === 1 && !b.mort_) { b.inv = Math.max(0, b.inv - dt); if (b.inv <= 0 && L.dans(b.p.x, b.p.y + 0.05, b.p.z)) this.grille(b); } }
-    this.radeaux.avance(dt, L, this.J); this.pieds.copy(P.head).y -= P.corps.yeux; if (g.etat === 'jeu' && !g.occupe) { this.aie(dt); this.garde(); this.piano(); _v.copy(P.head).applyMatrix4(this.inv_); if (Math.abs(_v.x) < 0.8 && Math.abs(_v.y) < 1.4 && _v.z < 0.34 && _v.z > -1) g.rentrer(); } this.coussins(dt); if (chef) this.bombarde(dt);
+    this.radeaux.avance(dt, L, this.J); this.pieds.copy(P.head).y -= P.corps.yeux; if (g.etat === 'jeu' && !g.occupe) { this.aie(dt); this.garde(); if (this.mark.clavier) this.piano(); _v.copy(P.head).applyMatrix4(this.inv_); if (Math.abs(_v.x) < 0.8 && Math.abs(_v.y) < 1.4 && _v.z < 0.34 && _v.z > -1) g.rentrer(); } this.coussins(dt); if (chef) this.bombarde(dt);
     const s = Math.ceil(this.ph === 1 ? o.s === 0 ? o.reste : 0 : this.t); if (s !== this.sec) { this.sec = s; this.affiche(s); } this.vie(dt);
   }
   // le joueur touche la lave : il rebondit et perd une vie
   aie(dt) {
-    const g = this.game, P = g.player, L = this.lave; this.inv = Math.max(0, this.inv - dt); if (L.dans(P.head.x, P.head.y, P.head.z)) G.uPlonge.value.set(1, 0.24, 0.02, 1.8); if (P.vole || this.transit || this.ph === 0 || !L.dans(this.pieds.x, this.pieds.y + 0.05, this.pieds.z)) return;
+    const g = this.game, P = g.player, L = this.lave; this.inv = Math.max(0, this.inv - dt); this.chaud(dt); if (L.dans(P.head.x, P.head.y, P.head.z)) G.uPlonge.value.set(1, 0.24, 0.02, 1.8); if (P.vole || this.transit || this.ph === 0 || !L.dans(this.pieds.x, this.pieds.y + 0.05, this.pieds.z)) return;
     P.v.y = Math.max(P.v.y, 7.4); if (!P.flat) P.bounceSkip = P.time + 0.3; else g.flat.climb = 0; if (this.ph !== 1 || !this.vivant || this.inv > 0) return; this.inv = 1.3; P.v.x *= 0.5; P.v.z *= 0.5; const n = this.vies.get(g.net.moi.id) - 1; g.net.evt('brule', { n }); this.brule(this.J[0], n);
+  }
+  // accroché plus haut que la dernière lave (un câble, le bout d'un mât) : il y fait trop chaud pour y rester
+  chaud(dt) {
+    const g = this.game, o = this.mo; if (!(this.ph === 1 && o?.s === 4 && o.y >= HAUT - 0.01 && this.vivant && !g.player.vole && !this.transit && this.pieds.y > HAUT)) { this.tc = 0; return; }
+    if ((this.tc += dt) < 3.5) return; this.tc = 1; const n = this.vies.get(g.net.moi.id) - 1; g.net.evt('brule', { n }); this.brule(this.J[0], n); if (n > 0) g.hud.dit('Il fait trop chaud là-haut !', { dur: 1.6, couleur: COUL.rouge });
   }
   // on n'entre dans la loge que quand on a perdu, et on y reste
   garde() {
-    const g = this.game, P = g.player, h = P.head, ici = h.z > 7.15 && h.y > 7.1 && Math.abs(h.x) < 5; if (this.transit || P.vole) return; if (this.dansLoge && this.ph > 0) { if (!ici) this.placeA('loge'); } else if (ici && this.ph === 1) { P.v.set(P.v.x * 0.5, 1, -5); }
+    const g = this.game, P = g.player, h = P.head, l = this.K.loge, ici = h.z > l.z && h.y > l.y && Math.abs(h.x) < l.x; if (this.transit || P.vole) return; if (this.dansLoge && this.ph > 0) { if (!ici) this.placeA('loge'); } else if (ici && this.ph === 1) { P.v.set(P.v.x * 0.5, 1, -5); }
   }
   recoitCoussin(o) { const g = this.game, P = g.player; if (o.moi || !this.vivant || this.ph !== 1 || g.occupe) return false; P.v.addScaledVector(_w.copy(o.v).setY(0).clampLength(0, 5), 0.9); P.v.y += 2.4; if (!P.flat) P.bounceSkip = P.time + 0.35; g.flat.climb = 0; for (const i of [0, 1]) g.haptique(i, 0.8, 120); g.audio.play('etourdi', { vol: 0.8 }); g.hud.dit('Un coussin !', { dur: 0.9 }); return true; }
   // un coussin qui tombe dans la lave brûle, puis revient à sa place ; ceux de la loge reviennent toujours
@@ -176,22 +185,22 @@ export default class Salon extends Level {
   pousse(b, x, z) { if (b.mort_) { b.joie = 1; return; } const l = Math.hypot(x, z) || 1, W = this.game.world; _w.set(x / l, 0, z / l); _v.copy(b.p).y += 0.4; const d = Math.min(1.7, W.ray(_v, _w, 2, _h) - 0.35); b.etourdi = 0.9; b.suite_.length = 0; if (d < 0.3) return; b.saute(_d.copy(b.p).addScaledVector(_w, d), -1, 0.5); }
   // depuis la loge, les singes grillés lancent des coussins
   bombarde(dt) {
-    if (this.ph !== 1 || (this.tj -= dt) > 0) return; this.tj = 3.5 + al() * 5; const B = this.bots.filter((b) => b.mort_), I = this.lancables.items.filter((o) => o.loge && o.etat === 'pose' && o.position.y > 7.2), V = this.debout().filter((q) => q.head.y < 8); if (!B.length || !I.length || !V.length) return; const b = B[al() * B.length | 0], o = I[al() * I.length | 0], q = V[al() * V.length | 0];
+    if (this.ph !== 1 || (this.tj -= dt) > 0) return; this.tj = 3.5 + al() * 5; const B = this.bots.filter((b) => b.mort_), I = this.lancables.items.filter((o) => o.loge && o.etat === 'pose' && o.position.y > this.K.loge.perche), V = this.debout().filter((q) => q.head.y < 8); if (!B.length || !I.length || !V.length) return; const b = B[al() * B.length | 0], o = I[al() * I.length | 0], q = V[al() * V.length | 0];
     _v.copy(b.av.head).add(_w.set(0, 0.3, -0.42)); if (!this.game.world.lineClear(_v, q.head)) return; o.position.copy(_v); _d.copy(q.head).sub(_v); const T = Math.max(0.5, _d.length() / 11); _d.divideScalar(T); _d.y += 4.9 * T; _d.x += (al() - 0.5) * 1.3; _d.z += (al() - 0.5) * 1.3; o.lache(_d); o.moi = false; b.joie = 0.6;
   }
 
   // --- lumière, étincelles, bulles, tic-tac ---
   lumiere(dt = 0) {
-    const [a, b] = AMB, t = this.game.time, on = this.lave?.on ? borne(this.lave.front / 14, 0, 1) : 0; this.kl += (on - this.kl) * Math.min(1, dt * 2.4); const k = this.kl, f = 0.93 + 0.05 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1), S = (n, u, q = 1) => u.value.set(mix(a[n][0], b[n][0], k) * q, mix(a[n][1], b[n][1], k) * q, mix(a[n][2], b[n][2], k) * q), M = (n, u) => u.value.lerpColors(a[n], b[n], k);
+    const [a, b] = this.Z.amb, t = this.game.time, on = this.lave?.on ? borne(this.lave.front / 14, 0, 1) : 0; this.kl += (on - this.kl) * Math.min(1, dt * 2.4); const k = this.kl, f = 0.93 + 0.05 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1), S = (n, u, q = 1) => u.value.set(mix(a[n][0], b[n][0], k) * q, mix(a[n][1], b[n][1], k) * q, mix(a[n][2], b[n][2], k) * q), M = (n, u) => u.value.lerpColors(a[n], b[n], k);
     S('l', G.uL0); S('n', G.uL1); S('v', G.uL2, f); M('fa', G.uFogA); M('fb', G.uFogB); M('ci', G.uSky); M('so', G.uGround); M('sl', G.uSun); G.uFogD.value = mix(a.d, b.d, k);
   }
   vie(dt) {
-    const g = this.game, P = g.player, L = this.lave, F = g.fx, t = g.time; this.lumiere(dt); const w = Math.sin(t * Math.PI); this.bal.rotation.z = w * 0.13; if (w > 0 !== this.tac) { this.tac = w > 0; if (P.head.distanceToSquared(this.bal.position) < 40) g.audio.play('tic', { pos: this.bal.position, vol: 0.35, rate: this.tac ? 0.8 : 0.72 }); }
+    const g = this.game, P = g.player, L = this.lave, F = g.fx, t = g.time; this.lumiere(dt); this.mer?.update(dt); const w = Math.sin(t * Math.PI); if (this.bal) this.bal.rotation.z = w * 0.13; if (w > 0 !== this.tac) { this.tac = w > 0; if (this.bal && P.head.distanceToSquared(this.bal.position) < 40) g.audio.play('tic', { pos: this.bal.position, vol: 0.35, rate: this.tac ? 0.8 : 0.72 }); }
     if (this.bord > 0) { this.bord = Math.max(0, this.bord - dt * 1.1); g.voile.bord(0xff5a10, this.bord); } for (const q of this.fumees) { q.t -= dt; if (al() < dt * 22) F.spawn(_v.copy(q.q.head).add(_w.set((al() - 0.5) * 0.3, -0.35 + al() * 0.4, (al() - 0.5) * 0.3)), _w.set(0, 0.9, 0), { sorte: 0, vie: 0.9, taille: 0.09, couleur: al() < 0.3 ? 0xff7a20 : 0x3a3234 }); } if (this.fumees.length && this.fumees[0].t <= 0) this.fumees.shift();
-    const pt = () => { const x = borne(P.head.x + (al() - 0.5) * 16, -11.8, 11.8), z = borne(P.head.z + (al() - 0.5) * 14, -9.3, 9.3); return L.sous(x, z) ? _v.set(x, L.y + 0.03, z) : null; }; if (L.on) { if (al() < dt * 15 && pt()) F.spawn(_v, _w.set((al() - 0.5) * 0.5, 1.1 + al() * 1.8, (al() - 0.5) * 0.5), { sorte: 4, vie: 1.2 + al(), taille: 0.028, couleur: 0xffb040, gravite: 0.5 }); if (al() < dt * 2.2 && pt()) { F.gerbe(_v, 5, { sorte: 0, vit: 0.4, haut: 1, taille: 0.1, couleur: [0xff8a28, 0xffb648], gravite: 4, vie: 0.6 }); g.audio.play('bulle_lave', { pos: _v, vol: 0.55 }); } }
-    else if (al() < dt * 3) F.spawn(_v.set((al() - 0.5) * 2.2, 0.3, -8.5 + al() * 0.8), _w.set(0, 0.7 + al(), 0.1), { sorte: 4, vie: 1, taille: 0.022, couleur: 0xffa030, gravite: 0.4 });
+    const M = this.Z.monde || [-11.8, 11.8, -9.3, 9.3], B = this.Z.braises, pt = () => { const x = borne(P.head.x + (al() - 0.5) * 16, M[0], M[1]), z = borne(P.head.z + (al() - 0.5) * 14, M[2], M[3]); return L.sous(x, z) ? _v.set(x, L.y + 0.03, z) : null; }; if (L.on) { if (al() < dt * 15 && pt()) F.spawn(_v, _w.set((al() - 0.5) * 0.5, 1.1 + al() * 1.8, (al() - 0.5) * 0.5), { sorte: 4, vie: 1.2 + al(), taille: 0.028, couleur: 0xffb040, gravite: 0.5 }); if (al() < dt * 2.2 && pt()) { F.gerbe(_v, 5, { sorte: 0, vit: 0.4, haut: 1, taille: 0.1, couleur: [0xff8a28, 0xffb648], gravite: 4, vie: 0.6 }); g.audio.play('bulle_lave', { pos: _v, vol: 0.55 }); } }
+    else if (B && al() < dt * 3) F.spawn(_v.set(B[0] + (al() - 0.5) * B[3], B[1], B[2] + (al() - 0.5) * B[4]), _w.set(0, 0.7 + al(), 0.1), { sorte: 4, vie: 1, taille: 0.022, couleur: 0xffa030, gravite: 0.4 });
   }
-  tombe() { this.dansLoge ? this.placeA('loge') : this.placeA('naissance'); return true; }
+  tombe() { this.mer?.plouf(this.game.player.head); this.dansLoge ? this.placeA('loge') : this.placeA('naissance'); return true; }
 
   // --- à plusieurs ---
   etatReseau() { const F = this.fin_; return { ph: this.ph, t: r2(this.t), T: r2(this.T), f: F ? [r2(F.t), r2(F.y), Math.round(F.k * 1e4) / 1e4] : 0, v: [...this.vies].slice(0, 16), g: this.gagnant, b: this.bots.map((b) => [b.i, b.etatNet(), b.mort_ ? 1 : 0]) }; }
@@ -203,7 +212,7 @@ export default class Salon extends Level {
     this.J = this.liste(); const V = d.v.slice(0, 16).filter((e) => Array.isArray(e) && N(e[0]) && N(e[1])), F = Array.isArray(d.f) && d.f.length === 3 && d.f.every(N) ? { t: d.f[0], y: d.f[1], k: borne(d.f[2], 0, 2) } : null, av = this.ph;
     if (d.ph !== av) { this.sec = -1; if (d.ph === 0) { this.ph = 0; this.remet(); } else if (d.ph === 1) { this.T = N(d.T) ? borne(d.T, 0, 900) : 0; this.vies = new Map(V); this.commence(true); } }
     if (d.ph === 1) { if (N(d.T)) { const e = borne(d.T, 0, 900) - this.T; this.T += Math.abs(e) > 0.4 ? e : e * 0.15; } this.fin_ = F; const moi = this.game.net.moi.id; for (const [id, n] of V) { const a = this.vies.get(id); if (a === undefined) this.vies.set(id, n); else if (n < a && id !== moi) { const q = this.J.find((x) => x.id === id); if (q) this.brule(q, n); else this.vies.set(id, n); } } }
-    else if (d.ph === 2 && av !== 2) { this.gagnant = N(d.g) ? d.g : -1; this.ph = 2; for (const [id, n] of V) this.vies.set(id, n); if (av === 1) this.bilan(); else { this.yf = -0.4; this.tableau(); } }
+    else if (d.ph === 2 && av !== 2) { this.gagnant = N(d.g) ? d.g : -1; this.ph = 2; for (const [id, n] of V) this.vies.set(id, n); if (av === 1) this.bilan(); else { this.yf = this.bas; this.tableau(); } }
   }
   // celui qui menait la partie la confie au nouveau chef (l'hôte qui revient, par exemple) : elle continue
   herite() { const d = this.legs; this.legs = null; if (!this.chef || this.age > 7) return; for (const b of this.bots) b.file.length = 0; this.recoit(d); for (const b of this.bots) { b.vu = 1; b.sim = false; b.inv = 1.5; } this.repris = 0.35; }

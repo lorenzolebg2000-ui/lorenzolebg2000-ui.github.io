@@ -1,5 +1,5 @@
 // Codes cadeaux du palais Exclusif. Ici on ne garde que leurs empreintes : les vrais codes sont chez les créateurs du jeu, qui les donnent après un achat.
-import { TENUE_OG, TENUE_YT, TENUE_VIP } from './cosmetiques.js';
+import { TENUE_OG, TENUE_YT, TENUE_VIP, TENUE_FLARI } from './cosmetiques.js';
 import { VENTES } from '../ventes.js';
 import { PEAUX } from '../entities/peaux.js';
 const S = globalThis.crypto?.subtle, SEL = 'songe-vr cadeaux 1', TOURS = 200000, L = 20;
@@ -34,9 +34,15 @@ const EMPREINTES = {
   + 'a589c8bd8a74afbcc84c35c75f3f33f9f8fbb2930c4f4446913f32aac5b3a4df6be40ca593a002143eb294f5ce54bd3ee808120c012f029e4f90bf900873aa4ea07dc2ceaeda39d913ca4d6c6a6afaa594e4798b1d028dabd2fefbac16de45229c11a29f'
   + '3d7c4299d454ff68b6114bf1a42754251e076948c2c5b758f742894fb71cf174991dc2ee1cdfd5a46ad5173a18c8a7806d36bf40d194c36519a427909f99dee4f260c910842c33d7255b3d190a8af0629b0f138b06a25889edeb4636652495d0e1b5e6bb'
   + '1c1e8c6f59e90e2a83a210fa855ade2bd5771200f0ec326c52b2b5682f89d6fff7824516b22f75c29550fca36ce9f1983026f2c3b91114de3125ed8cdad6b151b80c3adb2d82404609e0c607cf7e397990dc6eebaee22882078b5ee468e37eea5ab5e638',
+  flari: '5f29a85ebd7b257046073d7444b5643f7ac3942861c23b587961c67ca92d8a738c5aac629181d975c9af3d55b19cdcc80f9767b73a02b7d345848abd6ee03ca1d682e17acb63895a63c664556bf4399f27e8665861a4dcaef2819cac52e68bb7bc65c70a'
+  + '606f1fd453b97355b4f023072892b83b0a7e309bd0509da3a314368f149dfbdcf3eb79144cf95775442b7b2f6df8a093fa6834e4f579c833b1017803f897fb827f851f2efc8492c4ed809ba129dc47a1405a2cee8a5280271da35195767f5bd862fabe89'
+  + '628955e585288c936bb3e206736f6ec07ec0927eb91cc33cc035723b4184316d690baf7b9719be7e60fe55b41b26606db9408714902730125fcbb37c7b99115a9aff00dad36a1df23f5f54a6855a06544df6f4bc5e5aacf6870f9a37fc7dc1656bde3ea4'
+  + '698c686f6c181e76a083e58f40c258aa6e1c29018c78f24b353ace961f20560b83091def7f78573a309775d34325f6fa0f3229a450d5da35066372db077814463f3069b960518b25d2610888a636b73dbd186d444f6dcdb6b8c2771b8bbfe4a831ecab4f'
+  + '1470a094e88c5285440f0f3d04c053b030fbca8c79bfc0ea53667869179cc66cbaaa1b82723decff8630494ad06f2429ee22c34468d736805ddb86dbfd04b27ad59d92d626af8a535e639abed878565e6921ee2ac1579fa850983254beea105f0788b837'
+  + '21e83e084b216e0b93e0f0284f5dc99b663120f2e6daf275341202d79f11945e0a879c0c11be6c0e753bf396dab94e1f8aeebe18f65b77b171fdbc41c71308c7204ab4a7486c71e99f0b782242f29467026fbac39a689748405b73050904fd4ed0770891',
 };
 export const net = (code) => String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-// quel article ce code débloque-t-il ? 'lave', 'og', 'yt', 'vip', 'bucheron', ou null
+// quel article ce code débloque-t-il ? 'lave', 'og', 'yt', 'vip', 'flari', 'bucheron', ou null
 export async function cadeau(code) {
   code = net(code); if (!S || code.length !== 12) return null; const t = (x) => new TextEncoder().encode(x);
   const m = await S.importKey('raw', t(code), 'PBKDF2', false, ['deriveBits']), b = await S.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t(SEL), iterations: TOURS }, m, L * 4), h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -46,5 +52,5 @@ export async function cadeau(code) {
 export const nomArticle = (id) => VENTES[id]?.nom || PEAUX[id]?.nom || id;
 // donne l'article au joueur ; faux s'il l'avait déjà
 export function donne(game, id) {
-  const s = game.save; if (!s.debloque(id)) return false; const T = { og: [TENUE_OG, 500], yt: [TENUE_YT, 750], vip: [TENUE_VIP, 1000] }[id]; if (T) { for (const a of Object.values(T[0])) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += T[1]; s.onSable?.(s.d.sable, T[1]); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
+  const s = game.save; if (!s.debloque(id)) return false; const T = { og: [TENUE_OG, 500], yt: [TENUE_YT, 750], vip: [TENUE_VIP, 1000], flari: [{ ...TENUE_FLARI, plus: 'casque_vr' }, 750] }[id]; if (T) { for (const a of Object.values(T[0])) if (!s.d.achetes.includes(a)) s.d.achetes.push(a); s.d.sable += T[1]; s.onSable?.(s.d.sable, T[1]); } s.write(); game.net.envoieLook(); game.level?.debloque?.(id); return true;
 }

@@ -8,7 +8,7 @@ const _a = V(), _b = V(), _c = V(), _m = V(), _t = V(), _h1 = newHit(), _h2 = ne
 const UP = new THREE.Vector3(0, 1, 0);
 
 export const CORPS = { rayon: 0.17, longueur: 0.42, yeux: 0.59 }; // capsule sous la tête ; yeux = hauteur des yeux au repos
-const MAIN_R = 0.055;
+const MAIN_R = 0.055, FLOTTE = 0.36, REPOS = 0.23; // l'eau se mesure 36 cm sous les yeux ; au repos, on flotte avec 23 cm d'eau à cet endroit : les yeux restent au-dessus
 
 function newHand(i) {
   return {
@@ -27,8 +27,8 @@ export class Player {
     this.hist = []; this.lastRig = V(); this.lastHead = V(); this.contacts = [];
     this.grounded = false; this.groundSurf = 0; this.airTime = 0; this.glT = 9; this.glOK = false; this.glN = new THREE.Vector3(0, 1, 0); this.frozen = true; this.time = 0; this.corps = { ...CORPS }; this.mainR = MAIN_R; this.ech = 1; this.allure = null;
     // réglages de base (le mode chat peut les accélérer)
-    this.maxJump = 6.5; this.jumpMul = 1.1; this.limit = 0.3; this.maxArm = 1.5; this.unstick = 1.0; this.gravity = 9.8;
-    this.water = 0; this.bounceSkip = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0; this.boost = 1; this.vole = 0; this.traverse = false; // pouvoirs des créateurs : vitesse, vol, passe-muraille
+    this.maxJump = 6.5; this.jumpMul = 1.1; this.limit = 0.3; this.maxArm = 1.5; this.unstick = 1.0; this.groundN = new THREE.Vector3(0, 1, 0); this.manche = null; this.gravity = 9.8;
+    this.water = 0; this.bounceSkip = -1; this.libres = -1; this.onHit = null; this.onSplash = null; this.onLand = null; this.flat = false; this.fallSpeed = 0; this.boost = 1; this.vole = 0; this.traverse = false; // pouvoirs des créateurs : vitesse, vol, passe-muraille
   }
 
   // taille du corps : 1 pour un singe, plus pour le monstre (en VR, tout le monde lui paraît alors plus petit) ; allure : vitesses du mode écran
@@ -90,15 +90,14 @@ export class Player {
   }
 
   _integrate(dt) {
-    _a.copy(this.head); _a.y -= this.corps.longueur * 0.5;
+    _a.copy(this.head); _a.y -= FLOTTE * this.ech;
     const w = this.world.waterAt(_a), was = this.water; this.water = w;
     if (w > 0) {
-      const sub = Math.min(1, w / 0.35);
-      this.v.y -= this.gravity * (1 - sub) * dt; this.v.y += (Math.min(w - 0.28, 0.5) * 7) * dt; // flotte près de la surface
-      const drag = Math.exp(-(1.1 + 0.25 * this.v.length()) * sub * dt); this.v.multiplyScalar(drag);
+      const sub = Math.min(1, w / 0.2); this.v.y += Math.min(3.5, (w - REPOS) * 24) * dt; // on flotte tout seul, et on remonte tout seul
+      this.v.multiplyScalar(Math.exp(-(0.5 + 0.34 * this.v.length()) * sub * dt)); if (w < 0.6 && Math.abs(this.v.y) < 2) this.v.y *= Math.exp(-3 * dt); // on glisse loin à chaque brasse, sans ballotter à la surface
       if (was <= 0) this.onSplash?.(this.head, Math.abs(this.v.y));
     } else if (!this.noGravity) this.v.y -= this.gravity * dt;
-    this._plaque(dt, w); const L = this.v.length() * dt, n = Math.min(12, Math.max(1, Math.ceil(L / 0.08)));
+    this._plaque(dt, w); if (this.flat && w <= 0 && !this.noGravity) this._sol(dt); const L = this.v.length() * dt, n = Math.min(12, Math.max(1, Math.ceil(L / 0.08)));
     this.grounded = false; this.fallSpeed = -this.v.y;
     for (let i = 0; i < n; i++) { _m.copy(this.v).multiplyScalar(dt / n); this._shift(_m); this._resolve(true); }
     if (this.grounded && w <= 0 && SURFACES[this.groundSurf].id === 'glisse') this.v.multiplyScalar(Math.exp(-0.07 * this.v.length() * dt)); // dans un toboggan, l'air freine un peu : on va vite, mais on ne s'envole pas dans les virages
@@ -111,6 +110,12 @@ export class Player {
     const y = this.corps.yeux, d = this.world.ray(this.head, _bas, y + 1.4 * this.ech, _h1); if (!(d < y + 1.4 * this.ech) || _h1.normal.y < 0.25 || _h1.normal.y > 0.985 || SURFACES[_h1.surf].id !== 'glisse') return;
     const N = _h1.normal, v = this.v, l = v.length(), vn = v.dot(N), but = -7 * Math.max(0, d - y) * N.y; if (vn <= but) return;
     v.addScaledVector(N, (but - vn) * Math.min(1, 14 * dt)); const m = v.length(); if (m > 0.1 && m < l) v.multiplyScalar(l / m); // la pente tourne la vitesse, elle ne la mange pas
+  }
+
+  // Au clavier ou aux doigts : sur une pente (un escalier, une rampe), on ne glisse pas à l'arrêt, et on la monte et la descend sans décoller (tPente : on vient d'en quitter une)
+  _sol(dt) {
+    this.tPente = Math.max(0, (this.tPente || 0) - dt); if (this.airTime > 0.12 || this.grimpe) return; const e = this.ech, d = this.world.ray(this.head, _bas, this.corps.yeux + 0.3 * e, _h1); if (!(d < this.corps.yeux + 0.3 * e)) return; const N = _h1.normal, s = SURFACES[_h1.surf], v = this.v, plat = N.y > 0.999; if (N.y < 0.75 || (plat && !this.tPente) || s.id === 'glisse' || s.bounce > 0.3 || v.dot(N) > 2.4) return;
+    if (!plat) this.tPente = 0.3; const g = this.gravity * dt, vide = d - this.corps.longueur - this.corps.rayon / N.y; if (this.arret && vide < 0.012 && v.lengthSq() < 0.09) { v.copy(N).multiplyScalar(-0.03); return; } v.y += g; v.addScaledVector(N, -g * N.y); if (vide > 0.004) { const vn = v.dot(N), but = -Math.min(4, vide * N.y * 14); if (vn > but) v.addScaledVector(N, but - vn); }
   }
 
   // Un créateur qui vole : ni gravité, ni poussée des mains
@@ -128,7 +133,7 @@ export class Player {
     for (const c of this.contacts) {
       const s = SURFACES[c.surf], vn = this.v.dot(c.n);
       if (c.n.y > (s.id === 'glisse' ? 0.2 : 0.7)) { this.glT = 0; this.glN.copy(c.n); } // on peut aussi entrer dans la glisse en courant depuis le plancher
-      if (c.n.y > 0.5) { this.grounded = true; this.groundNy = c.n.y; this.groundSurf = c.surf; this.groundMover = c.mover; }
+      if (c.n.y > 0.5) { this.grounded = true; this.groundNy = c.n.y; this.groundN.copy(c.n); this.groundSurf = c.surf; this.groundMover = c.mover; }
       if (vn >= 0) continue;
       const e = s.bounce && vn < -1.6 && (!c.mover || c.mover.rebond) ? s.bounce : 0;
       this.v.addScaledVector(c.n, -vn * (1 + e));
@@ -177,6 +182,7 @@ export class Player {
       this._elan(h);
       h.bras.copy(h.localPos).sub(h.prevLocal).divideScalar(Math.max(dt, 1e-4)).applyQuaternion(this.rig.quaternion); h.prevLocal.copy(h.localPos); h.colle = false;
       if (!h.tracked) { h.last.copy(h.target); continue; }
+      h.libre = this.libres > this.time || (h.libre && !this.world.lineClear(this.head, h.target)); if (h.libre) { h.last.copy(h.target); h.grab = null; continue; } // on nage au joystick
       if (this.bounceSkip > this.time) continue;
       // agripper une prise (corde, barreau…) en serrant la poignée
       if (h.grab) {
@@ -224,7 +230,7 @@ export class Player {
     }
     for (const h of this.hands) {
       if (!h.tracked) continue;
-      if (h.grab) { h.prevTarget.copy(h.target); continue; }
+      if (h.grab || h.libre) { h.prevTarget.copy(h.target); continue; }
       _a.copy(h.target).sub(h.last); if (h.colle && h.col) this._colle(h, _a);
       if (this.bounceSkip > this.time) { if (this.world.sweep(h.last, _a, this.mainR, _h3)) h.last.copy(_h3.end); else h.last.copy(h.target); }
       else if (this._cast(h.last, _a, !both, _h3)) { h.last.copy(_h3.end); if (!h.col) { h.normal.copy(_h3.normal); h.surf = _h3.surf; h.mover = _h3.mover; if (!h.was) this._touch(h, h.vel.length()); } h.col = true; } else h.last.copy(h.target);
@@ -260,15 +266,27 @@ export class Player {
     if (T > 0) this.avg.divideScalar(T);
   }
 
-  _swim(dt) { // dans l'eau, pousser l'eau en arrière fait avancer
+  _swim(dt) { // dans l'eau, pousser l'eau en arrière fait avancer ; ramener les mains vers l'avant ne freine presque pas
+    const f = V_n.set(0, 0, -1).applyQuaternion(this.headWorldQuat), M = this.manche; if (this.water > 0 && M) this._manche(M, f, dt); else if (this.tHisse > 0) { this.tHisse -= dt; const k = Math.min(1, 8 * dt); this.v.x += (V_hi.x * 2 - this.v.x) * k; this.v.z += (V_hi.z * 2 - this.v.z) * k; } // on vient de se hisser : on avance jusque sur le bord
     for (const h of this.hands) {
       const inW = this.world.waterAt(h.target) > 0;
       if (inW !== h.inWater) { h.inWater = inW; if (h.vel.length() > 0.8) this.onSplash?.(h.target, h.vel.length() * 0.5); }
       if (inW && !h.col && h.tracked) {
-        _a.copy(h.vel).sub(this.v); const sp = _a.length(); // vitesse relative à l'eau ~ mouvement du bras
-        _b.copy(h.vel); if (sp > 0.5 && this.water > 0) this.v.addScaledVector(_b.sub(this.v), -Math.min(0.12, 1.5 * dt * Math.min(1.5, sp / 2)));
+        _b.copy(this.v).sub(h.vel); const sp = _b.length(); if (sp < 0.4 || this.water <= 0 || this.v.length() > 4.6) continue; // mouvement du bras par rapport au corps, à l'envers : la poussée
+        const p = _b.dot(f); if (p < 0) _b.addScaledVector(f, -p * 0.8); if (_b.y < 0 && f.y > -0.5) _b.y *= 0.3; this.v.addScaledVector(_b, Math.min(0.2, 2.6 * dt * Math.min(1.6, sp / 2)));
       }
     }
+  }
+
+  // au casque, le joystick aussi fait nager : on va où l'on regarde (sans couler tant qu'on ne regarde pas franchement vers le bas), et on se hisse tout seul au bord
+  _manche([A, B], f, dt) {
+    let y = Math.abs(A.y) > Math.abs(B.y) ? A.y : B.y, x = A.x; y = Math.abs(y) < 0.2 ? 0 : -y; x = Math.abs(x) < 0.2 ? 0 : x; if (!x && !y) return; this.libres = Math.max(this.libres, this.time + 0.06); /* les mains traversent tout : elles ne retiennent plus le corps */ const l = Math.hypot(f.x, f.z) || 1, bas = f.y < -0.45 || this.water > 0.8, d = V_mv;
+    if (bas) d.copy(f).multiplyScalar(y); else d.set(f.x / l * y, 0, f.z / l * y); d.x -= f.z / l * x; d.z += f.x / l * x; const m = d.length(); if (m > 1) d.divideScalar(m); this.v.x += (d.x * 3.4 - this.v.x) * Math.min(1, 4 * dt); this.v.z += (d.z * 3.4 - this.v.z) * Math.min(1, 4 * dt); if (bas) this.v.y += d.y * 9 * dt; if (this.hisse(d.setY(0))) { this.tHisse = 0.5; this.libres = this.time + 0.5; V_hi.copy(d); }
+  }
+  // au bord de l'eau : on se hisse dehors (d = la direction où l'on veut aller, à plat)
+  hisse(d) {
+    if (!(this.water > 0 && this.water < 0.8) || d.lengthSq() < 0.05) return false; d.normalize(); let mur = false; for (const q of [0.42, 0.2, 0.02]) { _a.copy(this.head); _a.y -= q; if (this.world.ray(_a, d, 0.5, _h1) < 0.5 && Math.abs(_h1.normal.y) < 0.6) { mur = true; break; } }
+    if (!mur) return false; _a.copy(this.head); _a.y += 0.85; if (this.world.ray(_a, d, 0.75, _h2) !== Infinity) return false; this.v.y = Math.max(this.v.y, 3.9); return true;
   }
 
   // Mode écran : les mains sont animées par flat.js, elles suivent simplement leur cible
@@ -276,4 +294,4 @@ export class Player {
 
   get feetY() { return this.head.y - this.corps.yeux; }
 }
-const V_mv = V(), V_n = V(), V_e = V();
+const V_mv = V(), V_n = V(), V_e = V(), V_hi = V();

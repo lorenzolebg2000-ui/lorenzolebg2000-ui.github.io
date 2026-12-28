@@ -75,7 +75,7 @@ export class Interact {
       const h = _r.intersectBox(_b, _v); if (!h) continue; const d = h.distanceTo(_r.origin) / l; if (d < o.portee && d < bd) { bd = d; best = o; } }
     // un panneau tenu devant soi cache ce qui est derrière : on ne clique pas au travers
     if (best) for (const o of L) if (o.mur) { _m.copy(o.matrixWorld).invert(); _r.origin.copy(orig).applyMatrix4(_m); _d.copy(orig).add(dir).applyMatrix4(_m); _r.direction.copy(_d.sub(_r.origin)); const l = _r.direction.length(); _r.direction.divideScalar(l); _b.max.copy(o.demi); _b.min.copy(o.demi).negate(); const h = _r.intersectBox(_b, _v); if (h && h.distanceTo(_r.origin) / l < bd) { best = null; break; } }
-    if (best) { const w = this.game.world; if (w.ray(orig, dir, Math.max(0.01, bd - 0.12), this._h ??= { point: new THREE.Vector3(), normal: new THREE.Vector3() }) !== Infinity) best = null; }
+    if (best && !best.sansMur) { const w = this.game.world; if (w.ray(orig, dir, Math.max(0.01, bd - 0.12), this._h ??= { point: new THREE.Vector3(), normal: new THREE.Vector3() }) !== Infinity) best = null; }
     if (this.vise !== best) { if (this.vise) this.vise.survol = false; if (best) best.survol = true; this.vise = best; } this.dist = bd; return best;
   }
 }

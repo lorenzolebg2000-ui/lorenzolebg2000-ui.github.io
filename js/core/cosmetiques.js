@@ -23,10 +23,12 @@ export const ARTICLES = [
   { id: 'casque_yt', r: 'tete', nom: 'Casque de gamer', pack: 'yt' }, { id: 'lunettes_yt', r: 'visage', nom: 'Lunettes Play / Pause', pack: 'yt' }, { id: 'drone_yt', r: 'dos', nom: 'Drone-caméra', pack: 'yt' }, { id: 'sweat', r: 'motif', nom: 'Sweat rouge', pack: 'yt' },
   // le Pack VIP : pareil
   { id: 'couronne_vip', r: 'tete', nom: 'Couronne royale', pack: 'vip' }, { id: 'lunettes_vip', r: 'visage', nom: 'Lunettes VIP', pack: 'vip' }, { id: 'cape_vip', r: 'dos', nom: 'Cape royale', pack: 'vip' }, { id: 'vip', r: 'motif', nom: 'Violet royal', pack: 'vip' },
+  // le Pack Flari (Gamer VR) : pareil
+  { id: 'chapeau_flari', r: 'tete', nom: 'Chapeau de paille', pack: 'flari' }, { id: 'lunettes_flari', r: 'visage', nom: 'Lunettes pixel', pack: 'flari' }, { id: 'casque_vr', r: 'visage', nom: 'Casque VR', pack: 'flari' }, { id: 'sac_flari', r: 'dos', nom: 'Sac de gamer VR', pack: 'flari' }, { id: 'flari', r: 'motif', nom: 'Violet pixel', pack: 'flari' },
 ];
-export const PAR_ID = Object.fromEntries(ARTICLES.map((a) => [a.id, a])), TENUE_OG = { motif: 'royal', tete: 'casquette_og', visage: 'lunettes_og', dos: 'chaine_og' }, TENUE_YT = { motif: 'sweat', tete: 'casque_yt', visage: 'lunettes_yt', dos: 'drone_yt' }, TENUE_VIP = { motif: 'vip', tete: 'couronne_vip', visage: 'lunettes_vip', dos: 'cape_vip' };
-// la matière d'un objet : dorures des packs OG et VIP, lampes et hélices du Pack Youtuber
-export const matiere = (id, gloss = 0.08) => (PAR_ID[id]?.pack === 'og' ? { gloss: 0.75, rim: 0.4 } : PAR_ID[id]?.pack === 'vip' ? { gloss: 0.8, rim: 0.42, chunk: VIES[id] } : VIES[id] ? { gloss: 0.45, rim: 0.3, chunk: VIES[id] } : { gloss });
+export const PAR_ID = Object.fromEntries(ARTICLES.map((a) => [a.id, a])), TENUE_OG = { motif: 'royal', tete: 'casquette_og', visage: 'lunettes_og', dos: 'chaine_og' }, TENUE_YT = { motif: 'sweat', tete: 'casque_yt', visage: 'lunettes_yt', dos: 'drone_yt' }, TENUE_VIP = { motif: 'vip', tete: 'couronne_vip', visage: 'lunettes_vip', dos: 'cape_vip' }, TENUE_FLARI = { motif: 'flari', tete: 'chapeau_flari', visage: 'lunettes_flari', dos: 'sac_flari' };
+// la matière d'un objet : dorures des packs OG et VIP, lampes et hélices du Pack Youtuber et du Pack Flari
+export const matiere = (id, gloss = 0.08) => (PAR_ID[id]?.pack === 'og' ? { gloss: 0.75, rim: 0.4 } : PAR_ID[id]?.pack === 'vip' ? { gloss: 0.8, rim: 0.42, chunk: VIES[id] } : id === 'chapeau_flari' ? { gloss: 0.04, rim: 0.12, chunk: VIES[id] } : VIES[id] ? { gloss: 0.45, rim: 0.3, chunk: VIES[id] } : { gloss });
 let noeuds = null;
 export async function objets() { if (!noeuds) { const G = await Promise.all(['objets', 'deguisements'].map((n) => glb(`modeles/${n}.glb`))); noeuds = {}; for (const g of G) { g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) { o.geometry.garde = true; noeuds[o.name] = o; } }); } for (const [n, geo] of Object.entries(parure())) noeuds[n] = new THREE.Mesh(geo); } return noeuds; }
 // Copie d'un objet du catalogue (mêmes sommets, matière à part si besoin)

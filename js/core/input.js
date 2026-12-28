@@ -10,7 +10,7 @@ export class XRInput {
     const g = this.game, r = g.renderer; r.xr.setReferenceSpaceType('local-floor');
     const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers', 'hand-tracking'] });
     this.session = s; s.addEventListener('end', () => { this.active = false; this.herbe(); g.finVR(); }); await r.xr.setSession(s); this.active = true; this.niveau(0); this.repos = 3;
-    r.xr.getReferenceSpace()?.addEventListener?.('reset', () => { g.player.reset(); });
+    r.xr.getReferenceSpace()?.addEventListener?.('reset', () => { if (g.siege) g.siege.recentre(); else g.player.reset(); });
   }
   // --- fluidité ---
   niveau(n) {
@@ -38,7 +38,7 @@ export class XRInput {
       }
     }
     for (const h of P.hands) { if (h.tracked && !seen[h.i]) { h.tracked = false; } else if (!h.tracked && seen[h.i]) { h.tracked = true; h.last.copy(P.head); h.was = false; } }
-    this.tourne(dt); return true;
+    P.manche = this.sticks; this.tourne(dt); return true;
   }
   joints(frame, ref, s, h, i, seen) { // mains nues : la paume pousse, le pincement agrippe
     const J = (n) => { const j = s.hand.get(n); return j && frame.getJointPose(j, ref); }, w = J('wrist'), m = J('middle-finger-metacarpal') || J('middle-finger-phalanx-proximal'), t = J('thumb-tip'), x = J('index-finger-tip'); if (!w || !m) return;

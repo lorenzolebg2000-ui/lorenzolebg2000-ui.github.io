@@ -17,8 +17,8 @@ export const LUEUR = { pars: 'uniform vec4 uLave; uniform float uAlerte; uniform
           emi += alb*vec3(1.55,.40,.05)*exp(-max(hl, 0.)*1.25)*pres*bat*(.75 - .45*vN.y); emi += vec3(2.1,.95,.22)*smoothstep(.085, .0, hl)*pres; }
         if (uAlerte > .001) { float tr = smoothstep(.036, .018, abs(vW.y - uLave.w))*(1. - smoothstep(.5, .8, abs(vN.y)))*step(.3, fract((vW.x + vW.z)*.9 - uTime*.3))*uAlerte; alb = mix(alb, vec3(0.), tr); emi = mix(emi, vec3(1.7,.50,.05), tr); }` };
 export class Lave {
-  constructor(level, { foyer = [0, 0], w = 24, d = 19, x = 0, z = 0 } = {}) {
-    this.level = level; this.y = -0.4; this.front = 0; this.on = false; this.foyer = foyer; this.u = { uLave: { value: new THREE.Vector4(-0.4, 0, 0, -9) }, uAlerte: { value: 0 }, uFoyer: { value: new THREE.Vector2(...foyer) } };
+  constructor(level, { foyer = [0, 0], w = 24, d = 19, x = 0, z = 0, bas = -0.4 } = {}) { // bas : sa hauteur quand elle dort
+    this.level = level; this.y = bas; this.seuil = bas + 0.38; this.front = 0; this.on = false; this.trous = []; this.foyer = foyer; this.u = { uLave: { value: new THREE.Vector4(bas, 0, 0, -9) }, uAlerte: { value: 0 }, uFoyer: { value: new THREE.Vector2(...foyer) } };
     this.m = this.matiere(); this.o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), this.m); this.o.position.set(x, 0, z); this.o.visible = false; level.root.add(this.o); level.jetables.push(this.m);
   }
   matiere(front = 0) {
@@ -35,9 +35,9 @@ export class Lave {
           gl_FragColor = linearToOutputTexel(vec4(etalonne(brume(c, vW)), 1.)); }` });
   }
   // y : hauteur ; front : jusqu'où elle s'étale depuis la cheminée ; force de sa lueur ; prochaine hauteur et force du trait d'alerte
-  regle(y, front, force, prochaine = -9, alerte = 0) { const u = this.u; this.y = y; this.front = front; this.on = front > 0.2 && y > -0.02; this.o.visible = this.on; this.o.position.y = y; this.m.uniforms.uFront.value = front; u.uLave.value.set(y, front, this.on ? force : 0, prochaine); u.uAlerte.value = alerte; }
+  regle(y, front, force, prochaine = -9, alerte = 0) { const u = this.u; this.y = y; this.front = front; this.on = front > 0.2 && y > this.seuil; this.o.visible = this.on; this.o.position.y = y; this.m.uniforms.uFront.value = front; u.uLave.value.set(y, front, this.on ? force : 0, prochaine); u.uAlerte.value = alerte; }
   sous(x, z) { return this.on && Math.hypot(x - this.foyer[0], z - this.foyer[1]) < this.front - 0.6; } // la lave est arrivée ici ?
-  dans(x, y, z) { return y < this.y && this.sous(x, z); }
-  // une petite mare (l'âtre de la cheminée)
-  mare(w, d, x, y, z) { const m = this.matiere(99), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.position.set(x, y, z); this.level.root.add(o); this.level.jetables.push(m); return o; }
+  dans(x, y, z) { return (y < this.y && this.sous(x, z)) || this.trous.some((t) => Math.abs(x - t[0]) < t[3] && Math.abs(z - t[2]) < t[4] && y < t[1] && y > t[1] - 1.5); }
+  // une petite mare (l'âtre de la cheminée, le cratère du volcan) ; brule : on se brûle dedans même quand la grande lave dort
+  mare(w, d, x, y, z, brule = false) { if (brule) this.trous.push([x, y, z, w / 2, d / 2]); const m = this.matiere(99), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.position.set(x, y, z); this.level.root.add(o); this.level.jetables.push(m); return o; }
 }

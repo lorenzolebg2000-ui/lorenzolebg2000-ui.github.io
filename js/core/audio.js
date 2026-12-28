@@ -58,6 +58,11 @@ export class Audio {
     const [a, l] = L[k]; s.start(c.currentTime + delay, a + dec - 0.001, l + 0.02); s.onended = () => { g.disconnect(); p?.disconnect(); };
     return { s, g, p };
   }
+  // un bruit en boucle (le vent, les rails) : on règle ensuite son volume, sa vitesse et sa place. null tant que le son n'est pas permis
+  boucle(nom, { pos = null, ref = 1.4, max = 60, rolloff = 1.1 } = {}) {
+    if (this.ctx?.state !== 'running') return null; const son = this.calcule(nom); if (!son) return null; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = pos && this.panner(pos, ref, max, rolloff); let v = 0, r = 1; s.buffer = son.b; s.loop = true; g.gain.value = 0; s.connect(g); if (p) g.connect(p).connect(this.sfx); else g.connect(this.sfx); s.start(0, Math.random() * son.b.duration); s.onended = () => { g.disconnect(); p?.disconnect(); };
+    return { regle: (vol, rate = 1, ou = null) => { const t = c.currentTime; if (Math.abs(vol - v) > 0.004) g.gain.setTargetAtTime(v = vol, t, 0.09); if (Math.abs(rate - r) > 0.004) s.playbackRate.setTargetAtTime(r = rate, t, 0.09); if (p && ou) place(p, ou); }, stop: () => { const t = c.currentTime; g.gain.setTargetAtTime(0, t, 0.12); s.stop(t + 0.8); } };
+  }
   panner(pos, ref = 1.4, max = 60, rolloff = 1.1) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = rolloff; place(p, pos); return p; }
   async clip(name) { return (this.cache[name] ??= octets(DIR + name + '.mp3').then((a) => this.ctx.decodeAudioData(a)).catch((e) => { console.warn('son absent', name); delete this.cache[name]; return null; })); }
   async playMusic(name, fade = 1.6) {

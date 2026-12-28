@@ -80,7 +80,12 @@ export class Avatar {
   }
   setLook({ fur, skin, motif }) { const u = this.material.uniforms; if (fur !== undefined) u.uFur.value.set(fur); if (skin !== undefined) u.uSkin.value.set(skin); if (motif !== undefined) u.uMotif.value = motif; }
 
+  // assis dans un manège (siege : la place, une matrice) : le corps se calcule dans le repère de la place, puis on le pose dessus
   update(dt) {
+    const S = this.siege; if (!S) return this.os(dt); const M = [this, this.hands[0], this.hands[1]], p = [this.head, M[1].p, M[2].p], q = [this.quat, M[1].q, M[2].q]; _m3.copy(S).invert(); _q3.setFromRotationMatrix(S).invert(); for (let i = 0; i < 3; i++) { GP[i].copy(p[i]); GQ[i].copy(q[i]); p[i].applyMatrix4(_m3); q[i].premultiply(_q3); }
+    this.os(dt); for (const b of this.bones) b.matrixWorld.premultiply(S); for (const a of [this.anchor.tete, this.anchor.dos]) a.matrix.premultiply(S); for (let i = 0; i < 3; i++) { p[i].copy(GP[i]); q[i].copy(GQ[i]); }
+  }
+  os(dt) {
     const h = this.head, q = this.quat, sc = this.scale, { SH, L1, L2, CHEST, FING, POUCE, Q1, Q2 } = this.K; this.t += dt;
     if (this.first) { this.lastHead.copy(h); this.first = false; }
     // le corps suit le regard avec un peu de retard, et se penche avec la vitesse
@@ -129,5 +134,5 @@ export class Avatar {
   probe(c) { this.material.uniforms.uProbe.value.set(c.r, c.g, c.b); }
   dispose() { this.root.removeFromParent(); this.material.dispose(); this.skeleton.dispose(); }
 }
-const V_s = V(), V_neck = V(), V_ch = V(), _y2 = V();
+const V_s = V(), V_neck = V(), V_ch = V(), _y2 = V(), _m3 = M(), _q3 = new THREE.Quaternion(), GP = [V(), V(), V()], GQ = [0, 1, 2].map(() => new THREE.Quaternion());
 function scaled(m, s) { const e = m.elements; for (const c of [0, 8]) { e[c] *= s; e[c + 1] *= s; e[c + 2] *= s; } return m; } // épaisseur du bras à l'échelle

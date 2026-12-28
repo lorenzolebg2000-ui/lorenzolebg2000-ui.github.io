@@ -21,10 +21,11 @@ export class Clavier extends THREE.Group {
       const g = new THREE.BoxGeometry(k.w - 0.016, 0.05, k.h - 0.016), P = g.attributes.position, N = g.attributes.normal, b = pos.length / 3; for (let v = 0; v < P.count; v++) { const top = P.getY(v) > 0, e = top ? 0.9 : 1.04, x = P.getX(v) * e, z = P.getZ(v) * e; pos.push(k.x + x, P.getY(v) + 0.012, k.z + z); nor.push(N.getX(v), N.getY(v), N.getZ(v)); const u = N.getY(v) > 0.5 ? 1 : 0.985; uv.push((k.x + P.getX(v) * u + W / 2) / W, 1 - (k.z + P.getZ(v) * u + H / 2) / H); kk.push(i); } for (const q of g.index.array) idx.push(q + b); g.dispose();
       const o = new THREE.Object3D(); o.position.set(k.x, 0.03, k.z); this.add(o); o.marge = -0.012; o.touche = true; game.interact.zone(o, new THREE.Vector3(k.w / 2, 0.075, k.h / 2), (m) => this.tape(i, m), { delai: 0.12, portee: 3 });
     });
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('_k', new THREE.Float32BufferAttribute(kk, 1)); g.setIndex(idx);
+    const t = this.image = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('_k', new THREE.Float32BufferAttribute(kk, 1)); g.setIndex(idx);
     this.uP = { value: new THREE.Vector4(-1, 0, -1, 0) }; this.mat = dyn({ map: t, rim: 0.05, chunk: { vpars: 'attribute float _k; uniform vec4 uP;', vert: 'if(abs(_k-uP.x)<.5) transformed.y -= uP.y*.026; if(abs(_k-uP.z)<.5) transformed.y -= uP.w*.026;' }, uniforms: { uP: this.uP } }); this.add(new THREE.Mesh(g, this.mat));
   }
   tape(i, m) { const t = this.game.time; if (t - this.der < 0.09) return false; this.der = t; const s = m === 0 ? 0 : 1; this.p[s] = [i, 1]; this.game.audio.play('touche', { pos: this.children[i].getWorldPosition(new THREE.Vector3()), vol: 0.8 }); this.game.haptique(m, 0.4, 25); this.touche(this.K[i].id); }
+  dispose() { this.image.dispose(); this.mat.dispose(); }
   update(dt) { for (const p of this.p) p[1] = Math.max(0, p[1] - dt * 7); this.uP.value.set(this.p[0][0], this.p[0][1], this.p[1][0], this.p[1][1]); }
 }
 export class Tele {
