@@ -84,3 +84,11 @@ three.js, three-mesh-bvh et PeerJS - licence MIT
 La façon d'avancer avec les mains reprend le principe de GorillaLocomotion,
 publié par Another Axiom sous licence MIT. Le code a été réécrit pour le web.
 https://github.com/Another-Axiom/GorillaLocomotion
+
+
+PACK SCP
+--------
+Tenue originale fabriquée pour ce jeu, inspirée de l'univers de la Fondation SCP
+(https://scp-wiki.wikidot.com), partagé par ses auteurs sous licence
+Creative Commons Attribution - Partage dans les mêmes conditions 3.0 (CC BY-SA 3.0).
+Le Pack SCP est partagé sous la même licence. Aucun personnage ni logo de SCP n'est repris.

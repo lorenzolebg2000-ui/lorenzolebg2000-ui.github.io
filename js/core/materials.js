@@ -114,7 +114,7 @@ export function glow({ map = null, color = 0xffffff, transparent = true, opacity
 }
 
 // Le doudou-singe : pelage teinté, visage brodé, motifs achetables
-export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal', 'sweat', 'vache', 'tigre', 'camouflage', 'melon', 'squelette', 'lave', 'neon', 'vip', 'flari'];
+export const MOTIFS = ['uni', 'zebre', 'etoiles', 'arcenciel', 'galaxie', 'patchwork', 'leopard', 'nuages', 'cauchemar', 'or', 'royal', 'sweat', 'vache', 'tigre', 'camouflage', 'melon', 'squelette', 'lave', 'neon', 'vip', 'flari', 'scp'];
 // greffe : morceaux de shader en plus (utilisé par le mode « Be The Monster »)
 export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = null } = {}) {
   const X = greffe || {};
@@ -154,7 +154,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         if(m==15){ vec2 g = p.xy*31.; if(part > 1) g = p.zy*31.; g.x += mod(floor(g.y),2.)*.5; vec2 f = fract(g)-.5; float s = step(.42,hash(floor(g)+2.))*smoothstep(.02,-.02,elli(f + vec2(0.,.1*f.y), vec2(.1,.19))); return mix(mix(vec3(.75,.9,.55), vec3(.94,.13,.17), smoothstep(-.001,-.011,d)), vec3(.03,.014,.012), s*step(d,-.014)); }
         if(m==16){ vec3 b = vec3(.88,.85,.74); emi = vec3(.5,.62,.75)*.12; if(part==0){ float ax = abs(p.x), y = p.y - (-.092 + 7.5*p.x*p.x), o = elli(vec2(ax-.057,p.y-.012), vec2(.042,.044)); o = smn(o, elli(vec2(ax-.009,p.y+.034), vec2(.012,.018)), .004); float n = smoothstep(.0012,-.002,o); n = max(n, smoothstep(.0021,.0011,abs(mod(p.x+.0075,.015)-.0075))*step(abs(y),.0165)*step(ax,.066)*step(p.z,-.06)*(1.-uCri)); b = mix(b, vec3(.02,.018,.026), n); emi *= 1.-n; } return b; }
         if(m==17){ float n = bruit(p.xy*36.+vec2(0.,-uTime*.35))*.6 + bruit(p.xy*77.-uTime*.2)*.4; emi = mix(vec3(.55,.05,.008), vec3(1.25,.42,.05), smoothstep(.35,.75,n))*(.62+.12*sin(uTime*1.7)); return vec3(.25,.05,.02); }
-        if(m==19) return vec3(.99,.8,.5); if(m==20) return vec3(.46,.385,.31);
+        if(m==19) return vec3(.99,.8,.5); if(m==20) return vec3(.46,.385,.31); if(m==21) return uSkin;
         vec3 k = teinteNeon(uFur); emi = k*(.05 + .05*step(.5,fract(p.y*90. - uTime*1.5)) + 1.1*smoothstep(.0035,.0015,abs(d+.004))); return vec3(.022,.026,.04); }
       vec3 motif(vec3 p, vec3 base, out vec3 emi){ emi = vec3(0.); int m = int(uMotif+.5); vec3 q = p*1.;
         if(m==1){ float s = sin(p.y*62. + sin(p.x*17.)*1.6 + sin(p.z*21.)*1.4); return mix(base, vec3(.03), smoothstep(.15,.3,s)); }
@@ -186,6 +186,11 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
         if(m==20){ /* violet, avec des pixels lumineux qui montent */
           vec2 g = vec2(p.x + p.z*.8, p.y - p.z*.2)*46.; float col = floor(g.x), v = .5 + 1.2*hash(vec2(col, 5.)), y = g.y - uTime*v*2.2; vec2 c = vec2(col, floor(y)); vec2 f = abs(vec2(fract(g.x), fract(y)) - .5); float h = hash(c), n = hash(floor(g) + 11.), d = smoothstep(.46, .4, max(f.x, f.y)), t = smoothstep(-.56, .1, p.y), on = step(.8 + .13*t, h)*d;
           vec3 k = fract(h*37.) < .62 ? vec3(.62,.12,1.5) : fract(h*37.) < .86 ? vec3(.1,.75,1.35) : vec3(1.35,.2,.8); emi = k*on*(.55 + .45*sin(uTime*2.4 + h*60.)); return mix(vec3(.1,.004,.36), vec3(.17,.012,.56), .55*n + .45*bruit(p.xy*19. + p.z*13.)); }
+        if(m==21){ /* combinaison orange : bandes réfléchissantes, fermeture, étiquette à code-barres */
+          if(vPart < .5 || vPart > 1.5 || p.z > .215) return base; float x = abs(p.x), y = p.y; vec3 o = vec3(.95,.26,.025)*(.85+.25*bruit(p.xy*60.+p.z*40.)), g = vec3(.72,.75,.78), c = o; float t = dot(vec3(x, p.yz) - vec3(.158,-.205,.06), vec3(.72,-.62,-.31));
+          if(x > .2){ float b = max(smoothstep(.022,.02,abs(t-.17)), smoothstep(.022,.02,abs(t-.36))); c = mix(c, g, b); c = mix(c, vec3(.03), smoothstep(.45,.455,t)); }
+          else { float b = smoothstep(.02,.018,abs(y+.33)); c = mix(c, g, b); c = mix(c, vec3(.05), smoothstep(.0035,.002,x)*step(p.z,.03)); c = mix(c, vec3(.05), step(y,-.55)); if(p.z < .03){ vec2 q = vec2(-p.x-.07, y+.245); float e = max(abs(q.x)-.042, abs(q.y)-.028); c = mix(c, vec3(.95), step(e,0.)); float l = step(.45, hash(vec2(floor((q.x+.05)*190.), 3.)))*step(abs(q.x),.035)*step(abs(q.y+.004),.016); c = mix(c, vec3(.02), l); c = mix(c, vec3(.8,.03,.02), step(abs(q.x),.036)*step(abs(q.y-.02),.004)); } else { float e = max(x-.075, abs(y+.25)-.04); c = mix(c, vec3(.03), step(e,0.)); c = mix(c, vec3(.95,.8,.1), step(e,-.008)*step(.5, fract((p.x+y)*22.))); } }
+          return c; }
         return base; }
       void main(){
         vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = vR, emi = vec3(0.), e2, e3; float ax = abs(p.x), skin = 0., d = 1., ang = 0.; float gl = 0.;
@@ -202,7 +207,7 @@ export function peluche({ fur = 0x9a6a45, fur2 = 0xf3dcc0, motif = 0, greffe = n
             float o = elli(vec2(ax-.2,p.y-.03), vec2(.036,.043)); if(p.z < .09 && o < .02) { d = min(d, o); if(o<.012) ang = atan(p.y-.03,ax-.2)*7.; } }
           else if(part==1){ d = p.z < .06 ? elli(vec2(p.x,p.y+.385), vec2(.112,.125)) : .1; ang = atan(p.y+.385,p.x)*18.; float s = p.z < -.13 ? elli(vec2(ax-.1,p.y+.515), vec2(.036,.036)) : .1; if(s < d){ d = s; ang = atan(p.y+.515,ax-.1)*6.; } }
           else { float sd = part==3 ? 1. : -1.; d = (p.x*sd + .006)*.9 + .0; if(p.z > .06) d = max(d, p.z-.06); ang = (p.z+p.y)*260.; }
-          if(part==1 && (uMotif > 10.5 && uMotif < 11.5 || uMotif > 15.5 && uMotif < 16.5)){ d = .1; } /* sous un sweat ou des os, on ne voit pas le ventre */ skin = 1. - smoothstep(-.0015,.0015,d);
+          if(part==1 && (uMotif > 10.5 && uMotif < 11.5 || uMotif > 15.5 && uMotif < 16.5 || uMotif > 20.5)){ d = .1; } /* sous un sweat ou des os, on ne voit pas le ventre */ skin = 1. - smoothstep(-.0015,.0015,d);
           vec3 f = motif(p, uFur, e2); vec3 sk = peau(p, d, part, e3); if(nuit) sk = vec3(.1,.03,.16); alb = mix(f, sk, skin); emi = mix(e2, e3, skin);
           float pt = smoothstep(.0042,.0026,abs(d-.0075)); alb = mix(alb, mix(f*.45, sk, .15), pt*step(.35,fract(ang))*(part>1?.35:.8)); // points de couture
           alb *= .86 + .26*pile;

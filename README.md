@@ -30,7 +30,11 @@ La lave arrive, et elle monte un peu plus haut à chaque vague. Il faut vite gri
 
 ## Le Bac à sable
 
-On fait apparaître des bots, on se transforme en monstre et on essaie quinze machines. L'entrée est la porte jaune et noire. Ici aussi, il y a du sang, et on peut l'enlever.
+On fait apparaître des bots, on se transforme en monstre et on essaie quinze machines. Le joueur ne peut pas y mourir : une bulle le protège. L'entrée est la porte jaune et noire. Ici aussi, il y a du sang, et on peut l'enlever.
+
+## Ma famille doudou
+
+Une petite famille de doudous vit dans le salon géant. Il faut la nourrir, la laver, la coucher, jouer avec elle et lui faire des câlins. Un doudou oublié trop longtemps devient une étoile. L'entrée est la petite maison rose, à droite de la place.
 
 ## Crédits
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Bouton, Dessin, police, rond, lignes, COUL, TITRE, TEXTE, FORT } from '../core/ui3d.js';
 import { Avatar } from '../core/avatar.js';
-import { habille, TENUE_OG, TENUE_YT, TENUE_VIP, TENUE_FLARI } from '../core/cosmetiques.js';
+import { habille, TENUE_OG, TENUE_YT, TENUE_VIP, TENUE_FLARI, TENUE_SCP } from '../core/cosmetiques.js';
 import { cadeau, donne, net, nomArticle } from '../core/cadeaux.js';
 import { part, seuil } from '../core/progres.js';
 import { VENTES, lienAchat } from '../ventes.js';
@@ -10,6 +10,7 @@ import { PEAUX, LISTE_PEAUX, possede, peauDe } from './peaux.js';
 import { Bete, chargeBete, ECHELLE } from './bete.js';
 import { Clavier } from './tele.js';
 import { adresse } from '../core/fichiers.js';
+import { dyn } from '../core/materials.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), UP = V(0, 1, 0), PI = Math.PI, MUR = 14, ENTREE = 0, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
 const fondNuit = (c, W, H, bord) => { const f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#372a72'); f.addColorStop(1, '#1b1742'); c.fillStyle = f; rond(c, 6, 6, W - 12, H - 12, 36); c.fill(); if (bord) { c.lineWidth = 9; c.strokeStyle = bord; c.stroke(); } };
 // texte ajusté à la largeur, sur une seule ligne
@@ -19,6 +20,7 @@ const PACKS = {
   yt: { tenue: TENUE_YT, fur: '#f2e4cf', nom: 'Youtuber', titre: 'PACK YOUTUBER', fond: ['#54102e', '#1d0a20'], haut: ['#ffe3e6', '#ff5468', '#d3122f'], puce: '#ff5468', etincelle: 0xff8a98, liste: ['Casque de gamer lumineux', 'Lunettes « Play / Pause »', 'Drone-caméra qui te suit', 'Sweat rouge à capuche', 'Badge YOUTUBER', '750 grains de sable'] },
   vip: { tenue: TENUE_VIP, fur: '#a8683c', nom: 'VIP', titre: 'PACK VIP', fond: ['#3b0f86', '#14062e'], haut: ['#fff6b8', '#ffc42e', '#d98608'], puce: '#ffd45a', etincelle: 0xffd45a, z: 0.94, liste: ['Sable gagné x2, pour toujours', 'XP gagnée x2, pour toujours', 'Couronne et lunettes VIP', 'Cape royale, pelage violet', 'Badge VIP à côté de ton pseudo', '1000 grains de sable'] },
   flari: { tenue: TENUE_FLARI, aussi: 'casque_vr', fur: '#6a03c1', nom: 'Flari', titre: 'PACK FLARI', sous: 'GAMER VR', image: 'assets/textures/flari.webp', fond: ['#5b14c4', '#1a0638'], haut: ['#fff3df', '#eebf8d', '#c4844a'], puce: '#eebf8d', etincelle: 0xb98cff, liste: ['Chapeau de paille', 'Lunettes pixel', 'Casque VR à écran', 'Sac de gamer VR', 'Pelage violet pixel', 'Badge FLARI', '750 grains de sable'] },
+  scp: { tenue: TENUE_SCP, fur: '#8a5a3a', nom: 'SCP', titre: 'PACK SCP', fond: ['#3a3f46', '#101215'], haut: ['#ffffff', '#ffb27a', '#f0641e'], puce: '#ff8a3a', etincelle: 0xff9a4a, liste: ['Combinaison orange', 'Casque de garde à lampe', 'Masque à gaz', 'Bocal de confinement', 'Il contient… quelque chose !', '750 grains de sable'] },
 };
 
 // un socle où un monstre prend la pose. liste : ceux que l'on fait défiler ; cote : de quel côté se tient la fiche
@@ -41,7 +43,7 @@ class Socle {
   // la statue : campée sur ses poings, elle se tourne doucement de tous les côtés
   pose() {
     const b = this.bete, a = b.av, m = this.m, t = this.t, y = m.yaw + PI + Math.sin(t * 0.42) * 0.75, H = this.game.player.head; a.head.set(m.p.x, m.p.y + (0.6 + Math.sin(t * 1.3) * 0.012) * ECHELLE, m.p.z); _d.copy(H).sub(a.head); let r = Math.atan2(-_d.x, -_d.z) - y; r = borne(Math.atan2(Math.sin(r), Math.cos(r)), -0.6, 0.6) * (_d.lengthSq() < 20 ? 1 : 0); this.rot = (this.rot || 0) + (r - (this.rot || 0)) * 0.05; a.quat.setFromEuler(_e.set(0.02 + Math.sin(t * 0.9) * 0.04, y + this.rot, Math.sin(t * 0.7) * 0.04)); a.bodyYaw = y;
-    for (const i of [0, 1]) { const s = i ? 1 : -1; a.hands[i].p.set(s * 0.37, -0.55, -0.24).multiplyScalar(ECHELLE).applyAxisAngle(UP, y).add(a.head).setY(m.p.y + 0.09); a.hands[i].q.setFromEuler(_e.set(-0.25, y - s * 0.12, 0)); a.hands[i].curl = 0.35; }
+    for (const i of [0, 1]) { const s = i ? 1 : -1; a.hands[i].p.set(s * 0.37, -0.55, -0.24).multiplyScalar(ECHELLE).applyAxisAngle(UP, y).add(a.head).setY(m.p.y + 0.09); a.hands[i].q.setFromEuler(_e.set(-0.25, y - s * 0.12, 0)); a.hands[i].curl = 0.35; if (b.scie && !i) { a.hands[0].p.y += 0.42 + Math.sin(t * 1.3) * 0.03; a.hands[0].q.setFromEuler(_e.set(0.35, y + 0.25, 0)); a.hands[0].curl = 0.8; } }
   }
   // ce que fait le gros bouton : choisir, ou acheter
   prendre(salle) {
@@ -55,9 +57,9 @@ class Socle {
     this.bPeau.texte(eu ? (mis ? 'C’est ton monstre' : 'Choisir ce monstre') : lienAchat(id) ? `Acheter : ${prix}` : ou, eu ? (mis ? COUL.vert : COUL.bleu) : COUL.or); this.bPeau.aide = eu ? '' : lienAchat(id) ? 'Acheter (vrai argent)' : 'Comment l’avoir ?';
     this.fiche.refait((c, W, H) => {
       fondNuit(c, W, H, X.exclu ? (X.modele ? X.couleur : COUL.or) : '#7a63c8'); ligne(c, X.nom, W / 2, H * 0.14, 86, TITRE, X.couleur, W * 0.88); ligne(c, X.sous, W / 2, H * 0.265, 40, TEXTE, COUL.creme, W * 0.88); const T = (t, y, px, col, font = FORT) => { c.font = police(font, px); c.fillStyle = col; const L = lignes(c, t, W * 0.86); L.forEach((l, i) => c.fillText(l, W / 2, y + i * px * 1.22)); return y + L.length * px * 1.22; };
-      if (eu) { T(mis ? 'C’est ton monstre !' : 'Il est à toi', H * 0.42, 56, mis ? COUL.vert : COUL.or); T(X.modele ? 'Il lance des bûches explosives ! Bouton A ou X dans le casque, touche R sur ordinateur, bouton Bûche sur téléphone.' : 'Tu le joues dans Be The Monster et dans le Bac à sable.', H * 0.57, 40, COUL.creme, TEXTE); return; }
+      if (eu) { T(mis ? 'C’est ton monstre !' : 'Il est à toi', H * 0.42, 56, mis ? COUL.vert : COUL.or); T(X.scie ? 'Il fonce, tronçonneuse en avant ! Bouton A ou X dans le casque, touche R sur ordinateur, bouton Foncer sur téléphone.' : X.modele ? 'Il lance des bûches explosives ! Bouton A ou X dans le casque, touche R sur ordinateur, bouton Bûche sur téléphone.' : 'Tu le joues dans Be The Monster et dans le Bac à sable.', H * 0.57, 40, COUL.creme, TEXTE); return; }
       c.fillStyle = COUL.or; rond(c, W * 0.1, H * 0.345, W * 0.8, H * 0.15, 30); c.fill(); ligne(c, ou, W / 2, H * 0.425, 62, TITRE, COUL.nuit, W * 0.74);
-      T(`Tu es niveau ${n}`, H * 0.585, 44, COUL.creme); const k = borne(s.d.xp / seuil(N), 0.015, 1), x = W * 0.1, w = W * 0.8, y = H * 0.65, h = H * 0.07; c.fillStyle = '#120f30'; rond(c, x, y, w, h, h / 2); c.fill(); c.save(); rond(c, x, y, w, h, h / 2); c.clip(); c.fillStyle = X.couleur; c.fillRect(x, y, w * k, h); c.restore(); T(X.modele ? 'Un autre corps, une autre voix, et une bûche explosive à lancer sur les joueurs !' : 'Chaque partie te fait monter de niveau. Tu as un code cadeau ? Tape-le sur la borne.', H * 0.81, 34, COUL.lavande, TEXTE);
+      T(`Tu es niveau ${n}`, H * 0.585, 44, COUL.creme); const k = borne(s.d.xp / seuil(N), 0.015, 1), x = W * 0.1, w = W * 0.8, y = H * 0.65, h = H * 0.07; c.fillStyle = '#120f30'; rond(c, x, y, w, h, h / 2); c.fill(); c.save(); rond(c, x, y, w, h, h / 2); c.clip(); c.fillStyle = X.couleur; c.fillRect(x, y, w * k, h); c.restore(); T(X.scie ? 'Un casque de soudeur, une tronçonneuse, et il fonce sur les joueurs !' : X.modele ? 'Un autre corps, une autre voix, et une bûche explosive à lancer sur les joueurs !' : 'Chaque partie te fait monter de niveau. Tu as un code cadeau ? Tape-le sur la borne.', H * 0.81, 34, COUL.lavande, TEXTE);
     });
   }
   update(dt) { const b = this.bete, on = this.o.visible; this.t += dt; if (!b) return; b.montre(on); if (!on) return; this.pose(); b.update(dt); if (this.game.player.head.distanceTo(b.av.head) < 4.5 && (this.tG -= dt) < 0) { this.tG = 8 + al() * 9; this.gronde(0.5); } }
@@ -97,8 +99,13 @@ const _q = new THREE.Quaternion();
 
 export class Exclusif {
   constructor(level) {
-    this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt', 'vip', 'flari'].map((id) => new Stand(this, id));
+    this.place(level); this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt', 'vip', 'flari', 'scp'].map((id) => new Stand(this, id));
     this.borne_(); chargeBete().then(() => { if (level.mort) return; for (const s of this.S) s.montre(); this.pret = true; this.maj(); });
+  }
+  // la place du Pack SCP : contre le mur, à gauche de l'entrée quand on est dedans
+  place(L) {
+    const h = { point: V(), normal: V() }, x = -2.75, d = L.game.world.ray(V(x, 2, 18), V(0, 0, -1), 6, h), z = d < 6 ? h.point.z : 14.9, q = new THREE.Quaternion(), s = V(1, 1, 1); L.mark.exclu_scp = { p: V(x, 0.41, z + 1), q, s, yaw: 0, d: {} }; L.mark.exclu_scptab = { p: V(x, 2.05, z + 0.03), q, s: V(1.76, 1.36, 1), yaw: 0, d: {} };
+    const m = [0x2b2e34, 0xff8a2a].map((c) => dyn({ color: c, gloss: 0.3 })), o = new THREE.Group(), g = [new THREE.CylinderGeometry(0.62, 0.7, 0.36, 30).translate(0, 0.2, 0), new THREE.CylinderGeometry(0.64, 0.64, 0.05, 30).translate(0, 0.385, 0)]; g.forEach((k, i) => o.add(new THREE.Mesh(k, m[i]))); const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 0.05), m[0]); cadre.position.set(0, 2.05, -1.0); o.add(cadre); o.position.set(x, 0, z + 1); L.root.add(o); L.jetables.push(...m); L.game.world.addMover(new THREE.CylinderGeometry(0.64, 0.7, 0.41, 16).translate(0, 0.205, 0), o, 'bois'); L.suit({ position: V(x, 0.5, z + 1.2), probe: (c) => m.forEach((k) => k.uniforms.uProbe.value.set(c.r, c.g, c.b)) });
   }
   // un vrai achat : on prévient, puis on ouvre la page de paiement du créateur du jeu
   achete(id) {

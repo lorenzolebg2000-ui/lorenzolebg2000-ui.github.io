@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { baked, G } from './materials.js';
-import { adresse, essais, garde } from './fichiers.js';
+import { adresse, essais, garde, LEGER } from './fichiers.js';
 
+const NET = LEGER ? 4 : 12; // les sols et les murs restent nets même vus de loin, en biais
 const TL = new THREE.TextureLoader(), GL = new GLTFLoader(), texCache = {}, glbCache = {};
-export function texture(nom, { repeat = true, srgb = true, mip = true, flip = true } = {}) { return garde(texCache, nom, () => TL.loadAsync(adresse('assets/' + nom)).then((t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = mip; t.flipY = flip; if (!mip) t.minFilter = THREE.LinearFilter; return t; })); }
+export function texture(nom, { repeat = true, srgb = true, mip = true, flip = true } = {}) { return garde(texCache, nom, () => TL.loadAsync(adresse('assets/' + nom)).then((t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = NET; t.generateMipmaps = mip; t.flipY = flip; if (!mip) t.minFilter = THREE.LinearFilter; return t; })); }
 // Certains hébergeurs ne servent pas les fichiers .glb : la page peut demander la même chose en glTF texte
 // (<html data-modeles="json">, fichiers préparés par tools/demo.mjs). On remonte alors le .glb en mémoire.
 const EN_TEXTE = document.documentElement.dataset.modeles === 'json';
@@ -29,7 +30,7 @@ export class Level {
     W.build(); this.lightReader(L.map(([, lm]) => lm.image), echelle); this.root.add(...this.morceaux); return this.morceaux[0];
   }
   async morceau(gl, lm, z, q, { echelle, emis, chunks, teintes, side, mobiles }) {
-    const W = this.game.world; lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.anisotropy = 2; if (!z) this.lm = lm; this.jetables.push(lm); const list = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => list.push(o));
+    const W = this.game.world; lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.anisotropy = LEGER ? 2 : 4; if (!z) this.lm = lm; this.jetables.push(lm); const list = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => list.push(o));
     await Promise.all(list.filter((o) => o.isMesh && o.name.startsWith('M_')).map(async (o) => {
       const m0 = o.name.slice(2).replace(/_\d+$/, ''), k = q + m0, t = TEX[m0], map = t ? await texture('textures/' + t, { flip: !DROITS.includes(m0) }) : null; o.geometry.attributes.uv1 ??= o.geometry.attributes.uv;
       const m = this.mats[k] ?? (emis[k] ? baked({ lightMap: lm, scale: 0.2, color: 0x000000, emissive: emis[k], chunk: chunks[k] || '' }) : baked({ map, lightMap: lm, scale: echelle, color: teintes[k] ?? 0xffffff, vertexColors: !t, side: side[k] ?? THREE.FrontSide, chunk: chunks[k] || chunks[q + '*'] || '' })); if (emis[k] && !this.mats[k]) m.uniforms.uEmi.value.multiplyScalar(2.2); /* une matière coupée en plusieurs zones n'est réglée qu'une fois */

@@ -58,7 +58,7 @@ export default class Sandbox extends Level {
   // les corps que l'on peut prendre
   vestiaire() {
     const g = this.game, m = this.at('vestiaire'), o = new THREE.Group(); o.position.copy(m.p); o.quaternion.copy(m.q); this.root.add(o); const t = panneau('CHOISIS TON CORPS', { w: 3.4, h: 0.34, px: 900, bg: null, fg: COUL.creme, size: 0.7 }); t.position.set(0, 0.7, 0.012); o.add(t);
-    this.cartes = [null, ...LISTE_PEAUX].map((id, i) => { const c = new Dessin({ w: 0.79, h: 1.24, px: 420 }); c.position.set((i - 2.5) * 0.836, -0.16, 0.014); o.add(c); c.id_ = id; g.interact.zone(c, V(0.4, 0.62, 0.05), () => this.devient(id), { aide: id ? PEAUX[id].nom : 'Redevenir un doudou', portee: 5.5 }); return c; }); this.dessineCartes();
+    this.cartes = [null, ...LISTE_PEAUX].map((id, i) => { const n = LISTE_PEAUX.length + 1, pas = 5.016 / n, c = new Dessin({ w: pas * 0.945, h: 1.24, px: 420 }); c.position.set((i - (n - 1) / 2) * pas, -0.16, 0.014); o.add(c); c.id_ = id; g.interact.zone(c, V(pas * 0.48, 0.62, 0.05), () => this.devient(id), { aide: id ? PEAUX[id].nom : 'Redevenir un doudou', portee: 5.5 }); return c; }); this.dessineCartes();
   }
   dessineCartes() {
     const s = this.game.save; this.cartes.forEach((k, i) => { const id = k.id_, X = id ? PEAUX[id] : { nom: 'Doudou', couleur: COUL.or }, ok = !id || possede(s, id), porte = this.peau === id; k.refait((c, W, H) => {
@@ -80,7 +80,7 @@ export default class Sandbox extends Level {
     const g = this.game, P = g.player, s = g.save; if (this.peau === id || !this.vivant() || this.repos > 0) return false; if (id && !possede(s, id)) { g.audio.play('erreur'); g.hud.dit(`${PEAUX[id].nom} : arrive au niveau ${PEAUX[id].niveau}, ou va au palais Exclusif, dans le lobby.`, { dur: 3.4, couleur: PEAUX[id].couleur }); return false; }
     const f = V().copy(P.head); f.y -= P.corps.yeux; const vole = P.vole; g.lache(0); g.lache(1); g.magie.taille = 0; if (id) { g.costume(new Bete(g, { local: true, peau: id })); P.taille(ECHELLE, { vit: PEAUX[id].vit || 5.9, saut: 6.9, griffes: true }); P.maxJump = 7.7; P.jumpMul = 1; s.d.peau = id; s.write(); } else { g.costume(null); P.taille(1); P.setSpeed(false); }
     P.teleport(f); P.vole = vole; this.peau = id; this.repos = 0.6; this.boutonTel(); this.dessineCartes(); this.dis({ k: 'f', p: id }); g.net.envoieLook(); g.audio.play(id ? 'rugit' : 'plop', { vol: id ? 0.8 : 1 }); g.bete?.gronde(1.4, 1); g.fx.gerbe(_a.copy(f).setY(f.y + 0.5), 22, { sorte: 0, vit: 2, haut: 1.6, taille: 0.2, couleur: id ? 0x4a3a44 : 0xffe9c8 });
-    if (id) g.hud.vide(); if (id) g.hud.dit(g.vr ? 'Frappe un bot avec tes griffes pour le déchiqueter. Serre la poignée pour l’attraper.' : g.tactile ? 'Touche un bot : coup de griffe. Bouton Attraper : le prendre' : 'Clic : coup de griffe. F ou clic droit : attraper et lancer', { dur: 4, couleur: PEAUX[id].couleur }); if (this.buches.aMoi) { this.buches.attend = 0; g.hud.dit(g.vr ? 'Garde A ou X appuyé : une bûche explosive arrive dans ta main. Lance-la en lâchant !' : g.tactile ? 'Bouton Bûche : lancer une bûche explosive !' : 'Touche R : lancer une bûche explosive !', { dur: 4.4, couleur: PEAUX[id].couleur }); } return true;
+    if (id) g.hud.vide(); if (id) g.hud.dit(g.vr ? 'Frappe un bot avec tes griffes pour le déchiqueter. Serre la poignée pour l’attraper.' : g.tactile ? 'Touche un bot : coup de griffe. Bouton Attraper : le prendre' : 'Clic : coup de griffe. F ou clic droit : attraper et lancer', { dur: 4, couleur: PEAUX[id].couleur }); if (this.buches.aMoi) { this.buches.attend = 0; g.hud.dit(g.vr ? 'Garde A ou X appuyé : une bûche explosive arrive dans ta main. Lance-la en lâchant !' : g.tactile ? 'Bouton Bûche : lancer une bûche explosive !' : 'Touche R : lancer une bûche explosive !', { dur: 4.4, couleur: PEAUX[id].couleur }); } if (g.bete?.scie) g.hud.dit(g.vr ? 'Bouton A ou X : foncer, tronçonneuse en avant !' : g.tactile ? 'Bouton Foncer : tronçonneuse en avant !' : 'Touche R : foncer, tronçonneuse en avant !', { dur: 4, couleur: PEAUX[id].couleur }); return true;
   }
   // téléphone : le bouton « Lancer » sert aussi à attraper
   boutonTel() { const b = document.getElementById('b-lance'), t = this.mort ? 'Lancer' : this.game.tenus[1] ? 'Lancer' : 'Attraper'; if (b && b.textContent !== t) { b.textContent = t; b.setAttribute('aria-label', t); } }
@@ -101,8 +101,8 @@ export default class Sandbox extends Level {
   pouvoir() { const g = this.game, P = g.player; if (g.tenus[1] || !this.vivant()) return false; this.cobayes.clic(1, P.head, _f.set(0, 0, -1).applyQuaternion(P.headWorldQuat)); return true; }
 
   // la bûche explosive du Bûcheron
-  buche() { if (!this.buches.aMoi) return false; if (this.vivant()) this.buches.jette(); return true; }
-  bouton(i, k) { if (k === 'a' && this.vivant()) this.buches.prend(i); }
+  buche() { if (this.game.bete?.scie) { if (this.vivant()) this.game.bete.scie.fonce(); return true; } if (!this.buches.aMoi) return false; if (this.vivant()) this.buches.jette(); return true; }
+  bouton(i, k) { if (k !== 'a' || !this.vivant()) return; if (this.game.bete?.scie) this.game.bete.scie.fonce(); else this.buches.prend(i); }
 
   // --- pour les bots ---
   estPris() { return false; } proies() { return []; } visee() { return 0; }
@@ -131,11 +131,13 @@ export default class Sandbox extends Level {
 
   // --- et la mienne ---
   vivant() { const g = this.game; return this.tm <= 0 && g.etat === 'jeu' && !g.occupe && !g.player.frozen; }
+  // ici, le joueur ne peut plus mourir : une bulle le protège, et il repart en douceur un peu plus loin
   jeMeurs(cause) {
-    if (this.tm > 0) return; const g = this.game, P = g.player, S = this.sang; this.tm = 1.3; this.tir = null; this.dansCanon = false; const haut = !!this.siege_; this.siege_ = null; const dou = P.head.z; if (this.carnage.s?.local) this.carnage.finit(true); g.flat.vise = null; g.lache(0); g.lache(1); P.frozen = true; P.v.set(0, 0, 0); this.dis({ k: 'moi', c: cause }); this.lieux.push({ p: P.head.clone(), t: g.time }); g.hud.vide();
-    for (const i of [0, 1]) g.haptique(i, 1, 350); g.audio.play(cause === 'lave' ? 'gresille' : cause === 'presse' ? 'porte_fer' : DROLES[cause] || 'sursaut', { vol: 1 }); if (cause !== 'lave') { g.audio.play(this.coton ? 'tissu' : 'dechire', { vol: 1 }); S.eclabousse(_a.copy(P.head).setY(P.head.y - 0.3), _b.set(0, 1, 0), 40, { vit: 3.6, cone: 1.2, taille: 0.013, trace: 0.5, gros: 1.2 }); if (!haut) S.flaque(P.head, 0.9, 5); this.giclures.lance(7, 1.3); }
-    g.hud.dit(MOI[cause] || MOI.griffe, { dur: 2, couleur: '#ff8a6a' }); g.voile.vers(1, 0.16, cause === 'lave' ? 0xff5a10 : this.coton ? 0xfff0dc : 0x5a0404).then(() => { if (this.mort || g.level !== this) return; this.reprise = this.naissance(dou); g.debut(this.reprise); g.voile.vers(0, 0.6); });
+    if (this.tm > 0) return; const g = this.game, P = g.player; if (cause === 'griffe') { this.tm = 0.6; g.audio.play('rebond', { vol: 0.8 }); P.v.add(_a.set(h2() * 2, 2.6, h2() * 2)); this.bulle(P.head); return; }
+    this.tm = 1.3; this.tir = null; this.dansCanon = false; this.siege_ = null; const bac = P.head.z; if (this.carnage.s?.local) this.carnage.finit(true); g.flat.vise = null; g.lache(0); g.lache(1); P.frozen = true; P.v.set(0, 0, 0); this.bulle(P.head); g.hud.vide(); for (const i of [0, 1]) g.haptique(i, 0.6, 160); g.audio.play('plop', { vol: 1 }); g.audio.play('rebond', { vol: 0.8, delay: 0.08 });
+    g.hud.dit('Ta bulle t’a protégé !', { dur: 1.8, couleur: COUL.bleu }); g.voile.vers(1, 0.16, 0xdff4ff).then(() => { if (this.mort || g.level !== this) return; this.reprise = this.naissance(bac); g.debut(this.reprise); P.frozen = false; g.voile.vers(0, 0.5); });
   }
+  bulle(p) { for (let i = 0; i < 26; i++) { _b.set(h2(), h2(), h2()).normalize(); this.game.fx.spawn(_a.copy(p).addScaledVector(_b, 0.5), _b.multiplyScalar(0.9), { sorte: 1, vie: 0.9, taille: 0.07, couleur: i % 2 ? 0xbfe8ff : 0xffffff }); } }
   tombe() { this.reprise = 'depart'; this.game.replace(); }
 
   // --- dans le canon ---
@@ -153,7 +155,7 @@ export default class Sandbox extends Level {
     super.update(dt); const g = this.game, P = g.player, t = g.time; this.tm = Math.max(0, this.tm - dt); this.repos = Math.max(0, this.repos - dt); this.habits(dt); if (this.lieux.length) this.lieux = this.lieux.filter((l) => t - l.t < 4); this.peurs = this.lieux.map((l) => l.p); if (this.peau) this.peurs.push(P.head); for (const j of g.net.J.values()) if (j.singe?.bete) this.peurs.push(j.singe.av.head);
     if ((this.td -= dt) < 0) { this.td = 0.25; for (const e of this.engins) e.distance(P.head); }
     for (const e of this.engins) e.update(dt); if (!this.dansCanon && !this.siege_ && !this.tir && this.vivant() && !P.vole) { _a.copy(P.head).setY(P.head.y - P.corps.yeux * 0.4); if (this.canon.charge(_a, 0.62)) this.monteCanon(); else { const k = this.E.fusee.libre(_a, 0.6); if (k >= 0) this.monteFusee(k); } } this.cobayes.update(dt); this.gadgets.update(dt); if (this.gadgets.change) { this.gadgets.change = false; for (const b of this.bRobot) b.texte(this.gadgets.robot ? 'Ranger le robot' : 'Robot-scie', this.gadgets.robot ? '#a8e6e0' : '#3fd0c4'); } for (const b of this.cobayes.L) { b.sansNom = b.etat === 'fin' || b.av.head.distanceToSquared(P.head) > 90; if (b.etat === 'fin') this.flammes(b, dt); }
-    this.buches.update(dt); this.fins.update(dt); this.carnage.update(dt); this.sang.update(dt); this.giclures.update(); this.morceaux.update(dt); this.griffesVR(); this.pousse(); this.curieux(dt); this.reflets(); this.arrivants(); this.boutonTel(); if (this.cobayes.change || this.n !== this.nv) this.affiche();
+    this.buches.update(dt); this.fins.update(dt); this.carnage.update(dt); this.sang.update(dt); this.giclures.update(); this.morceaux.update(dt); this.griffesVR(); if (!g.vr && g.bete?.scie?.charge > 0) this.griffe(0); this.pousse(); this.curieux(dt); this.reflets(); this.arrivants(); this.boutonTel(); if (this.cobayes.change || this.n !== this.nv) this.affiche();
     _a.copy(P.head).applyMatrix4(this.inv); if (Math.abs(_a.x) < this.porte.s.x / 2 && Math.abs(_a.y) < 1.45 && _a.z < 0.34 && _a.z > -1 && !g.occupe && g.etat === 'jeu' && this.tm <= 0) g.rentrer();
   }
   // au casque : un coup de patte rapide, la main ouverte

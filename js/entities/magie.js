@@ -88,7 +88,7 @@ export class Magie {
       });
     } this.gens = this.signe(); this.peint();
   }
-  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt', 'vip', 'flari']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
+  toutAvoir() { const g = this.game, s = g.save; for (const a of ARTICLES) if (!s.d.achetes.includes(a.id)) s.d.achetes.push(a.id); for (const a of ['lave', 'og', 'bucheron', 'yt', 'vip', 'flari', 'scp', 'tronconneur']) if (s.debloque(a)) g.level?.debloque?.(a); s.write(); g.net.envoieLook(); g.level?.lookChange?.(); g.audio.play('tresor'); g.hud.dit('Tout est à toi : déguisements, monstres et packs !'); }
   signe() { return [...this.game.net.J.values()].map((j) => [j.id, j.nom, j.rang, j.createur].join()).join('|') + this.game.net.actif; }
   // fond du panneau et état des boutons
   peint() {

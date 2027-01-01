@@ -51,3 +51,16 @@ body.bord #viseur, body.bord #tactile #b-main, body.bord #tactile #b-lance, body
 body.horreur #message { background: rgba(18, 6, 6, .88); } body.horreur #objectif, body.horreur .sable, body.horreur .niv, body.horreur #mic { background: rgba(18, 6, 6, .8); }
 body.horreur #message.titre { background: none; font: 400 clamp(40px, 10vmin, 96px)/1 Creepster, Impact, sans-serif; letter-spacing: .03em; color: #ff3322; text-shadow: 0 0 22px rgba(160, 0, 0, .9), 0 3px 0 #2a0000, 0 6px 14px #000; }
 body.horreur #message:not(.titre) { bottom: 6%; }
+
+/* le monstre choisit ce qu'il arrache */
+#choix { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6; text-align: center; padding: 12px 16px 14px; border-radius: 24px; background: rgba(30, 20, 48, .95); border: 3px solid #ffb02e; pointer-events: auto; }
+#choix > b { display: block; font: 600 20px DynaPuff, "Trebuchet MS", sans-serif; color: var(--creme); margin-bottom: 6px; }
+#choix .corps { position: relative; width: 340px; max-width: 86vw; height: 168px; }
+#choix svg { position: absolute; left: 50%; top: 8px; height: 150px; transform: translateX(-50%); fill: #c98a5a; stroke: #c98a5a; stroke-width: 0; }
+#choix svg .bg path, #choix svg .bd path { fill: none; stroke-width: 15; stroke-linecap: round; } #choix svg .torse { fill: #b57848; }
+#choix svg g { transition: opacity .2s; } #choix svg g.fait { opacity: .12; } #choix svg g.cours { fill: #ffb02e; stroke: #ffb02e; }
+#choix button { position: absolute; padding: 9px 13px; border-radius: 14px; font-size: 15px; white-space: nowrap; touch-action: manipulation; }
+#choix button kbd { font: inherit; background: rgba(30, 28, 70, .16); border-radius: 7px; padding: 1px 7px; margin-right: 7px; }
+#choix button.bg { left: 0; top: 78px; } #choix button.bd { right: 0; top: 78px; } #choix button.tete { right: 0; top: 14px; } #choix button.bas { left: 0; top: 126px; }
+#choix button.cours { background: #ffb02e; } #choix button:disabled { opacity: .4; }
+@media (max-height: 480px) { #choix { transform: scale(.74); transform-origin: 0 100%; } }

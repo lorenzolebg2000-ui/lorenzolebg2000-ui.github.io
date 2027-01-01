@@ -7,6 +7,8 @@ export const PEAUX = {
   lave: { nom: 'Démon de Lave', sous: 'La peau exclusive', exclu: true, niveau: 20, fur: 0x0e0b0a, peau: [0.03, 0.022, 0.02], oeil: 0xffc02a, veine: [1, 0.24, 0.015], vk: 1, roche: 1, cornes: true, couleur: '#ff9a3a' },
   // pas une peau : un autre monstre, avec son propre corps et sa bûche explosive (voir bucheron.js)
   bucheron: { nom: 'Le Bûcheron', sous: 'Un vrai nouveau monstre', exclu: true, niveau: 50, modele: 'bucheron', vit: 5.5, voix: 0.78, fur: 0x6e4d33, oeil: 0x57ffc4, couleur: '#7dffd0' },
+  // un bricoleur en colère : casque de soudeur, et une tronçonneuse dans la main gauche (voir scie.js)
+  tronconneur: { nom: 'Le Tronçonneur', sous: 'Un bricoleur très en colère', exclu: true, niveau: 35, scie: true, vit: 6.1, fur: 0x46586a, peau: [0.15, 0.1, 0.075], oeil: 0xffd23a, couleur: '#ffb02e' },
 };
 export const LISTE_PEAUX = Object.keys(PEAUX);
 // peut-on porter cette peau ?

@@ -1,6 +1,7 @@
 // Panneaux et boutons en 3D : on appuie dessus avec la main (casque) ou en cliquant (écran).
 import * as THREE from 'three';
 import { glow, dyn } from './materials.js';
+import { LEGER } from './fichiers.js';
 
 export const COUL = { nuit: '#24224d', nuit2: '#37356f', creme: '#fff4dc', or: '#ffc44d', rose: '#ff9fc4', bleu: '#7cc0ff', vert: '#93dd8a', rouge: '#ff7b6b', lavande: '#c3bdf2' };
 export const TITRE = '600 %px DynaPuff, "Trebuchet MS", sans-serif', TEXTE = '700 %px Nunito, "Trebuchet MS", sans-serif', FORT = '900 %px Nunito, "Trebuchet MS", sans-serif';
@@ -14,7 +15,7 @@ export function lignes(c, t, max) { // coupe un texte en lignes
 // Surface dessinée : draw(ctx, w, h)
 export class Dessin extends THREE.Mesh {
   constructor({ w = 1, h = 0.5, px = 512, draw = null, transparent = true, intensity = 1, depthTest = true, fog = true, side = THREE.FrontSide }) {
-    const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+    const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = LEGER ? 4 : 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     super(new THREE.PlaneGeometry(w, h), glow({ map: t, transparent, intensity, depthTest, fog, side })); this.cv = cv; this.c = cv.getContext('2d'); this.t = t; this.w = w; this.h = h; this.draw_ = draw; if (draw) this.refait(draw);
   }
   refait(draw = this.draw_) { this.draw_ = draw; const { c, cv } = this; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.textAlign = 'center'; c.textBaseline = 'middle'; draw(c, cv.width, cv.height); this.t.needsUpdate = true; return this; }
