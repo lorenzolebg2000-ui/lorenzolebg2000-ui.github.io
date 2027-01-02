@@ -11,7 +11,7 @@ import { Bete, chargeBete, ECHELLE } from './bete.js';
 import { Clavier } from './tele.js';
 import { adresse } from '../core/fichiers.js';
 import { dyn } from '../core/materials.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), UP = V(0, 1, 0), PI = Math.PI, MUR = 14, ENTREE = 0, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _v = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), UP = V(0, 1, 0), PI = Math.PI, ENTREE = 0, borne = (x, a, b) => Math.min(b, Math.max(a, x)), al = Math.random;
 const fondNuit = (c, W, H, bord) => { const f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#372a72'); f.addColorStop(1, '#1b1742'); c.fillStyle = f; rond(c, 6, 6, W - 12, H - 12, 36); c.fill(); if (bord) { c.lineWidth = 9; c.strokeStyle = bord; c.stroke(); } };
 // texte ajusté à la largeur, sur une seule ligne
 const ligne = (c, t, x, y, px, font, coul, max) => { do { c.font = police(font, px); px -= 2; } while (c.measureText(t).width > max && px > 12); c.fillStyle = coul; c.fillText(t, x, y); };
@@ -99,12 +99,12 @@ const _q = new THREE.Quaternion();
 
 export class Exclusif {
   constructor(level) {
-    this.place(level); this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt', 'vip', 'flari', 'scp'].map((id) => new Stand(this, id));
+    this.mur = level.at('exclu_entree').p.z - 1.6; /* le mur de la façade */ this.place(level); this.level = level; this.game = level.game; this.code = ''; this.info = ''; this.S = [new Socle(this, '', LISTE_PEAUX.filter((id) => !PEAUX[id].modele), 1), new Socle(this, '2', LISTE_PEAUX.filter((id) => PEAUX[id].modele), -1)]; this.P = ['og', 'yt', 'vip', 'flari', 'scp'].map((id) => new Stand(this, id));
     this.borne_(); chargeBete().then(() => { if (level.mort) return; for (const s of this.S) s.montre(); this.pret = true; this.maj(); });
   }
   // la place du Pack SCP : contre le mur, à gauche de l'entrée quand on est dedans
   place(L) {
-    const h = { point: V(), normal: V() }, x = -2.75, d = L.game.world.ray(V(x, 2, 18), V(0, 0, -1), 6, h), z = d < 6 ? h.point.z : 14.9, q = new THREE.Quaternion(), s = V(1, 1, 1); L.mark.exclu_scp = { p: V(x, 0.41, z + 1), q, s, yaw: 0, d: {} }; L.mark.exclu_scptab = { p: V(x, 2.05, z + 0.03), q, s: V(1.76, 1.36, 1), yaw: 0, d: {} };
+    const h = { point: V(), normal: V() }, x = -2.75, d = L.game.world.ray(V(x, 2, this.mur + 4), V(0, 0, -1), 6, h), z = d < 6 ? h.point.z : this.mur + 0.9, q = new THREE.Quaternion(), s = V(1, 1, 1); L.mark.exclu_scp = { p: V(x, 0.41, z + 1), q, s, yaw: 0, d: {} }; L.mark.exclu_scptab = { p: V(x, 2.05, z + 0.03), q, s: V(1.76, 1.36, 1), yaw: 0, d: {} };
     const m = [0x2b2e34, 0xff8a2a].map((c) => dyn({ color: c, gloss: 0.3 })), o = new THREE.Group(), g = [new THREE.CylinderGeometry(0.62, 0.7, 0.36, 30).translate(0, 0.2, 0), new THREE.CylinderGeometry(0.64, 0.64, 0.05, 30).translate(0, 0.385, 0)]; g.forEach((k, i) => o.add(new THREE.Mesh(k, m[i]))); const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 0.05), m[0]); cadre.position.set(0, 2.05, -1.0); o.add(cadre); o.position.set(x, 0, z + 1); L.root.add(o); L.jetables.push(...m); L.game.world.addMover(new THREE.CylinderGeometry(0.64, 0.7, 0.41, 16).translate(0, 0.205, 0), o, 'bois'); L.suit({ position: V(x, 0.5, z + 1.2), probe: (c) => m.forEach((k) => k.uniforms.uProbe.value.set(c.r, c.g, c.b)) });
   }
   // un vrai achat : on prévient, puis on ouvre la page de paiement du créateur du jeu
@@ -138,7 +138,7 @@ export class Exclusif {
   signe() { const s = this.game.save, d = s.d; return [d.peau, s.rang, Math.floor(part(d.xp) * 12), d.exclus.length, d.motif, d.tete, d.visage, d.dos, this.game.vr].join(); }
 
   // le mur cache presque tout : on ne dessine que ce qui se voit par l'entrée
-  voit(p, r) { const H = this.game.player.head; if (H.z > MUR - 0.4) return Math.abs(H.x - ENTREE) < 6.2 && H.z < 25; /* dedans ; sinon on est derrière un mur, comme au parc d’attractions */ if (p.distanceToSquared(H) > 1200) return false; const t = (MUR - H.z) / (p.z - H.z), x = H.x + (p.x - H.x) * t; return Math.abs(x - ENTREE) < 1 + r * (1 - t) + 0.25; }
+  voit(p, r) { const H = this.game.player.head, MUR = this.mur; if (H.z > MUR - 0.4) return Math.abs(H.x - ENTREE) < 6.2 && H.z < MUR + 11; /* dedans ; sinon on est derrière un mur, comme au parc d’attractions */ if (p.distanceToSquared(H) > 1200) return false; const t = (MUR - H.z) / (p.z - H.z), x = H.x + (p.x - H.x) * t; return Math.abs(x - ENTREE) < 1 + r * (1 - t) + 0.25; }
   update(dt) {
     const g = this.game, jeu = g.etat === 'jeu'; for (const x of [...this.S, ...this.P, this.B]) x.o.visible = jeu && this.voit(x.p, x.r); for (const x of this.S) x.update(dt); for (const x of this.P) x.update(dt);
     this.clavier.update(dt); if ((this.tm = (this.tm || 0) - dt) < 0) { this.tm = 0.5; if (this.pret && this.sig !== this.signe()) this.maj(); }

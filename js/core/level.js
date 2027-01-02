@@ -24,8 +24,8 @@ const DROITS = ['peint', 'panneaux', 'affiches', 'voiles', 'enseignes']; // les 
 
 export class Level {
   constructor(game, id) { this.game = game; this.id = id; this.root = new THREE.Group(); this.mark = {}; this.mats = {}; this.mobile = {}; this.jetables = []; this.actifs = []; this.suivis = []; this.reglages = { echelle: 3, teintes: {}, chunk: null }; }
-  async decor({ echelle = 3, emis = {}, chunks = {}, teintes = {}, side = {}, mobiles = ['manege', 'chevaux'], avec = [] } = {}) { // mobiles : matières qui bougent (pas de collision fixe ; voir this.mobile) ; avec : d'autres morceaux de la carte, chacun avec ses fichiers (leurs matières s'appellent « parc/sable »)
-    const W = this.game.world, noms = [this.fichier || this.id, ...avec] /* fichier : plusieurs modes peuvent partager le même décor */, L = await Promise.all(noms.map((n) => Promise.all([glb(`niveaux/${n}.glb`), essais(() => TL.loadAsync(adresse(`assets/niveaux/${n}.webp`)))]))); this.morceaux = L.map(([gl]) => gl.scene);
+  async decor({ echelle = 3, emis = {}, chunks = {}, teintes = {}, side = {}, mobiles = ['manege', 'chevaux'], avec = [], decale = {} } = {}) { // mobiles : matières qui bougent (pas de collision fixe ; voir this.mobile) ; avec : d'autres morceaux de la carte, chacun avec ses fichiers (leurs matières s'appellent « parc/sable ») ; decale : de combien on déplace un de ces morceaux, avec tout ce qu'il porte
+    const W = this.game.world, noms = [this.fichier || this.id, ...avec] /* fichier : plusieurs modes peuvent partager le même décor */, L = await Promise.all(noms.map((n) => Promise.all([glb(`niveaux/${n}.glb`), essais(() => TL.loadAsync(adresse(`assets/niveaux/${n}.webp`)))]))); this.morceaux = L.map(([gl], z) => { if (decale[noms[z]]) gl.scene.position.fromArray(decale[noms[z]]); return gl.scene; });
     await Promise.all(L.map(([gl, lm], z) => this.morceau(gl, lm, z, z ? noms[z] + '/' : '', { echelle, emis, chunks, teintes, side, mobiles }))); for (const n of noms) delete glbCache[`niveaux/${n}.glb`];
     W.build(); this.lightReader(L.map(([, lm]) => lm.image), echelle); this.root.add(...this.morceaux); return this.morceaux[0];
   }
