@@ -1,4 +1,5 @@
-// Le lobby : une île au soleil. La place et ses huit portes côte à côte, la boutique, le palais Exclusif, le parc aquatique derrière l'arche, et le parc d'attractions.
+// Le lobby : une île au soleil. Une grande place et ses neuf portes côte à côte, la boutique, le palais Exclusif, le parc aquatique derrière l'arche, et le parc d'attractions.
+// Le décor tient en quatre morceaux : « chambre » (les objets), « place » (le sol, la maison des doudous, les guirlandes), « parc » et « attractions » (les deux îles, que l'on pousse plus loin avec DECALE).
 import * as THREE from 'three';
 import { Level } from '../core/level.js';
 import { ciel } from '../core/sky.js';
@@ -14,17 +15,18 @@ import { Parc, LAGON } from '../entities/parc.js';
 import { Attractions, charge } from '../entities/attractions.js';
 import { newHit } from '../core/world.js';
 import { policesHorreur } from '../entities/ecrits.js';
-import { maison } from '../entities/maison.js';
+// la place a grandi : les deux parcs sont plus loin qu'au moment où on les a dessinés (pour les manèges : 6 m, dans la direction du pont ; manege.json le sait aussi)
+const DECALE = { parc: [-17, 0, -6.8], attractions: [5.7818, 0, 1.6034] };
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), SOLEIL = new THREE.Vector3(0.4, 0.62, 0.45).normalize();
-// les anneaux du Tunnel du Requin : une vague de lumière arc-en-ciel qui descend avec le joueur (vUv.y : mètres depuis le départ)
-const NEON = { main: 'emi *= (.3 + 1.1*pow(.5 + .5*sin(vUv.y*1.1 - uTime*6.), 3.))*(.58 + .42*cos(6.2832*(vUv.y*.06 - uTime*.1 + vec3(0., .33, .67))));' };
+// les anneaux du Tunnel du Requin : une vague de lumière arc-en-ciel qui descend avec le joueur (vUv.y recule : moins les mètres depuis le départ)
+const NEON = { main: 'emi *= (.3 + 1.1*pow(.5 + .5*sin(-vUv.y*1.1 - uTime*6.), 3.))*(.58 + .42*cos(6.2832*(-vUv.y*.06 - uTime*.1 + vec3(0., .33, .67))));' };
 export default class Chambre extends Level {
   async load() {
-    const u = { uNiv: { value: -0.25 }, uRect: { value: new THREE.Vector4(0, -44, 21, 0) }, uTeinte: { value: new THREE.Color(0.42, 0.88, 0.93) }, uCau: { value: 0.6 } }, ch = { 'parc/mosaique': LAGON, 'parc/sable': LAGON, 'parc/objets': LAGON }, bois = new THREE.Color(1.3, 1.22, 1.1), sable = new THREE.Color(1.06, 1, 0.9);
-    const [, , , A] = await Promise.all([this.decor({ echelle: 3, avec: ['parc', 'attractions'], emis: { ampoule: 0xffb35c, lave: 0xff5a1a, 'parc/lave': 0xff5a1a, 'parc/neon': 0xffffff, 'attractions/ampoule': 0xffb35c }, teintes: { velours_rouge: 0xce5259, planches: bois, 'parc/planches': bois, 'attractions/planches': bois, sable, 'parc/sable': sable, dalles: 0xeee6da, 'parc/dalles': 0xeee6da, 'attractions/dalles': 0xeee6da }, chunks: { ...ch, 'parc/neon': NEON } }), objets(), policesHorreur(), charge()]); for (const k in ch) if (this.mats[k]) Object.assign(this.mats[k].uniforms, u);
+    const u = { uNiv: { value: -0.25 }, uRect: { value: new THREE.Vector4(-17, -50.8, 21, 0) }, uTeinte: { value: new THREE.Color(0.42, 0.88, 0.93) }, uCau: { value: 0.6 } }, ch = { 'parc/mosaique': LAGON, 'parc/sable': LAGON, 'parc/objets': LAGON }, bois = new THREE.Color(1.3, 1.22, 1.1), sable = new THREE.Color(1.06, 1, 0.9);
+    const [, , , A] = await Promise.all([this.decor({ echelle: 3, avec: ['parc', 'attractions', 'place'], decale: DECALE, emis: { ampoule: 0xffb35c, lave: 0xff5a1a, 'parc/lave': 0xff5a1a, 'parc/neon': 0xffffff, 'attractions/ampoule': 0xffb35c }, teintes: { velours_rouge: 0xce5259, planches: bois, 'parc/planches': bois, 'attractions/planches': bois, sable, 'parc/sable': sable, 'place/sable': sable, 'place/velours_rouge': 0xce5259, 'place/dalles': 0xeee6da, 'parc/dalles': 0xeee6da, 'attractions/dalles': 0xeee6da }, chunks: { ...ch, 'parc/neon': NEON } }), objets(), policesHorreur(), charge()]); for (const k in ch) if (this.mats[k]) Object.assign(this.mats[k].uniforms, u);
     this.ambiance({ brumeA: 0xdcecff, brumeB: 0x9ccaff, dens: 0.0046, max: 0.75, ciel: 0xd4e6ff, sol: 0xc9b79a, soleil: 0xfff0cc, dir: [0.4, 0.8, 0.45], expo: 1, sat: 1.06, doux: 2 }); this.root.add(ciel({ haut: 0x4a97f0, milieu: 0x9ad0ff, bas: 0xf6e4ff, etoiles: 0, nuages: 0.85, tn: 0xffffff })); this.game.world.killY = -14; this.teinteEau = [0.04, 0.46, 0.56]; this.troubleEau = 0.06;
-    this.soleil(); this.miroir = new Miroir(this, this.at('miroir'), { scene: this.morceaux[0] }); this.boutique = this.actif(new Boutique(this)); await this.boutique.prepare(); this.tele = this.actif(new Tele(this)); maison(this, 8, new THREE.Vector3(15.6, 0, 4.7), -Math.PI / 2); this.portes = this.actif(new Portes(this)); this.exclu = this.actif(new Exclusif(this)); this.dessins(); this.cadeau(); this.bananes(); this.parc = this.actif(new Parc(this, u)); this.attractions = this.actif(new Attractions(this, A));
-    this.lancables = this.actif(new Lancables(this)); for (const [x, z] of [[3.4, 3.2], [-4.6, 1.6], [6.2, -2.6], [-8.6, 3.6], [-3.4, 9.6], [5, 9.4]]) this.lancables.ajoute(new THREE.Vector3(x, 0.5, z)); this.parc.ballons(this.lancables); this.miroir.reflete(this.game.me);
+    this.soleil(); this.miroir = new Miroir(this, this.at('miroir'), { scene: [this.morceaux[0], this.morceaux[3]] }); this.boutique = this.actif(new Boutique(this)); await this.boutique.prepare(); this.tele = this.actif(new Tele(this)); this.portes = this.actif(new Portes(this)); this.exclu = this.actif(new Exclusif(this)); this.dessins(); this.cadeau(); this.bananes(); this.parc = this.actif(new Parc(this, u)); this.attractions = this.actif(new Attractions(this, A));
+    this.lancables = this.actif(new Lancables(this)); for (const [x, z] of [[4, 3.6], [-5.6, 2], [7.8, -3.4], [-11.4, 5.2], [-4.2, 11.2], [5.4, 10.8]]) this.lancables.ajoute(new THREE.Vector3(x, 0.5, z)); this.parc.ballons(this.lancables); this.miroir.reflete(this.game.me);
   }
   // un grand soleil qui fait la sieste
   soleil() {
@@ -59,9 +61,9 @@ export default class Chambre extends Level {
   }
   // tant qu'on n'a pas essayé les nouveautés, on dit où elles sont (deux messages au plus)
   nouveau() {
-    const g = this.game, d = g.save.d, L = []; if (d.annonces < 17) { const n = Math.max(9, d.annonces); /* 13 et plus : les dernières nouveautés */ L.push(['Nouveau : un parc d’attractions ! Un roller coaster et 9 autres manèges, à droite de la place.', 'Nouveau : dans Patate chaude et Le sol est en lave, on vote entre 3 cartes !', 'Au parc aquatique : un escalier dans la tour, 20 toboggans, et on nage bien mieux.', 'Nouveau : le Pack Flari, dans le palais Exclusif. Deviens un vrai Gamer VR !', 'Nouveau : Ma famille doudou ! C’est la petite maison rose, à droite de la place.', 'Nouveau monstre : Le Tronçonneur ! Il est au palais Exclusif.', 'Nouveau : le monstre choisit la partie qu’il arrache, et on ne meurt plus au Bac à sable.', 'Nouveau : le Pack SCP, dans le palais Exclusif.'][n - 9]); d.annonces = n + 1; g.save.write(); }
-    if (!d.vuPatate) L.push('La Patate chaude, c’est le four rouge, à droite de l’arche.'); if (!d.vuLave) L.push('Le sol est en lave, c’est la porte avec la lave, à droite de l’arche.');
-    if (!d.avertiMonstre) L.push('Be The Monster, c’est la maison hantée, tout à droite des portes.'); if (!d.vuSable) L.push('Le Bac à sable, c’est le château de sable, juste à droite de l’arche. Quinze machines t’attendent !'); for (const t of L.slice(0, 2)) g.hud.dit(t, { dur: 4.6 });
+    const g = this.game, d = g.save.d, L = []; if (d.annonces < 18) { const n = Math.max(9, d.annonces); /* 17 : la dernière nouveauté */ L.push(['Nouveau : un parc d’attractions ! Un roller coaster et 9 autres manèges, à droite de la place.', 'Nouveau : dans Patate chaude et Le sol est en lave, on vote entre 3 cartes !', 'Au parc aquatique : un escalier dans la tour, 20 toboggans, et on nage bien mieux.', 'Nouveau : le Pack Flari, dans le palais Exclusif. Deviens un vrai Gamer VR !', 'Nouveau : Ma famille doudou ! C’est la petite maison rose, au milieu des portes.', 'Nouveau monstre : Le Tronçonneur ! Il est au palais Exclusif.', 'Nouveau : le monstre choisit la partie qu’il arrache, et on ne meurt plus au Bac à sable.', 'Nouveau : le Pack SCP, dans le palais Exclusif.', 'Nouveau : la place est deux fois plus grande, et toutes les portes sont côte à côte !'][n - 9]); d.annonces = n + 1; g.save.write(); }
+    if (!d.vuPatate) L.push('La Patate chaude, c’est le four rouge, juste avant la maison hantée.'); if (!d.vuLave) L.push('Le sol est en lave, c’est le petit volcan, à côté du château de sable.');
+    if (!d.avertiMonstre) L.push('Be The Monster, c’est la maison hantée, tout à droite des portes.'); if (!d.vuSable) L.push('Le Bac à sable, c’est le château de sable, à côté de la maison rose. Quinze machines t’attendent !'); for (const t of L.slice(0, 2)) g.hud.dit(t, { dur: 4.6 });
   }
   // un article spécial vient d'être débloqué : la boutique et le palais Exclusif le montrent tout de suite
   debloque() { this.boutique.affiche(this.boutique.rayon, this.boutique.page); this.exclu.maj(); }
@@ -80,7 +82,7 @@ export default class Chambre extends Level {
   recoit(d) { this.attractions.recoit(d); }
   evenement(k, d, j) { this.attractions.evenement(k, d, j); }
   // tombé dans les nuages près des manèges : on repart de leur entrée
-  get reprise() { const h = this.game.player.head, c = this.attractions.c; return Math.hypot(h.x - c.x, h.z - c.z) < 40 && Math.hypot(h.x, h.z) > 20 ? 'attractions' : ''; }
+  get reprise() { const h = this.game.player.head, c = this.attractions.c; return Math.hypot(h.x - c.x, h.z - c.z) < 40 && Math.hypot(h.x, h.z) > 26 ? 'attractions' : ''; }
   update(dt) {
     super.update(dt); const g = this.game, P = g.player; this.miroir.update(dt, P.head, P.headWorldQuat); if (this.tuto) this.apprend(dt); this.vie(dt); const c = this.cad; if (c.t >= 0 && c.t < 1.2) { c.t += dt; const k = Math.min(1, c.t / 0.9); c.c.position.copy(c.p).add(_v.set(0.75 * k, Math.sin(k * 2.7) * 0.75 - k * 0.5, 0.2 * k)); c.c.rotation.z = -k * 2.4; } else if (c.t > 8) { c.c.position.copy(c.p).add(_v.set(0.62, -0.38, 0.25)); c.c.rotation.z = -1.35; c.t = 1.2; }
     for (const b of this.ban) if (b.visible) { b.rotation.y += dt * 1.4; b.position.y = b.y0; if (Math.random() < dt * 1.2 && b.position.distanceTo(P.head) < 12) g.fx.spawn(_v.copy(b.position).add(_d.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(0.4)), _d.set(0, 0.15, 0), { sorte: 1, vie: 0.9, taille: 0.045, couleur: 0xffe08a }); }

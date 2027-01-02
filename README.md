@@ -9,10 +9,10 @@ Un jeu de singe en VR : on avance en poussant le sol avec ses mains, on grimpe p
 
 ## Le lobby
 
-Un grand lobby au soleil, avec toutes les portes côte à côte, et deux parcs juste pour s'amuser :
+Un grand lobby au soleil, avec les neuf portes côte à côte, et deux parcs juste pour s'amuser :
 
 - **Le parc d'attractions** : 10 manèges, dont un roller coaster. On monte dedans, et on les conduit soi-même ou on laisse faire le robot. L'entrée est le grand portail, à droite de la place.
-- **Le parc aquatique** : 20 toboggans et un grand lagon où l'on nage. L'entrée est l'arche, au milieu des portes.
+- **Le parc aquatique** : 20 toboggans et un grand lagon où l'on nage. L'entrée est l'arche, à gauche des portes.
 
 ## Be The Monster
 
@@ -34,7 +34,7 @@ On fait apparaître des bots, on se transforme en monstre et on essaie quinze ma
 
 ## Ma famille doudou
 
-Une petite famille de doudous vit dans le salon géant. Il faut la nourrir, la laver, la coucher, jouer avec elle et lui faire des câlins. Un doudou oublié trop longtemps devient une étoile. L'entrée est la petite maison rose, à droite de la place.
+Une petite famille de doudous vit dans le salon géant. Il faut la nourrir, la laver, la coucher, jouer avec elle et lui faire des câlins. Un doudou oublié trop longtemps devient une étoile. L'entrée est la petite maison rose, au milieu des portes.
 
 ## Crédits
 
